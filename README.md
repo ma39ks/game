@@ -1,3 +1,5 @@
+This build contains the original game's own files, for the private use of the person who owns the game, on their own computer. It must not be shared or published.
+
 # Timber and Stone — модифицируемый исходный код
 
 Timber and Stone — рассанблированный исходный код игры (C# из декомпиляции + все

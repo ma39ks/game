@@ -110,7 +110,11 @@ public class WorkChopTree : AWorkTask
 			}
 			APlayableEntity aPlayableEntity = unit;
 			float? workPercent = aPlayableEntity.workPercent;
-			aPlayableEntity.workPercent = ((!workPercent.HasValue) ? null : new float?(workPercent.Value + workingPace));
+			// 12.12: a nulled workPercent (interrupt cleanup / enemy check) used to
+			// stay null here and exit the do-while on the first frame, firing Chop()
+			// instantly — the tree became a stump with no chop animation. A null now
+			// restarts the accumulation instead of ending the task.
+			aPlayableEntity.workPercent = workPercent.HasValue ? new float?(workPercent.Value + workingPace) : new float?(workingPace);
 			yield return null;
 			workPercent2 = unit.workPercent;
 		}

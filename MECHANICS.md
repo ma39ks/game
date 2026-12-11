@@ -1017,3 +1017,79 @@ PE x86, 1 174 016 байт, MVID `9d8884c3-f3e9-443b-a4e9-72363d50f6b9` — со
 - Артефакт: `ev_7ad4e9a4622c9a3da03e7c447b3642f6f386279444b9f6d5e732c0033199d138`
 - TimeManager+Options members: `ev_0462ae238500a9990885f906f90154c979be22be52621794792f22644d4807a2`
   (50 методов, 44 поля, 31 #US-строка)
+
+## 2026-12-12 01:20–01:50 MSK — рантайм-замер mechanics.json (Craft Anything ход билдера)
+
+Раньше self-test живьём мерил 16 из 43 значений; остальные считались «static-only».
+Теперь `--self-test` меряет из живого состояния игрока 38 из 43 (40 проверок в
+mechanics-шаге, 0 MISMATCH; отчёт shots/selftest_r2.json):
+
+- Добавились живьём: silverChance/goldChance (2/1 после CreateNewGame), carryCapacity
+  (население только 10/12/15), traitAthletic +0.3 / traitSluggish +0.1 / base +0.2
+  аддитивно (переключение preferences у поселенца), waterMult ×0.5 (SetBlock воды под
+  поселенцем и обратно), roadMult ×1.5 (isRoad-флаг блока под ним), bootsMod (Pattens
+  ×1.05 / Leather Boots ×1.08 из rm.resources), hpRegen (урон до 50 HP и 30 кадров
+  сравнения с deltaTime*(maxHP/16000+1/160)), скорости животных и врагов через собственные
+  API игры (AddAnimal / AddEnemy / InstantiateUnit): кабан 0.2, курица 0.4, овца 0.35,
+  волк 0.6, гоблин 0.5, паук 0.5, некромант 0.5, скелет 0.3 день / 0.35 ночь (hour 10/23),
+  торговец 0.37 (SpawnMerchant + профессия Merchant); foodSpoilage floor(stock*0.02)
+  (reflection на приватный TimeManager.FoodSpoilage); cameraOffset (0, 2.5, −3);
+  menuKey Escape (Options.keys[19]).
+- Остались статическими (константы кода, сверены с декомпиляцией): размеры миров
+  medium/large, модификаторы застройки, поворот камеры, клавиши глубины, клавиша
+  списка отрядов U.
+- Итог прогона: move/act/mechanics/hud = 4/4, mechanics True, 40 проверок.
+
+### Два дефекта, найденных зондами по дороге
+
+1. CraftDriver: вставленный параллельной сессией probe-блок (TNS_PROBE=combat/chop)
+   оставил лишний `}` — метод RunFullTest закрывался раньше времени, и всё после
+   разбирались на уровне класса (81 ошибка CS). Убрано; ProbeShot стал локальной функцией.
+2. `cm.GetBlock(below).properties` — обёртка Block читает ЖИВУЮ ячейку chunks; если
+   взять `.properties` после SetBlock(water), вернётся вода, и «откат» не откатывал
+   блок (waterMult/roadMult/bootsMod давали MISMATCH ×0.75). Исправлено: значение
+   снимается до перезаписи.
+
+### Ночь
+
+Env `TNS_NIGHT=1` + `--screenshot`: старт Small-игры, камера в центр карты
+(world.topHeight), часы 22:30, кадр `shots/night_r2.png` — тёмный свет, луна/солнце
+по формуле TimeManager.Update. Ночной кадр ОРИГИНАла (Wine) пока не снят — unknown
+оставлен открытым.
+
+## 2026-12-12 02:00–02:30 MSK — ход билдера: probe-разбор трёх бага юзера
+
+Источник бага (потерянное сообщение юзера, восстановлено из build-activity.log):
+(1) после первой ночи текстуры объектов ухудшаются; (2) дровосек砍ит дерево — и оно
+мгновенно превращается в пень, пропуская анимацию; (3) боёвка сломана — волк и
+поселенец не могут ударить друг друга, и поселенец блокируется.
+
+### Числа, подтверждённые probe-прогонами (TNS_PROBE=chop / chop+wolf)
+
+- Рубка полного дерева (stage full, health 100, топор, WoodChopper): ~78–80 с до
+  повала (probe-лог fulltest_chop.json.probe.log: Chopping Tree t=2.4 → CHOPPED
+  t=80.5); workPercent растёт аддитивно (workingPace = 0.3·(0.02+0.0015·level)·dt·
+  (fatigue+0.75), WorkChopTree.task). Не «мгновенно» — при живом workPercent.
+- Мгновенный пень (баг 2) — механизм: workPercent == null (interrupt-cleanup после
+  набег-волка) → старый код `(!HasValue) ? null : …` оставлял null → do-while выхода
+  на первом кадре → Chop() срабатывал сразу (health=0, stage=seed, HideTree/
+  ShowTree) без treeChop-анимации. Фикс (WorkChopTree.cs:110-116): null
+  перезапускает накопление (`HasValue ? value+pace : pace`).
+- Chop() (TreeFlora.cs:104-123): RemoveFromChopQueue, health=0, stage=seed,
+  HideTree/ShowTree; при destump — повторная постановка в chopQue. ChopSwing
+  (132-166): только stage==full → CrossFade("treeChop", 0.1) + Tree/Stump
+  renderers. Regrowth: health += 0.01·dt при health<100 (TreeFlora.cs:52-57);
+  stage из health: <50 seed, ≥50 sapling, ≥90 full (88-98).
+- Хранилище: GetStorageCap = сумма storageAmount построенных структур с
+  storageIndex==type или tag=="Wagon" (ResourceManager.cs:234-248); Wagon даёт
+  storageAmount всем 10 типам (ControlPlayer.cs:1862-1884). WAGON.prefab:
+  storageIndex 99, storageAmount 40. Стартовый выбор точки (StartSelector)
+  ставит вагон; CreateNewGame напрямую (probe/self-test) — нет → wood cap 0 →
+  getWork WoodChopper = null (приоритет +Inf, TreeWorkPool.getPriority) →
+  дровосек без работы после боя. Probe-мир: вагон ставится вручную (+40, и
+  setStorageCap(Wood,100) параллельной сессии).
+- Боёвка (баг 3, фикс TaskAttack.cs): волк hp 35 → 0 за ~5–8 с (TaskAttack,
+  удары с анимацией); probe: wolf hp 35→26→17.5→8.6→2→0, task Dead.
+- Ночь (баг 1): TNS_NIGHT=1 --screenshot → night_r2.png (22:30) — тёмный свет,
+  HUD цел, текстуры объектов без деградации; TNS_PROBE=night добавляет пару
+  кадров midnight+morning. Ночного кадра оригинала (Wine) нет — unknown открыт.

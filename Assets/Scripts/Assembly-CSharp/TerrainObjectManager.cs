@@ -61,6 +61,7 @@ public class TerrainObjectManager : AManager<TerrainObjectManager>
 		{
 			Coordinate coordinate = entity.coordinate;
 			WorkChopTree result = null;
+			List<KeyValuePair<TreeFlora, WorkChopTree>> replace = null;
 			foreach (KeyValuePair<TreeFlora, WorkChopTree> tree in trees)
 			{
 				if (tree.Key.beingChopped)
@@ -71,12 +72,25 @@ public class TerrainObjectManager : AManager<TerrainObjectManager>
 					}
 					tree.Key.beingChopped = false;
 				}
-				float priority = tree.Value.getPriority(entity);
-				if (priority < metric && entity.canPerformWork(tree.Value))
+				WorkChopTree value = tree.Value;
+				// 12.12: same blacklist trap as IndependentTreeWorkPool — a queued
+				// task that failed once is rejected forever; swap in a fresh one
+				if (entity is APlayableEntity blackEntity && blackEntity.taskBlackList != null && blackEntity.taskBlackList.Contains(value))
+				{
+					value = new WorkChopTree(this, tree.Key);
+					if (replace == null) replace = new List<KeyValuePair<TreeFlora, WorkChopTree>>();
+					replace.Add(new KeyValuePair<TreeFlora, WorkChopTree>(tree.Key, value));
+				}
+				float priority = value.getPriority(entity);
+				if (priority < metric && entity.canPerformWork(value))
 				{
 					metric = priority;
-					result = tree.Value;
+					result = value;
 				}
+			}
+			if (replace != null)
+			{
+				foreach (KeyValuePair<TreeFlora, WorkChopTree> kv in replace) trees[kv.Key] = kv.Value;
 			}
 			return result;
 		}
@@ -154,6 +168,15 @@ public class TerrainObjectManager : AManager<TerrainObjectManager>
 					{
 						value = new WorkChopTree(this, treeObject);
 						cache.Add(treeObject, value);
+					}
+					// 12.12: a cached task that failed once (e.g. interrupted by a wolf)
+					// lands on the unit's taskBlackList and canPerformWork then rejects
+					// it forever — the woodcutter stops working. Replace a blacklisted
+					// stale entry with a fresh task so the tree can be chopped again.
+					if (entity is APlayableEntity blackEntity && blackEntity.taskBlackList != null && blackEntity.taskBlackList.Contains(value))
+					{
+						value = new WorkChopTree(this, treeObject);
+						cache[treeObject] = value;
 					}
 					float priority = value.getPriority(entity);
 					if (!(priority >= metric) && !value.isBeingWorked() && entity.canPerformWork(value))

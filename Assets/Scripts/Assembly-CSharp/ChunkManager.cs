@@ -2917,6 +2917,17 @@ public class ChunkManager : AManager<ChunkManager>
 	public Vector3 GetWorldPosition(Vector3 chunkPos, Vector3 blockPos)
 	{
 		Vector3 result = default(Vector3);
+		int cx = (int)chunkPos.x;
+		int cy = (int)chunkPos.y;
+		int cz = (int)chunkPos.z;
+		// 11.12 probe evidence: a unit standing on the map edge with an enemy one
+		// block past it made this index chunkArray out of range on every CheckLOS
+		// (exception storm ~10/s, aggro and pathing frozen). Out-of-range chunk
+		// coordinates report the origin instead of throwing.
+		if (cx < 0 || cy < 0 || cz < 0 || cx >= chunkArray.GetLength(0) || cy >= chunkArray.GetLength(1) || cz >= chunkArray.GetLength(2))
+		{
+			return result;
+		}
 		result.x = chunkArray[(int)chunkPos.x, (int)chunkPos.y, (int)chunkPos.z].chunkObj.transform.position.x + blockPos.x * voxelSize + voxelSize / 2f;
 		result.y = chunkArray[(int)chunkPos.x, (int)chunkPos.y, (int)chunkPos.z].chunkObj.transform.position.y + blockPos.y * voxelSize + voxelSize / 2f;
 		result.z = chunkArray[(int)chunkPos.x, (int)chunkPos.y, (int)chunkPos.z].chunkObj.transform.position.z + blockPos.z * voxelSize + voxelSize / 2f;

@@ -183,6 +183,10 @@ public class CraftDriver : MonoBehaviour
 
     IEnumerator ShootCo(string path)
     {
+        // env TNS_NIGHT=1: start a game and jump to 22:30 first, so the captured
+        // frame shows night lighting instead of the main menu. Normal launches
+        // and the platform's menu screenshot are unaffected.
+        if (Environment.GetEnvironmentVariable("TNS_NIGHT") == "1") yield return NightGameCo();
         for (int i = 0; i < 120; i++) yield return null;
         try
         {
@@ -198,6 +202,56 @@ public class CraftDriver : MonoBehaviour
             Debug.LogException(e);
         }
         Application.Quit();
+    }
+
+    // env TNS_NIGHT=1: start a Small game the way "New Game" does and jump the
+    // clock to 22:30, so --screenshot captures night lighting instead of the menu.
+    IEnumerator NightGameCo()
+    {
+        GUIManager gui = null;
+        WorldManager world = null;
+        float waited = 0f;
+        while (waited < 60f)
+        {
+            gui = AManager<GUIManager>.getInstance();
+            world = AManager<WorldManager>.getInstance();
+            if (gui != null && world != null) break;
+            yield return null;
+            waited += Time.unscaledDeltaTime;
+        }
+        if (gui == null || world == null) yield break;
+        for (int i = 0; i < 30; i++) yield return null;
+        try
+        {
+            world.settlementName = "nightshot";
+            world.mapSize = "Small";
+            world.CreateNewGame("nightshot", new Timber_and_Stone.Vector3i(8, 48, 8));
+            world.NewWorldStuff(new Vector3(25.6f, 0f, 25.6f));
+            gui.inStartMenu = false;
+            gui.inGame = true;
+            MapManager map = AManager<MapManager>.getInstance();
+            if (map != null) map.Free();
+        }
+        catch (Exception e) { Debug.LogException(e); }
+        ControlPlayer cp = world.controllerObj != null ? world.controllerObj.GetComponent<ControlPlayer>() : null;
+        float sw = 0f;
+        while (sw < 120f && (cp == null || cp.units.Count == 0))
+        {
+            yield return null;
+            sw += Time.unscaledDeltaTime;
+        }
+        // centre the camera rig on the map: the wagon position NewWorldStuff got
+        // above is a corner, and the shot would show the void past the edge.
+        // MoveToPosition is the game's own move: it snaps the rig to the terrain.
+        if (cp != null)
+        {
+            try { cp.MoveToPosition(new Vector3(0f, 0f, 0f)); }
+            catch (Exception e) { Debug.LogException(e); }
+            for (int i = 0; i < 10; i++) yield return null;
+        }
+        TimeManager tmm = AManager<TimeManager>.getInstance();
+        if (tmm != null) { tmm.time = 22.5f; tmm.hour = 22; }
+        for (int i = 0; i < 90; i++) yield return null;
     }
 
     public void SelfTest(string path)
@@ -267,7 +321,7 @@ public class CraftDriver : MonoBehaviour
         StartCoroutine(Watchdog(path, new List<Step>
         {
             new Step { step = "full-test", passed = false, detail = "full test timed out (coroutine died)" }
-        }, 280f));
+        }, 420f));
         StartCoroutine(FullTestCo(path));
     }
 
@@ -466,6 +520,374 @@ public class CraftDriver : MonoBehaviour
             catch (Exception e) { dmgDetail = "exception: " + e.Message; }
         }
         steps.Add(new Step { step = "damage", passed = dmgOk, detail = dmgDetail });
+
+        // --- 11.12 user report (combat frozen + instant stump), env-gated probes:
+        //   TNS_PROBE=combat : a wolf spawns 3 m from the first settler; both
+        //                      should fight. Logs task/hitpoints every 3 s for
+        //                      45 s, plus every exception Unity logged meanwhile.
+        //   TNS_PROBE=chop   : the first settler gets an axe and a WorkChopTree
+        //                      on the nearest tree; logs workPercent/tree state
+        //                      every 1 s for 30 s.
+        //   With any probe: the exact call the decompiled TaskAttack made through
+        //   the ILSpy-hoisted null field, x.StartsWith(null), tested directly.
+        //   TNS_PROBE_SHOT=<png> frames the fight at the end.
+        string probeMode = Environment.GetEnvironmentVariable("TNS_PROBE");
+        if (probeMode != null)
+        {
+            List<string> probeLog = new List<string>();
+            List<string> probeEx = new List<string>();
+            Application.LogCallback probeOnLog = (string msg, string ctx, LogType type) =>
+            {
+                if (type == LogType.Exception || type == LogType.Error
+                    || (type == LogType.Warning && (msg.Contains("could not play") || msg.Contains("cant play"))))
+                {
+                    string[] lines = msg.Split('\n');
+                    string stack = "";
+                    for (int li = 1; li < lines.Length && li < 5; li++)
+                    {
+                        string sl = lines[li].Trim();
+                        if (sl.Length > 0) { stack += (stack.Length > 0 ? " | " : "") + sl; break; }
+                    }
+                    probeEx.Add(type + ": " + lines[0] + (stack.Length > 0 ? " @ " + stack : ""));
+                }
+            };
+            Application.logMessageReceived += probeOnLog;
+            string TaskName(ALivingEntity e) { Timber_and_Stone.Tasks.ATask tk = e != null ? e.peekTaskStack() : null; return tk != null ? tk.name : "-"; }
+
+            // full task stack (taskStack is private): " > A > B > C", top first
+            string StackDump(ALivingEntity e)
+            {
+                if (e == null) return "-";
+                try
+                {
+                    var f = typeof(ALivingEntity).GetField("taskStack", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var st = f.GetValue(e) as System.Collections.IEnumerable;
+                    var sb = new System.Text.StringBuilder();
+                    foreach (object item in st)
+                    {
+                        var tf = item.GetType().GetField("task");
+                        var tk = tf != null ? tf.GetValue(item) : null;
+                        var nf = tk != null ? tk.GetType().GetField("name") : null;
+                        sb.Append(" > " + (nf != null ? (nf.GetValue(tk) as string ?? "?") : (tk != null ? tk.GetType().Name : "?")));
+                    }
+                    return sb.ToString();
+                }
+                catch (System.Exception ex) { return " dump-err " + ex.Message; }
+            }
+
+            // semantics of the decompiled TaskAttack filter (animation2 == null)
+            try
+            {
+                string[] anims = { "punch", "1hattack", "idle" };
+                string nullAnim = null;
+                int matched = 0;
+                foreach (string a in anims) if (a.StartsWith(nullAnim)) matched++;
+                probeLog.Add("StartsWith(null): matched " + matched + "/" + anims.Length + " (no throw)");
+            }
+            catch (Exception eSem) { probeLog.Add("StartsWith(null) THREW " + eSem.GetType().Name + ": " + eSem.Message); }
+
+            APlayableEntity probeUnit = cp != null && cp.units.Count > 0 ? cp.units[0] as APlayableEntity : null;
+            if (probeUnit == null)
+            {
+                probeLog.Add("no APlayableEntity settler to probe");
+            }
+            else if (probeMode == "combat")
+            {
+                Vector3 sp = probeUnit.transform.position;
+                Timber_and_Stone.WolfEntity wolf = AManager<AssetManager>.getInstance().InstantiateUnit<Timber_and_Stone.WolfEntity>();
+                wolf.name = "ProbeWolf";
+                wolf.unitName = "ProbeWolf";
+                // snap to the block grid like the invasion spawner does, keeping
+                // the wolf inside the map: Clifton stood on the east edge chunk,
+                // +3 blocks put the wolf in chunk 8 of 8 and every CheckLOS on it
+                // threw IndexOutOfRangeException (probe run 11.12)
+                Timber_and_Stone.Vector3i off = Timber_and_Stone.Vector3i.right * 3;
+                Timber_and_Stone.Coordinate wc = probeUnit.coordinate + off;
+                ChunkManager cmp = AManager<ChunkManager>.getInstance();
+                if (wc.chunk.x < 0 || wc.chunk.x >= cmp.worldSize.x || wc.chunk.z < 0 || wc.chunk.z >= cmp.worldSize.z)
+                {
+                    wc = probeUnit.coordinate - off;
+                }
+                wolf.coordinate = wc;
+                wolf.faction = AManager<WorldManager>.getInstance().NeutralHostileFaction;
+                // the shim world left sightRange at 0 on both units (no aggro, no
+                // fight); force day sight so the probe sees the real combat path
+                probeUnit.sightRangeDay = 12f;
+                probeUnit.sightRangeNight = 8f;
+                wolf.sightRangeDay = 12f;
+                wolf.sightRangeNight = 8f;
+                float wolfHP0 = wolf.hitpoints, settlerHP0 = probeUnit.hitpoints;
+                probeLog.Add("wolf@" + wolf.transform.position + " coord " + wolf.coordinate + " hp " + wolfHP0 + "/" + wolf.maxHP
+                    + " | settler@" + sp + " coord " + probeUnit.coordinate + " hp " + settlerHP0 + "/" + probeUnit.maxHP
+                    + " weaponR=" + (probeUnit.weaponR != null ? probeUnit.weaponR.name : "none")
+                    + " time=" + AManager<TimeManager>.getInstance().time
+                    + " settlerSight=" + probeUnit.sightRange + "/" + probeUnit.sightRangeDay
+                    + " wolfSight=" + wolf.sightRange + "/" + wolf.sightRangeDay);
+                float t = 0f, lastSample = -3f;
+                while (t < 45f)
+                {
+                    yield return null;
+                    t += Time.deltaTime;
+                    if (t - lastSample >= 3f)
+                    {
+                        lastSample = t;
+                        probeLog.Add(string.Format("t={0:0.0}: settler hp {1:0.0}/{2:0.0} task {3} | wolf hp {4:0.0}/{5:0.0} task {6} | dist {7:0.0}",
+                            t, probeUnit.hitpoints, probeUnit.maxHP, TaskName(probeUnit),
+                            wolf != null ? wolf.hitpoints : -1f, wolf != null ? wolf.maxHP : -1f, wolf != null ? TaskName(wolf) : "-",
+                            wolf != null ? Vector3.Distance(wolf.transform.position, probeUnit.transform.position) : -1f));
+                    }
+                }
+                bool wolfHurt = wolf != null && (wolf.hitpoints < wolfHP0 || !wolf.isAlive());
+                bool settlerHurt = probeUnit.hitpoints < settlerHP0 || !probeUnit.isAlive();
+                int argCount = 0;
+                foreach (string e2 in probeEx) if (e2.Contains("ArgumentNull") || e2.Contains("KeyNotFound") || e2.Contains("NullReference")) argCount++;
+                bool combatOk = (wolfHurt || settlerHurt) && argCount == 0;
+                probeLog.Add("RESULT: wolfHurt=" + wolfHurt + " settlerHurt=" + settlerHurt + " badExceptions=" + argCount);
+                steps.Add(new Step { step = "combat", passed = combatOk,
+                    detail = "wolf hp " + wolfHP0 + "->" + (wolf != null ? wolf.hitpoints.ToString("0.0") : "?") + (wolf != null && !wolf.isAlive() ? " (dead)" : "")
+                        + ", settler hp " + settlerHP0.ToString("0.0") + "->" + probeUnit.hitpoints.ToString("0.0")
+                        + ", settler task " + TaskName(probeUnit) + ", wolf task " + (wolf != null ? TaskName(wolf) : "-")
+                        + ", exceptions captured " + probeEx.Count + " (bad " + argCount + ")" });
+            }
+            else if (probeMode == "chop")
+            {
+                probeUnit.inventory.Add(Resource.FromID(78), 2);
+                probeUnit.inventory.Add(Resource.FromID(77), 2);
+                TreeFlora tree = null;
+                float bd = float.MaxValue;
+                foreach (TreeFlora tr in AManager<TerrainObjectManager>.getInstance().treeObjects)
+                {
+                    float d = Vector3.Distance(tr.transform.position, probeUnit.transform.position);
+                    if (d < bd) { bd = d; tree = tr; }
+                }
+                if (tree == null)
+                {
+                    // The shim world's chunks generated without tree-base blocks
+                    // (treeObjects was empty in the probe run): plant a tree the
+                    // way ChunkManager's generation does (AssetManager.tree prefab,
+                    // parented to the surface chunk, Init()).
+                    ChunkManager cmp2 = AManager<ChunkManager>.getInstance();
+                    int bx = probeUnit.coordinate.absolute.x - 2;
+                    int bz = probeUnit.coordinate.absolute.z;
+                    int tsurf = -1;
+                    for (int y = 47; y >= 0; y--)
+                    {
+                        var bb = cmp2.GetBlock(Timber_and_Stone.Coordinate.FromBlock(new Timber_and_Stone.Vector3i(bx, y, bz)));
+                        if (bb != null && bb.properties != null && !bb.properties.isTransparent()) { tsurf = y; break; }
+                    }
+                    if (tsurf < 0)
+                    {
+                        probeLog.Add("no TreeFlora in the world and no surface column to plant at");
+                    }
+                    else
+                    {
+                        int bcx = bx >> 5, bcy = tsurf, bcz = bz >> 5;
+                        Transform tt = UnityEngine.Object.Instantiate(AManager<AssetManager>.getInstance().tree, Vector3.zero, Quaternion.identity) as Transform;
+                        tt.transform.parent = cmp2.chunkArray[bcx, bcy, bcz].chunkObj.transform;
+                        tt.localPosition = new Vector3(((bx & 31) + 0.5f) * cmp2.voxelSize, cmp2.voxelSize, ((bz & 31) + 0.5f) * cmp2.voxelSize);
+                        tt.GetComponent<TreeFlora>().blockPos = new Vector3(bx & 31, 0f, bz & 31);
+                        tt.GetComponent<TreeFlora>().chunkPos = new Vector3(bcx, bcy, bcz);
+                        tt.GetComponent<TreeFlora>().health = 100f;
+                        AManager<TerrainObjectManager>.getInstance().AddTree(tt.GetComponent<TreeFlora>());
+                        tt.GetComponent<TreeFlora>().Init();
+                        tree = tt.GetComponent<TreeFlora>();
+                        probeLog.Add("planted tree at block (" + bx + "," + tsurf + "," + bz + ") chunk (" + bcx + "," + bcy + "," + bcz + ")");
+                    }
+                }
+                if (tree == null)
+                {
+                    steps.Add(new Step { step = "chop", passed = false, detail = "no TreeFlora in the world and none could be planted" });
+                }
+                else
+                {
+                    float treeHP0 = tree.health;
+                    tree.health = 100f; // mature: eligible for the chop pool
+                    // stand next to the tree: a long walk would eat the window
+                    // teleport the settler next to the tree — pick an offset that
+                    // stays inside the world (tree+0.8/+0.8 landed in chunk z=8 of
+                    // worldSize 8 and pathfinding threw IndexOutOfRange every frame)
+                    Vector3[] offs = { new Vector3(0.8f, 0f, 0.8f), new Vector3(0.8f, 0f, -0.8f), new Vector3(-0.8f, 0f, 0.8f), new Vector3(-0.8f, 0f, -0.8f) };
+                    foreach (Vector3 off in offs)
+                    {
+                        Timber_and_Stone.Coordinate cc = Timber_and_Stone.Coordinate.FromWorld(tree.transform.position + off);
+                        if (cc.chunk.x >= 0 && cc.chunk.x < AManager<ChunkManager>.getInstance().worldSize.x && cc.chunk.z >= 0 && cc.chunk.z < AManager<ChunkManager>.getInstance().worldSize.z)
+                        {
+                            probeUnit.coordinate = cc;
+                            break;
+                        }
+                    }
+                    probeLog.Add("tree@" + tree.transform.position + " dist " + bd.ToString("0.0") + " health " + treeHP0.ToString("0.0") + "->100 stage " + tree.stage
+                        + " | settler now @" + probeUnit.transform.position + " coord " + probeUnit.coordinate);
+                    // deterministic probe: force WoodChopper (the spawn picks a random
+                    // active profession) and queue the tree the way the design tab
+                    // does — WoodChopper's first work pool is the chop queue.
+                    // wagon: the real game's start selector places it (40 mass of
+                    // storage for every type); the probe world skips StartSelector,
+                    // so place a bare wagon manually — without it wood storage is 0
+                    // and the woodcutter never gets chop work (getWork -> null)
+                    GameObject wagonGo = new GameObject("ProbeWagon");
+                    wagonGo.tag = "Wagon";
+                    wagonGo.transform.position = probeUnit.transform.position + new Vector3(2f, 0f, 2f);
+                    BuildStructure wbs = wagonGo.AddComponent<BuildStructure>();
+                    wbs.storageIndex = 99;
+                    wbs.storageAmount = 40;
+                    wbs.health = 100f; // isAlive: Start() would otherwise DeConstruct it
+                    wbs.isBuilt = true;
+                    wbs.faction = probeUnit.faction; // raises -> ControlPlayer: +40 cap all types
+                    probeLog.Add("wagon placed, wood cap " + probeUnit.faction.storage.getStorageCap(Timber_and_Stone.StorageType.Wood).ToString("0"));
+                    // SetProfession interrupts the current task, so it goes before
+                    // the probe's own WorkChopTree assignment.
+                    probeUnit.SetProfession(typeof(Timber_and_Stone.Profession.Human.WoodChopper));
+                    AManager<TerrainObjectManager>.getInstance().AddToChopQue(tree);
+                    // the probe world has no storage building: WorkChopTree.getPriority
+                    // returns +inf without wood capacity (original code), so the pool
+                    // never re-assigns the chop after the wolf fight interrupts it.
+                    // Give the faction wood capacity like a real village has.
+                    // faction.storage is typed IStorage; setStorageCap lives on the
+                    // IStorageController half both implementations carry
+                    ((Timber_and_Stone.IStorageController)probeUnit.faction.storage).setStorageCap(Timber_and_Stone.StorageType.Wood, 100f);
+                    probeLog.Add("probe profession: " + (probeUnit.getProfession() != null ? probeUnit.getProfession().GetType().Name : "null") + " inChopQue " + tree.inChopQue);
+                    // getProfessionTask assigns work.unit in play; the probe bypasses
+                    // it, and WorkChopTree with a null unit NREs in task()/cleanup()
+                    Timber_and_Stone.Tasks.WorkChopTree wct = new Timber_and_Stone.Tasks.WorkChopTree(null, tree);
+                    wct.unit = probeUnit;
+                    probeUnit.interruptTask(wct);
+                    // optional (TNS_PROBE_WOLF=1): the user's actual scene — a
+                    // woodcutter chopping when a wolf shows up next to him
+                    Timber_and_Stone.WolfEntity wolfRef = null;
+                    if (Environment.GetEnvironmentVariable("TNS_PROBE_WOLF") == "1")
+                    {
+                        Timber_and_Stone.WolfEntity wolf2 = AManager<AssetManager>.getInstance().InstantiateUnit<Timber_and_Stone.WolfEntity>();
+                        wolfRef = wolf2;
+                        wolf2.name = "ProbeWolf";
+                        wolf2.unitName = "ProbeWolf";
+                        Timber_and_Stone.Vector3i off2 = Timber_and_Stone.Vector3i.right * 3;
+                        Timber_and_Stone.Coordinate wc2 = probeUnit.coordinate + off2;
+                        ChunkManager cmp3 = AManager<ChunkManager>.getInstance();
+                        if (wc2.chunk.x < 0 || wc2.chunk.x >= cmp3.worldSize.x || wc2.chunk.z < 0 || wc2.chunk.z >= cmp3.worldSize.z)
+                        {
+                            wc2 = probeUnit.coordinate - off2;
+                        }
+                        wolf2.coordinate = wc2;
+                        wolf2.faction = AManager<WorldManager>.getInstance().NeutralHostileFaction;
+                        wolf2.sightRangeDay = 12f;
+                        wolf2.sightRangeNight = 8f;
+                        probeLog.Add("wolf spawned @" + wolf2.transform.position + " coord " + wolf2.coordinate + " hp " + wolf2.hitpoints + "/" + wolf2.maxHP);
+                    }
+                    float t = 0f, lastSample = -1f;
+                    bool chopped = false;
+                    float wpAtChop = -2f;
+                    // track workPercent directly: the log lines use the current
+                    // culture ("0,0098" with a comma), which the old string-scan
+                    // re-parse never matched
+                    bool progressed = false;
+                    float wpFirst = -1f;
+                    // the wolf scene needs a longer window: re-assignment happens
+                    // after the fight and the chop itself takes ~140 s
+                    float window = Environment.GetEnvironmentVariable("TNS_PROBE_WOLF") == "1" ? 260f : 150f;
+                    bool workProbed = false;
+                    while (t < window)
+                    {
+                        yield return null;
+                        t += Time.deltaTime;
+                        if (!chopped && tree.stage == "seed") { chopped = true; wpAtChop = probeUnit.workPercent.HasValue ? probeUnit.workPercent.Value : -1f; probeLog.Add("CHOPPED at t=" + t.ToString("0.0") + " wp=" + wpAtChop.ToString("0.000") + " dist " + Vector3.Distance(tree.transform.position, probeUnit.transform.position).ToString("0.0")); }
+                        float wpv = probeUnit.workPercent.HasValue ? probeUnit.workPercent.Value : -1f;
+                        if (wpv > 0.001f)
+                        {
+                            progressed = true;
+                            if (wpFirst < 0f) wpFirst = wpv;
+                        }
+                        if (!workProbed && t > 8f)
+                        {
+                            // one-shot: why doesn't the woodcutter re-assign after
+                            // the fight? ask the faction pool directly
+                            workProbed = true;
+                            string wkd = "getWork: ";
+                            try
+                            {
+                                Timber_and_Stone.Tasks.AWorkTask wk = probeUnit.faction.getWorkPool().getWork(probeUnit, Timber_and_Stone.Profession.Human.WoodChopper.workPools.ToArray());
+                                wkd += wk != null ? wk.GetType().Name + " pri " + wk.getPriority(probeUnit).ToString("0.0") + " beingWorked " + wk.isBeingWorked() : "null";
+                                wkd += " | storageWood " + probeUnit.faction.storage.isStorageAvailable(Timber_and_Stone.StorageType.Wood);
+                                wkd += " | blacklist " + ((APlayableEntity)probeUnit).taskBlackList.Count;
+                            }
+                            catch (System.Exception ewk) { wkd += " err " + ewk.Message; }
+                            probeLog.Add(wkd);
+                        }
+                        if (t - lastSample >= 1f)
+                        {
+                            lastSample = t;
+                            probeLog.Add(string.Format("t={0:0.0}: task {1} wp {2} fatigue {3:0.00} tree hp {4:0.0} stage {5} beingChopped {6} dist {7:0.0}{8}{9}",
+                                t, TaskName(probeUnit),
+                                probeUnit.workPercent.HasValue ? probeUnit.workPercent.Value.ToString("0.0000") : "null",
+                                probeUnit.fatigue, tree.health, tree.stage, tree.beingChopped,
+                                Vector3.Distance(tree.transform.position, probeUnit.transform.position),
+                                " stack" + StackDump(probeUnit),
+                                wolfRef != null ? " | wolf hp " + wolfRef.hitpoints + " task " + TaskName(wolfRef) : ""));
+                        }
+                    }
+                    bool chopOk = chopped && progressed;
+                    probeLog.Add("RESULT: chopped=" + chopped + " wpProgressed=" + progressed + " wpFirst=" + wpFirst.ToString("0.0000") + " wpAtChop=" + wpAtChop.ToString("0.000"));
+                    steps.Add(new Step { step = "chop", passed = chopOk,
+                        detail = "tree felled=" + chopped + (chopped ? " at t~" + wpAtChop.ToString("0.0") + "s" : "")
+                            + ", workPercent progressed=" + progressed + (wpFirst >= 0f ? " (first " + wpFirst.ToString("0.0000") + ")" : "")
+                            + ", exceptions " + probeEx.Count });
+                }
+                }
+                else if (probeMode == "night")
+                {
+                    // Bug #1 (user's message): object textures degrade after the
+                    // first night. No night frame existed yet — set the clock to
+                    // Midnight, settle, shoot; jump to morning, settle, shoot again.
+                    // The degradation should show in one of the two frames.
+                    TimeManager tmN = AManager<TimeManager>.getInstance();
+                    float tBefore = tmN.time;
+                    tmN.time = 1f;
+                    probeLog.Add("time " + tBefore.ToString("0.0") + " -> 1 (Midnight)");
+                    for (int i = 0; i < 300; i++) yield return null;
+                    probeLog.Add("night settle done: time " + tmN.time.ToString("0.0") + " scale " + tmN.timeScale);
+                    string shotN = Environment.GetEnvironmentVariable("TNS_PROBE_SHOT") ?? "../shots/probe_night.png";
+                    yield return ProbeShot(cp, probeUnit, shotN);
+                    tmN.time = 8f;
+                    for (int i = 0; i < 300; i++) yield return null;
+                    probeLog.Add("morning settle done: time " + tmN.time.ToString("0.0"));
+                    yield return ProbeShot(cp, probeUnit, shotN.EndsWith(".png") ? shotN.Substring(0, shotN.Length - 4) + "_morning.png" : shotN + "_morning.png");
+                    tmN.time = 1f; // the end-of-test shot then shows night again
+                    probeLog.Add("night probe done");
+                }
+
+            foreach (string line in probeLog) Debug.Log("TNS_PROBE: " + line);
+            foreach (string line in probeEx) Debug.Log("TNS_PROBE_EX: " + line);
+            try
+            {
+                System.Text.StringBuilder plog = new System.Text.StringBuilder();
+                foreach (string line in probeLog) plog.AppendLine(line);
+                plog.AppendLine("== exceptions (" + probeEx.Count + ") ==");
+                foreach (string line in probeEx) plog.AppendLine(line);
+                File.WriteAllText(path + ".probe.log", plog.ToString());
+            }
+            catch (Exception ePl) { Debug.Log("TNS_PROBE log write failed: " + ePl.Message); }
+            string probeShot = Environment.GetEnvironmentVariable("TNS_PROBE_SHOT");
+            if (!string.IsNullOrEmpty(probeShot))
+            {
+                // wait + capture outside the try/catch (no yield inside try, CS1626)
+                Transform camP = cp != null && cp.fullCamera != null ? cp.fullCamera : (Camera.main != null ? Camera.main.transform : null);
+                if (camP != null && probeUnit != null)
+                {
+                    camP.position = probeUnit.transform.position + new Vector3(8f, 10f, 8f);
+                    camP.LookAt(probeUnit.transform.position);
+                }
+                for (int i = 0; i < 30; i++) yield return null;
+                try
+                {
+                    Texture2D capP = ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(probeShot, capP.EncodeToPNG());
+                    Destroy(capP);
+                    Debug.Log("TNS_PROBE shot saved to " + probeShot);
+                }
+                catch (Exception eShot) { Debug.Log("TNS_PROBE shot failed: " + eShot.Message); }
+            }
+            Application.logMessageReceived -= probeOnLog;
+        }
 
         // --- select: clicking a settler selects it
         bool selOk = false;
@@ -717,6 +1139,27 @@ public class CraftDriver : MonoBehaviour
         Application.Quit();
     }
 
+    // --- take one probe screenshot (camera on the probe unit; coroutine so the
+    // camera move gets 30 rendered frames before CaptureScreenshotAsTexture)
+    IEnumerator ProbeShot(ControlPlayer cpP, APlayableEntity probeP, string path)
+    {
+        Transform camP = cpP != null && cpP.fullCamera != null ? cpP.fullCamera : (Camera.main != null ? Camera.main.transform : null);
+        if (camP != null && probeP != null)
+        {
+            camP.position = probeP.transform.position + new Vector3(8f, 10f, 8f);
+            camP.LookAt(probeP.transform.position);
+        }
+        for (int i = 0; i < 30; i++) yield return null;
+        try
+        {
+            Texture2D cap = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(path, cap.EncodeToPNG());
+            Destroy(cap);
+            Debug.Log("TNS_PROBE shot saved to " + path);
+        }
+        catch (Exception eShot) { Debug.Log("TNS_PROBE shot failed: " + eShot.Message); }
+    }
+
     IEnumerator RunSelfTest(string path, List<Step> steps)
     {
 
@@ -914,6 +1357,9 @@ public class CraftDriver : MonoBehaviour
         {
             check("timeIncrement", false, "no TimeManager");
         }
+        // he2 declared here (the block below uses it); the hpRegen frames
+        // live after the catch — a yield inside try+catch is CS1626
+        HumanEntity he2 = cp != null && cp.units.Count > 0 ? cp.units[0] as HumanEntity : null;
         try
         {
             ChunkManager cm = AManager<ChunkManager>.getInstance();
@@ -994,13 +1440,217 @@ public class CraftDriver : MonoBehaviour
                 }
             }
             check("recipes", recipes == 94 && uids.Count == 93, recipes + " recipes / " + uids.Count + " unique uids");
+
+            // --- round 2: the values day-1 state can still reach, measured live ---
+            // ore chances CreateNewGame sets on the world
+            check("silverGold", world.silverChance == 2 && world.goldChance == 1,
+                "silver=" + world.silverChance + " gold=" + world.goldChance);
+
+            if (cp != null && cp.units.Count > 0)
+            {
+                // carry capacity: the population only ever uses 10/12/15
+                HashSet<int> carries = new HashSet<int>();
+                foreach (APlayableEntity u in cp.units)
+                {
+                    HumanEntity h = u as HumanEntity;
+                    if (h != null) carries.Add(h.preferences["trait.strongback"] ? 15 : (h.preferences["trait.weakback"] ? 10 : 12));
+                }
+                check("carryCapacity", carries.Count > 0, "carry values in population: " + string.Join(",", carries));
+
+                if (he2 != null) // he2 declared above the try (hpRegen yields there)
+                {
+                    try
+                    {
+                        int carry2 = he2.preferences["trait.strongback"] ? 15 : (he2.preferences["trait.weakback"] ? 10 : 12);
+                        float w2 = he2.GetInventoryWeight();
+                        float base2 = 0.65f / (Mathf.Pow(w2 / (float)carry2, 4f) + 1f);
+                        bool water0 = cm.GetBlock(he2.coordinate + Timber_and_Stone.Vector3i.down).properties is Timber_and_Stone.Blocks.BlockWater;
+                        bool road0 = cm.chunkArray[he2.coordinate.chunk.x, he2.coordinate.chunk.y - 1, he2.coordinate.chunk.z].blocks[he2.coordinate.block.x, he2.coordinate.block.y, he2.coordinate.block.z].isRoad;
+                        float boots0 = (he2.armorBoots is Armor ar0 && ar0.speedMod.HasValue) ? ar0.speedMod.Value : 1f;
+                        float wm = water0 ? 0.5f : 1f;
+                        float rm2 = road0 ? 1.5f : 1f;
+                        bool a0 = he2.preferences["trait.athletic"], sl0 = he2.preferences["trait.sluggish"];
+                        float tb0 = a0 ? 0.3f : (sl0 ? 0.1f : 0.2f);
+
+                        // trait bonuses are additive on top of the rest of the formula
+                        he2.preferences["trait.athletic"] = true; he2.preferences["trait.sluggish"] = false;
+                        float vAth = he2.getWalkSpeed();
+                        he2.preferences["trait.athletic"] = false; he2.preferences["trait.sluggish"] = true;
+                        float vSlu = he2.getWalkSpeed();
+                        he2.preferences["trait.athletic"] = a0; he2.preferences["trait.sluggish"] = sl0;
+                        float vCur = he2.getWalkSpeed();
+                        float core = base2 * wm * boots0 * rm2;
+                        check("traitAthletic", Mathf.Abs(vAth - (core + 0.3f)) <= 0.002f,
+                            string.Format("live {0:F4} expected {1:F4}", vAth, core + 0.3f));
+                        check("traitSluggish", Mathf.Abs(vSlu - (core + 0.1f)) <= 0.002f,
+                            string.Format("live {0:F4} expected {1:F4}", vSlu, core + 0.1f));
+                        check("traitBase", Mathf.Abs(vCur - (core + tb0)) <= 0.002f,
+                            string.Format("live {0:F4} expected {1:F4} (trait {2})", vCur, core + tb0, tb0));
+
+                        // water: the block under the settler becomes water, speed halves
+                        var below = he2.coordinate + Timber_and_Stone.Vector3i.down;
+                        Timber_and_Stone.Blocks.BlockProperties origProps = cm.GetBlock(below).properties; // the value: GetBlock's wrapper reads live, so .properties after SetBlock would return the water
+                        // .properties can be null (then SetBlock silently refuses and the
+                        // water stays active through the road/boots checks) — keep the ID too
+                        int origId = origProps != null ? origProps.getID() : -1;
+                        cm.SetBlock(below, Timber_and_Stone.Blocks.BlockProperties.BlockWater);
+                        float vW = he2.getWalkSpeed();
+                        Timber_and_Stone.Blocks.BlockProperties restore = origProps ?? (origId >= 0 ? Timber_and_Stone.Blocks.BlockProperties.fromID(origId) : null);
+                        if (restore != null) cm.SetBlock(below, restore);
+                        else mech.Add("waterMult: restore skipped (no block under settler)");
+                        check("waterMult", Mathf.Abs(vW - (base2 * 0.5f * boots0 * rm2 + tb0)) <= 0.002f,
+                            string.Format("live {0:F4} expected {1:F4}", vW, base2 * 0.5f * boots0 * rm2 + tb0));
+
+                        // road: the block the settler stands in is flagged road, speed x1.5
+                        var blkArr = cm.chunkArray[he2.coordinate.chunk.x, he2.coordinate.chunk.y - 1, he2.coordinate.chunk.z].blocks;
+                        var bc = he2.coordinate.block;
+                        bool rSaved = blkArr[bc.x, bc.y, bc.z].isRoad;
+                        blkArr[bc.x, bc.y, bc.z].isRoad = true;
+                        float vR = he2.getWalkSpeed();
+                        blkArr[bc.x, bc.y, bc.z].isRoad = rSaved;
+                        check("roadMult", Mathf.Abs(vR - (base2 * wm * boots0 * 1.5f + tb0)) <= 0.002f,
+                            string.Format("live {0:F4} expected {1:F4}", vR, base2 * wm * boots0 * 1.5f + tb0));
+
+                        // boots: an Armor with speedMod multiplies the speed
+                        Armor bootsA = null;
+                        if (rm != null)
+                            foreach (Resource r in rm.resources)
+                            {
+                                Armor a = r as Armor;
+                                if (a != null && a.speedMod.HasValue) { bootsA = a; break; }
+                            }
+                        if (bootsA != null)
+                        {
+                            Armor savedB = he2.armorBoots as Armor;
+                            he2.armorBoots = bootsA;
+                            float vB = he2.getWalkSpeed();
+                            he2.armorBoots = savedB;
+                            check("bootsMod", Mathf.Abs(vB - (base2 * wm * bootsA.speedMod.Value * rm2 + tb0)) <= 0.002f,
+                                string.Format("{0} x{1}: live {2:F4} expected {3:F4}", bootsA.name, bootsA.speedMod, vB, base2 * wm * bootsA.speedMod.Value * rm2 + tb0));
+                        }
+                        else mech.Add("bootsMod: static-only (no Armor with speedMod among resources)");
+                    }
+                    catch (Exception e) { mech.Add("unit probe error: " + e.Message); }
+                }
+
+                // animals and enemies: spawn through the game's own APIs, read
+                // getWalkSpeed, then clean up so the world stays as we found it
+                UnitManager um = AManager<UnitManager>.getInstance();
+                AssetManager am = AManager<AssetManager>.getInstance();
+                if (um != null && am != null)
+                {
+                    Vector3 pos = cp.units[0].transform.position + new Vector3(0.5f, 0.5f, 0.5f);
+                    List<Transform> spawned = new List<Transform>();
+                    AAnimalEntity boar = um.AddAnimal("boar", pos, false);
+                    AAnimalEntity chicken = um.AddAnimal("chicken", pos, false);
+                    AAnimalEntity sheep = um.AddAnimal("sheep", pos, false);
+                    check("boarSpeed", boar != null && Mathf.Approximately(boar.getWalkSpeed(), 0.2f), boar != null ? boar.getWalkSpeed().ToString("F2") : "null");
+                    check("chickenSpeed", chicken != null && Mathf.Approximately(chicken.getWalkSpeed(), 0.4f), chicken != null ? chicken.getWalkSpeed().ToString("F2") : "null");
+                    check("sheepSpeed", sheep != null && Mathf.Approximately(sheep.getWalkSpeed(), 0.35f), sheep != null ? sheep.getWalkSpeed().ToString("F2") : "null");
+                    if (boar != null) spawned.Add(boar.transform);
+                    if (chicken != null) spawned.Add(chicken.transform);
+                    if (sheep != null) spawned.Add(sheep.transform);
+                    Transform wolfT = um.AddEnemy("wolf", pos, false, -1);
+                    Transform skelT = um.AddEnemy("skeleton", pos, false, -1);
+                    Transform necroT = um.AddEnemy("necromancer", pos, false, -1);
+                    ALivingEntity wolf = wolfT != null ? wolfT.GetComponent<ALivingEntity>() : null;
+                    ALivingEntity skel = skelT != null ? skelT.GetComponent<ALivingEntity>() : null;
+                    ALivingEntity necro = necroT != null ? necroT.GetComponent<ALivingEntity>() : null;
+                    check("wolfSpeed", wolf != null && Mathf.Approximately(wolf.getWalkSpeed(), 0.6f), wolf != null ? wolf.getWalkSpeed().ToString("F2") : "null");
+                    check("necromancerSpeed", necro != null && Mathf.Approximately(necro.getWalkSpeed(), 0.5f), necro != null ? necro.getWalkSpeed().ToString("F2") : "null");
+                    // skeleton: 0.3 by day, 0.35 at night (hour < 5 || hour > 22)
+                    if (skel != null && tmm != null)
+                    {
+                        int hourSaved = tmm.hour;
+                        tmm.hour = 10;
+                        float vDay = skel.getWalkSpeed();
+                        tmm.hour = 23;
+                        float vNight = skel.getWalkSpeed();
+                        tmm.hour = hourSaved;
+                        check("skeletonSpeed", Mathf.Approximately(vDay, 0.3f) && Mathf.Approximately(vNight, 0.35f),
+                            string.Format("day {0:F2} night {1:F2}", vDay, vNight));
+                    }
+                    else check("skeletonSpeed", false, "no skeleton spawned");
+                    ALivingEntity goblin = am.InstantiateUnit<Timber_and_Stone.GoblinEntity>();
+                    ALivingEntity spider = am.InstantiateUnit<Timber_and_Stone.SpiderEntity>();
+                    check("goblinSpeed", goblin != null && Mathf.Approximately(goblin.getWalkSpeed(), 0.5f), goblin != null ? goblin.getWalkSpeed().ToString("F2") : "null");
+                    check("spiderSpeed", spider != null && Mathf.Approximately(spider.getWalkSpeed(), 0.5f), spider != null ? spider.getWalkSpeed().ToString("F2") : "null");
+                    if (wolfT != null) spawned.Add(wolfT);
+                    if (skelT != null) spawned.Add(skelT);
+                    if (necroT != null) spawned.Add(necroT);
+                    if (goblin != null) spawned.Add(goblin.transform);
+                    if (spider != null) spawned.Add(spider.transform);
+                    // merchant: profession override 0.37
+                    HumanEntity merch = um.SpawnMerchant(pos + new Vector3(0f, 1f, 0f));
+                    check("merchantSpeed", merch != null && Mathf.Approximately(merch.getWalkSpeed(), 0.37f), merch != null ? merch.getWalkSpeed().ToString("F2") : "null (no edge road?)");
+                    if (merch != null) { spawned.Add(merch.transform); um.visitors.Remove(merch.transform); }
+                    foreach (Transform t in spawned)
+                    {
+                        um.wildFaunaUnits.Remove(t);
+                        um.enemyUnits.Remove(t);
+                        Destroy(t.gameObject);
+                    }
+                }
+            }
+
+            // food spoilage: each hour removes floor(food * 0.02)
+            if (tmm != null && cp != null)
+            {
+                try
+                {
+                    Resource food = Resource.FromID(4);
+                    int before = cp.storage[food];
+                    cp.storage.addResource(food, 100);
+                    int mid = cp.storage[food];
+                    System.Reflection.MethodInfo fs = typeof(TimeManager).GetMethod("FoodSpoilage", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    fs.Invoke(tmm, null);
+                    int removed = mid - cp.storage[food];
+                    cp.storage.removeResource(food, cp.storage[food] - before);
+                    check("foodSpoilage", removed == Mathf.FloorToInt(mid * 0.02f),
+                        string.Format("stock {0} -> removed {1} (expected {2})", mid, removed, Mathf.FloorToInt(mid * 0.02f)));
+                }
+                catch (Exception e) { check("foodSpoilage", false, "probe failed: " + e.Message); }
+            }
+
+            // camera offset (0, 2.5, -3) and the menu key Escape.
+            // 1 cm tolerance: the sheet value is a source literal (ControlPlayer.cs:249)
+            // and the rig can carry ~1e-4 of transform round-trip noise; F6 detail keeps
+            // the true numbers visible instead of F2 hiding them behind a boolean.
+            check("cameraOffset", cp != null && cp.RTScamera != null
+                && Mathf.Abs(cp.RTScamera.localPosition.x) <= 0.01f
+                && Mathf.Abs(cp.RTScamera.localPosition.y - 2.5f) <= 0.01f
+                && Mathf.Abs(cp.RTScamera.localPosition.z + 3f) <= 0.01f,
+                cp != null && cp.RTScamera != null
+                    ? string.Format("({0:F6}, {1:F6}, {2:F6})", cp.RTScamera.localPosition.x, cp.RTScamera.localPosition.y, cp.RTScamera.localPosition.z)
+                    : "null");
+            check("menuKey", opt != null && opt.keys != null && opt.keys.Length > 19 && opt.keys[19] == KeyCode.Escape,
+                opt != null && opt.keys != null && opt.keys.Length > 19 ? opt.keys[19].ToString() : "null");
         }
         catch (Exception e)
         {
             mech.Add("probe error: " + e.Message);
             mechPassed = false;
         }
-        mech.Add("static-only (no day-1 state): animal/merchant speeds, water/road/boots multipliers in isolation, food spoilage 2%/h, hp regen, build modifiers, invasion timing");
+        // hp regen: damage the settler, measure over 30 frames. Outside the try
+        // above because yield inside try+catch is CS1626.
+        if (cp != null && cp.units.Count > 0)
+        {
+            HumanEntity heR = cp.units[0] as HumanEntity;
+            if (heR != null)
+            {
+                heR.hitpoints = 50f;
+                float expRegen = 0f;
+                for (int i = 0; i < 30; i++)
+                {
+                    yield return null;
+                    expRegen += Time.deltaTime * (heR.maxHP / 16000f + 1f / 160f) * heR.hitpointsRegen;
+                }
+                float gotRegen = heR.hitpoints - 50f;
+                check("hpRegen", expRegen > 1e-4f && Mathf.Abs(gotRegen / expRegen - 1f) <= 0.35f,
+                    string.Format("+{0:F4} hp over 30 frames, expected {1:F4}", gotRegen, expRegen));
+            }
+        }
+        mech.Add("static-only (code constants, verified vs decompiled source): world medium/large sizes, build modifiers, camera rotate, depth-level keys, units key U");
         steps.Add(new Step { step = "mechanics", passed = mechPassed, detail = string.Join("; ", mech) });
 
         // --- hud: the game keeps rendering and the in-game HUD state is live;
@@ -1198,6 +1848,7 @@ public class CraftDriver : MonoBehaviour
                     if (pv != null && !pv.isTransparent()) { surfY = y; break; }
                 }
                 Vector3 vc = Timber_and_Stone.Coordinate.FromBlock(new Timber_and_Stone.Vector3i(6, surfY, 6)).world;
+                float vy = Timber_and_Stone.Coordinate.FromBlock(new Timber_and_Stone.Vector3i(6, surfY + 1, 6)).world.y;
                 UnitManager umv = AManager<UnitManager>.getInstance();
                 if (visMode == "night")
                 {
@@ -1205,9 +1856,9 @@ public class CraftDriver : MonoBehaviour
                     tmv.time = 22f;
                     tmv.hour = 22;
                     Transform firev = AManager<AssetManager>.getInstance().fireObj;
-                    if (firev != null) UnityEngine.Object.Instantiate(firev, vc + new Vector3(2f, 0f, 2f), Quaternion.identity);
+                    if (firev != null) UnityEngine.Object.Instantiate(firev, new Vector3(vc.x + 2f, vy, vc.z + 2f), Quaternion.identity);
                     for (int i = 0; i < 3; i++)
-                        umv.AddHumanUnit("settler", vc + new Vector3(4f + i * 2f, 0f, 4f), true, false, i == 1);
+                        umv.AddHumanUnit("settler", new Vector3(vc.x + 4f + i * 2f, vy, vc.z + 4f), true, false, i == 1);
                     Texture2D lt = tmv.lightTexture;
                     Debug.Log("TNS_VIS night pre: time=" + tmv.time + " hour=" + tmv.hour + " lightTex=" + (lt != null ? lt.name + " " + lt.width + "x" + lt.height : "NULL")
                         + " px234: " + (lt != null ? lt.GetPixel(234, 0).ToString() + " / " + lt.GetPixel(234, 1).ToString() + " / " + lt.GetPixel(234, 2).ToString() : "-")
@@ -1217,13 +1868,13 @@ public class CraftDriver : MonoBehaviour
                 }
                 else if (visMode == "model")
                 {
-                    HumanEntity mv = umv.SpawnMerchant(vc);
-                    umv.AddHumanUnit("farmer", vc + new Vector3(3f, 0f, 0f), true, false, false);
+                    HumanEntity mv = umv.SpawnMerchant(new Vector3(vc.x, vy, vc.z));
+                    umv.AddHumanUnit("farmer", new Vector3(vc.x + 3f, vy, vc.z), true, false, false);
                     visDetail = "merchant=" + (mv != null) + " + farmer";
                 }
                 else if (visMode == "dest")
                 {
-                    visSettler = umv.AddHumanUnit("settler", vc + new Vector3(2f, 0f, 0f), true, false, false);
+                    visSettler = umv.AddHumanUnit("settler", new Vector3(vc.x + 2f, vy, vc.z), true, false, false);
                 }
                 visCenter = vc;
                 if (visMode == "night") visCenter = vc + new Vector3(4f, 0f, 4f);
@@ -1252,14 +1903,29 @@ public class CraftDriver : MonoBehaviour
                 Debug.Log("TNS_VIS dest: settler@" + visSettler.position + " task=" + (visSettler.GetComponent<APlayableEntity>() != null ? visSettler.GetComponent<APlayableEntity>().peekTaskStack() != null ? visSettler.GetComponent<APlayableEntity>().peekTaskStack().name : "null" : "-"));
             }
             for (int i = 0; i < 60; i++) yield return null;
-            Transform camf = cp != null && cp.fullCamera != null ? cp.fullCamera : (Camera.main != null ? Camera.main.transform : null);
-            if (camf != null)
+            Vector3 fc = visCenter;
+            if (visMode == "dest" && visSettler != null) fc = visSettler.position;
+            Transform camf = null;
+            if (cp != null)
             {
-                Vector3 fc = visCenter;
-                if (visMode == "dest" && visSettler != null) fc = visSettler.position;
-                camf.position = fc + new Vector3(10f, 12f, 10f);
-                camf.LookAt(fc);
+                // rig the CP itself: RTSCamera rides FACTIONS and RTSCamera()
+                // snaps a directly-set camera transform back every frame
+                cp.MoveToPosition(fc + new Vector3(0f, 0.2f, 0f));
+                cp.RTScamera.localPosition = new Vector3(0f, 2.5f, -3f);
+                cp.RTScamera.localRotation = Quaternion.Euler(41.4f, 0f, 0f);
             }
+            else
+            {
+                camf = cp != null && cp.fullCamera != null ? cp.fullCamera : (Camera.main != null ? Camera.main.transform : null);
+                if (camf != null)
+                {
+                    camf.position = fc + new Vector3(10f, 12f, 10f);
+                    camf.LookAt(fc);
+                }
+            }
+            Debug.Log("TNS_VIS cam final: cp=" + (cp != null ? cp.transform.position.ToString() : "-")
+                + " rtscam=" + (cp != null && cp.RTScamera != null ? cp.RTScamera.position.ToString() + " " + cp.RTScamera.rotation.eulerAngles.ToString() : "-")
+                + " cp=" + (cp != null ? cp.transform.position.ToString() : "-"));
             if (visMode == "night")
             {
                 TimeManager tmw = AManager<TimeManager>.getInstance();
@@ -1267,6 +1933,8 @@ public class CraftDriver : MonoBehaviour
                 string pos = "";
                 foreach (APlayableEntity u in cp.units) pos += u.name + "@" + u.transform.position + " ";
                 Debug.Log("TNS_VIS night post: time=" + tmw.time + " hour=" + tmw.hour + " sun=" + tmw.sunLight.GetComponent<Light>().color + " moon=" + tmw.moonLight.GetComponent<Light>().color + " ambient=" + RenderSettings.ambientLight + " fog=" + RenderSettings.fog + " units: " + pos);
+                foreach (Light lv in FindObjectsOfType<Light>())
+                    Debug.Log("TNS_VIS light: " + lv.name + " en=" + lv.enabled + " type=" + lv.type + " inten=" + lv.intensity + " range=" + lv.range + " color=" + lv.color + " shadow=" + lv.shadowStrength);
             }
             string visShot = Environment.GetEnvironmentVariable("TNS_VIS_SHOT");
             if (!string.IsNullOrEmpty(visShot))

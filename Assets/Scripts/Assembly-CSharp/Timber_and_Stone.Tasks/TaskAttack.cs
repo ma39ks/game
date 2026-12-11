@@ -243,9 +243,12 @@ public class TaskAttack : ATask
 		}
 		unit.LookAtIgnoreHeight(Coordinate.FromWorld(target.position));
 		Animation component = unit.getModel().GetComponent<Animation>();
-		string animation2 = default(string);
+		// ILSpy hoisted the captured `animation` parameter into a display-class
+		// field and lost its initializer (animation2 == null), so the attack
+		// animation filter matched nothing and every melee attack fell into the
+		// "could not play" branch; filter on the parameter again.
 		List<string> animations = (from x in component.GetAnimations()
-			where x.StartsWith(animation2)
+			where x.StartsWith(animation)
 			select x).ToList();
 		if (animations.Count > 0)
 		{

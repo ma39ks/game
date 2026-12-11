@@ -43,6 +43,8 @@
     {"name": "sluggish speed bonus", "group": "movement", "value": "+0.1 additive", "source": "HumanEntity.getWalkSpeed 0x06000776"},
     {"name": "base speed bonus", "group": "movement", "value": "+0.2 additive", "source": "HumanEntity.getWalkSpeed 0x06000776"},
     {"name": "food spoilage", "group": "economy", "value": "each hour: food -= floor(food * 0.02)", "source": "TimeManager.FoodSpoilage 0x06000DED"},
-    {"name": "game over rule", "group": "game", "value": "alive APlayableEntity in ControlPlayer.units <= 0", "source": "UnitManager.CheckForGameOver 0x06000E59"}
+    {"name": "game over rule", "group": "game", "value": "alive APlayableEntity in ControlPlayer.units <= 0", "source": "UnitManager.CheckForGameOver 0x06000E59"},
+    {"name": "wagon storage cap", "group": "economy", "value": 40, "unit": "mass/type", "source": "Assets/Prefab/WAGON.prefab storageAmount 40 (ControlPlayer OnFactionChange Wagon)"},
+    {"name": "chop time full tree", "group": "work", "value": 78, "unit": "s", "source": "probe log shots/fulltest_chop.json.probe.log (Chopping t=2.4 -> CHOPPED t=80.5)"}
   ]
 }

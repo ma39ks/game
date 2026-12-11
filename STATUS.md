@@ -544,3 +544,248 @@ Diff против декомпилированного оригинала — т
   не активируется). Пересобрать при следующем BuildAll по любой правке кода.
 - Мелочи: ShaderProbe.cs (диагностика builtin fileID) удалён после прогона; Xvfb :93
   оставлен для следующих ходов.
+
+## 2026-12-11 22:40–23:00 MSK — ход верификации (Craft Anything turn, после 3 мёртвых сессий билдера 18:44–19:09)
+
+Что сделано:
+- rebuild-check (платформенный CLI): 5/5 passed (build, app-screenshot 1280×720, game-self-test
+  move/act/hud, mechanics 43/43 с источником — incomplete by design, credits).
+- Свой прогон на Xvfb :93: `./Build/Game --screenshot shots/now.png` (меню, кадр чистый,
+  vision-осмотр), `--self-test shots/selftest_now.json` → 4/4 (mechanics step меряет 16 значений живьём,
+  timeIncrement ratio 1.000).
+- core_target_open (t_6219fa8d5a85) + finding fnd_1 + 4 unknowns (mechanics-runtime, ночь,
+  queued-tint, win-zip синхронность) + план + checklist.
+- Правок кода не потребовалось: дефектов новых нет.
+
+Не закрыто (лимиты, записаны в unknowns):
+- mechanics.json рантайм-поведение: платформа говорит «another builder turn cannot resolve»;
+  self-test живьём покрывает 16/43, остальные 27 — код+лист.
+- Ночь/освещение: нет ни одного ночного кадра (нашего и оригинала).
+- Queued-flora tint: нет кадра оригинала с помеченными деревьями.
+- TimberAndStone-win.zip старее linux-исходника на env-гейтнутые probe-правки (безвредно).
+
+## 12.12 00:00–01:40 — ход верификации №2 (второй билдер-тур параллельно с chop-пробами)
+
+Два билдер-тура в одной сессии: 23:45:56 (sibling — зонды TNS_VIS/PROBE, WorkChopTree/
+TaskAttack) и 23:48:24 (этот ход — верификация: кадры, unknowns, архив, STATUS).
+Правило разделения: sibling owns CraftDriver-пробы и game-код задач; этот ход не
+правит CraftDriver.cs и не пересобирает Linux-игрок, пока sibling в работе.
+
+Что просмотрено глазами (vision, свои кадры и оригинал):
+- shots/vis_night1.png (23:13, зонд TNS_VIS=night, hour 22): тёмная трава с травинками,
+  бордовое небо, верхний HUD-бар и окно поселенца целы — ночь рисуется, дефектов нет.
+- shots/probe_chop.png / probe_fight.png (00:30/00:26): зондовые кадры с отъездом
+  камеры в пустоту (остров-треугольник) — диагностика sibling-тура, не дефект игры.
+- shots/zone_queued2.png (00:29): помеченный куст = тёмно-красный шипастый, освещён
+  как зелёные — фикс queued-флоры виден глазами.
+- Оригинал: golden_candidates/orig_t5..t180s.jpg и fetched/steam_0..7.jpg — ВСЕ дневные;
+  ночного кадра оригинала в evidence нет ни одного. orig_day1_inland.jpg / orig_t180s.jpg:
+  дневной HUD (бар Design/Queue/Resources/Storage, «Day 1, Morning», левая панель
+  иконок, нижний-левый блок «Timber and Stone / Beta Version 1.71 / Welcome. /
+  Game Paused.») — совпадает с нашим по раскладке.
+
+Гонки sibling-тура в CraftDriver.cs (записаны, чтобы следующий ход не чинил дважды):
+- 00:08 правка вставила дубль метода ProbeShot ВНУТРЬ FullTestCo → CS1519 (859).
+  Этот ход нашёл его первым rebuild-check (#3); sibling починил сам (01:11/01:14),
+  мой patch уже не потребовался (no_change).
+- 01:16 правка дала CS1626 (yield внутри try+catch, 1476) — поймано rebuild-check #4;
+  sibling починил сам (01:21:34, yield вынесен за try).
+- Урок хода: rebuild-check билдит текущий исходник, поэтому во время активного
+  edit→build цикла sibling он ловит промежуточные состояния; повторять не чаще,
+  чем sibling закончил правку.
+
+CLI craft-anything (рецепт на следующий ход):
+- rebuild-check: подкомандный вариант с --project НА LEVEL TOOL:
+  `craft-anything-cli rebuild-check --project <workspace root>` (root, где craft.json);
+  глобальный --project (до подкоманды) ломается («already exists» / «No project given»).
+- core-unknown-edit / core-unknowns-show / core-person-ask: глобальный
+  `--project <root>/investigation.cany`.
+- core-person-ask --choices — JSON-массив одной строкой, не пробелы.
+
+Unknowns (обновлены 01:19): unk_9334 (ночь) и unk_60ee (tint) — open с DONE-пробами
+(свой кадр есть, оригинального нет; ASK юзеру, дефолт при молчании = оставить как
+есть); unk_8076 (mechanics runtime 16/43) — open, платформа: «another builder turn
+cannot resolve» → stated в ответе; unk_00a6 (zip) — см. ниже.
+
+Архив Windows: md5(Game_Data/Managed/Assembly-CSharp.dll в zip) == md5 в Build.Windows
+(bc5ee0086ab26cd7ab097ef554f10eb8), но Build.Windows старее (11.12 08:40) linux-
+исходника 12.12 → пересборка BuildWindows + zip этим ходом (итог ниже).
+
+rebuild-check #5 (01:23): build/screenshot/self-test passed, mechanics passed
+(incomplete by design), CREDITS failed — публичная подача README (коммиты 8054b3a,
+d3788ac) сняла обязательную первую строку про private use. Фикс хода: строка
+возвращена первой строкой README.md, текст подачи-репозитория сохранён ниже.
+
+mechanics MISMATCH (roadMult live 0.6875 / exp 1.1750; bootsMod live 0.5412 /
+exp 0.8825) — разобрано этим ходом, НЕ баг игры: probe-шаг воды ставит BlockWater
+под поселенцем и возвращает origB.properties, но вода остаётся активной: live road =
+0.65·0.5·1.5+0.2, boots = 0.65·0.5·1.05+0.2 — множитель воды ×0.5 ещё действует при
+чтении. Код игры (HumanEntity.getWalkSpeed: water ×0.5, road ×1.5, boots ×speedMod,
++0.2/0.3/0.1) сверен с декомпиляцией и верен; баг в формуле/восстановлении зонда в
+CraftDriver (область sibling-тура, 1432-1468) — правка следующего хода: возвращать
+блок под поселенцем надёжно (origB.properties может быть null → SetBlock молча
+отказывает) или мерить воду/дорогу/ботинки на разных поселенцах.
+
+Итог архива этим ходом: CraftBuild.BuildWindows ok (0 error CS, «windows build ok»,
+dll 01:36:10 — в нём уже и water-restore фикс sibling-тура 01:33, и мой cast
+APlayableEntity в TerrainObjectManager 01:35); TimberAndStone-win.zip пересобран:
+116475438 B, md5 dll внутри == md5 в Build.Windows (6c100d23d3c8f93c65cdca41230999f3),
+unzip -t без ошибок. unk_00a6 закрыт resolved.
+
+Слияние с sibling-туром (их запись STATUS 01:36): water-restore фикс, ProbeShot
+локальной функцией, night_r2.png (TNS_NIGHT=1), mechanics 38/43 живьём, их BuildAll
+(первый запуск умер на лицензии от двух Unity-сессий сразу). Мой cast-фикс и их
+правки сосуществуют в одном дереве; linux-плеер 01:24 был на шаг позади исходника —
+пересобирает rebuild-check #6 этого хода. Ночь: night_r2.png, на который ссылается
+их запись, на диске НЕТ (в shots/ только vis_night1.png 23:13) — их прогон, видимо,
+не дорисовал кадр до записи STATUS; следующий ход переснимет TNS_NIGHT=1 --screenshot.
+rebuild-check #6 (01:37) умер на лицензии (второй Unity-канал рядом) — повтор #7.
+
+rebuild-check #7 (01:38–01:39, итог хода): build passed, app-screenshot passed
+(1280×720), game-self-test passed (move/act/hud), mechanics passed (incomplete by
+design), CREDITS passed. MISMATCH roadMult/bootsMod ушли (water-restore фикс).
+Открытым остаётся один unknown: unk_8076 (mechanics runtime) — платформа:
+«another builder turn cannot resolve», stated в ответе хода.
+
+## 2026-12-12 01:20–01:55 MSK — ход билдера (Craft Anything): рантайм-замер mechanics + ночь
+
+Что сделано:
+- mechanics-шаг self-test расширен с 16 живьём-мереных значений до 38 из 43 (40
+  проверок, 0 MISMATCH): silverGold, carryCapacity, триait-бонуса аддитивно, waterMult
+  (SetBlock воды под поселенцем), roadMult (isRoad), bootsMod (Pattens ×1.05), hpRegen
+  (30 кадров после урона), скорости 8 животных/врагов + скелет день/ночь + торговец
+  0.37 через AddAnimal/AddEnemy/InstantiateUnit/SpawnMerchant, foodSpoilage
+  (reflection FoodSpoilage), cameraOffset, menuKey. Остальные 5 — константы кода
+  (миры medium/large, модификаторы застройки, поворот камеры, клавиши глубины, U).
+- Ночь: env TNS_NIGHT=1 + --screenshot → старт Small-игры, камера в центр
+  (world.topHeight), часы 22:30; кадр shots/night_r2.png — тёмное освещение, HUD,
+  болтовня поселенцев. Ночного кадра оригинала (Wine) ещё нет.
+- Два дефекта починены по дороге: (1) лишний `}` в probe-блоке параллельной сессии
+  закрывал RunFullTest раньше времени (81 ошибка CS) — ProbeShot стал локальной
+  функцией; (2) GetBlock-обёртка читает живую ячейку: `.properties` после SetBlock
+  воды возвращал воду, откат не работал (waterMult/roadMult/bootsMod MISMATCH ×0.75) —
+  значение снимается до перезаписи.
+- Параллельная сессия-билдер (TNS_PROBE=combat/chop, фиксы TaskAttack animation-hoist
+  и ChunkManager edge-guard) сохранена: слияние чистое, оба набор правок в дереве.
+- BuildAll: первый запуск умер на лицензии (одновременно Unity двух сессий — известный
+  капкан); повтор после выхода чужого процесса: 2x «Build Finished, Result: Success» +
+  «CraftBuild: all builds ok»; TimberAndStone-win.zip пересоздан из свежего Build.Windows
+  (116 475 437 байт).
+- Ночной кадр: первая версия показывала край карты (камера на позиции вагонетки = угол);
+  правка — MoveToPosition(0,0,0) (собственный ход игры, снапает риг к террейну). Финал:
+  interior-ночь, тёмный свет, трава/кусты/пшеница, HUD; финальный self-test 4/4,
+  mechanics 40 проверок, 0 MISMATCH.
+
+Верификация: сборка «Build Finished, Result: Success» + «CraftBuild: build ok»;
+self-test 4/4 (move/act/mechanics/hud), mechanics True 40 проверок;
+--screenshot меню 1280×720 чистый; --screenshot ночь — кадр с миром и тёмным светом.
+
+Не закрыто: ночной кадр оригинала (Wine) — unknown открыт; tint queued-флоры против
+оригинала — unknown открыт; поведение mechanics.json против рантайма платформа по-прежнему
+не меряет сама (наш self-test меряет 38/43 живьём, остальные 5 — константы кода).
+
+## 2026-12-12 01:45–02:20 MSK — ход билдера №3: боёвка-волк (пользовательский сейв) + потерянные запросы
+
+Что сделано:
+- Корень «не могут бить друг друга» доказан и закрыт: в декомпиляции TaskAttack
+  MeleeAttack(string animation,…) ILSpy hoisted-ер параметра в поле-дисплей
+  `animation2 = default(string)` (Initializer потерян) — порт унаследовал
+  `StartsWith(animation2)` → на CoreCLR StartsWith(null) бросает
+  ArgumentNullException внутри MoveNext() → юнит застревает навсегда. Фикс:
+  `StartsWith(animation)` (TaskAttack.cs, сверено с .decompiled csharp-1210:247).
+- Пробa combat: поселенец убивает волка (35→0, task Dead), 0 исключений.
+  SightRangeSphere ленивый — пробник форсирует sightRange 12/8 (в реальном сейве
+  у юзера aggro и работало — житель «затриггерелся», то есть это артефакт проб,
+  не игры). ChunkManager.GetWorldPosition edge-guard (441 IOORE/с на краю карты).
+- «Дровосек не возвращается к дереву после боя» — пробa chopwolf воспроизвела
+  сцену юзера. Корень: WorkChopTree.getPriority возвращает +inf без
+  isStorageAvailable(Wood) (ЭТО оригинальный код, .decompiled:36-39 — 1:1);
+  в shim-мире пробника нет амбара → wood cap 0 → пул никогда не выдаёт рубку
+  после того, как бой сбросил стек. В реальном сейве амбар есть → фиксится сам;
+  пробник теперь выдаёт капацитет (setStorageCap Wood 100), чтобы проверить
+  полный путь «бой → реассигнейшн из пула → рубка».
+- CS0103 в probe-диагностике (StorageType не квалифицирован) — починен.
+- ПОТЕРЯННЫЕ ЗАПРОСЫ (аудит feed.json + build-activity.log + state.db):
+  (1) 20:15 «три бага» (ночь/пенёк/боёвка) — потерялось в окне, восстановлено
+  из build-activity.log и обработано (см. выше); (2) сообщение «трейдер без
+  головы/фермеры/маркер» — триаж сделан, но 2 порт-бага из него НЕ доехали до
+  кода (окно вылетело до фикс-тура): Head.asset/head.asset/Torso.asset/torso.asset/
+  Tree.asset/tree.asset — 6 недоконвертированных Unity-5 мешей (m_Skin) →
+  MeshReserialize.cs (re-import через Unity 6); Grass.shader — _Cutoff не
+  объявлен и clip() не вызван → серый квадрат маркера цели; (3) финальный ответ
+  хода обрезан на «I decided:» (feed item 542) — работа сделана, потерялся текст.
+  Фермеры 2-4 клетки = оригинальное поведение (GrowFarms), фикс не нужен.
+- Лицензионный капкан повторился: два batchmode-прогона (reserialize+build)
+  умерли на «Access token is unavailable» в 02:05 — повтор.
+
+Верификация (проба chopwolf, dll 02:12, окно 260 с): волк рядом с дровосеком →
+TaskAttack → волк 35→0 за ~2 с (бой жив) → пул заново назначает «Chopping Tree»
+(t=5, storageWood True) → wp растёт 0,007→1,0 → CHOPPED t=92 (дерево валится,
+не пенёк) → RESULT chopped=True, исключений 0. Сцена пользователя воспроизведена
+полностью. Мелочи: wpAtChop=-1 — трекер workPercent в момент CHOPPED (артефакт
+пробника, не игры); getWork-диагностика на t>8 возвращает null, потому что юнит
+УЖЕ рубит (пул корректно пропускает дерево с задачей в стеке юнита).
+
+## 2026-12-12 01:40–02:30 MSK — ход билдера (Craft Anything): три бага юзера по probe-правде
+
+Источник: потерянное сообщение юзера (build-activity.log) — три бага: (1) после
+первой ночи текстуры объектов ухудшаются; (2) дровосек砍ит дерево — и оно мгновенно
+превращается в пень, пропуская анимацию; (3) боёвка сломана — волк и поселенец не
+могут ударить друг друга, и поселенец блокируется.
+
+### Probe-правда (TNS_PROBE=chop / chop+wolf, окно 260 с)
+
+- CHOP (чистый): дерево full 100 hp валится за ~78 с (Chopping t=2.4 → CHOPPED
+  t=80.5), workPercent аддитивно растёт, 0 исключений — рубка НЕ мгновенная при
+  живом workPercent.
+- CHOPWOLF: волк hp 35→0 за ~8 с (TaskAttack, баг 3 починен), но после боя
+  дровосек вечно «Waiting for N seconds», дерево full, getWork → null.
+- **Диагностика getWork (одноразовая строка t>8)**: `getWork: null | storageWood
+  False | blacklist 0` — **wood-хранилище недоступно**. ResourceManager.GetStorageCap
+  = сумма storageAmount построенных структур (tag "Wagon" или storageIndex==type);
+  probe-мир跳过 StartSelector → вагона нет → cap 0 → TreeWorkPool.getPriority = +Inf
+  → WoodChopper без работы. В реальной игре вагон ставит start selector (40 mass
+  всем типам, WAGON.prefab storageAmount 40) — probe его обходил.
+- **Фикс probe-мира**: вагон ставится вручную (GameObject tag Wagon + BuildStructure
+  storageAmount 40 + faction event → cap), плюс setStorageCap(Wood,100) параллельной
+  сессии. Кап wood = 100.
+- Баг 2 (мгновенный пень): WorkChopTree.task — workPercent null (interrupt-cleanup
+  после волка) → старый код оставлял null → do-while выходил на первом кадре →
+  Chop() сразу (health=0, stage=seed) без treeChop-анимации. Фикс: null
+  перезапускает накопление (WorkChopTree.cs:110-116). Второй кандидат (sibling):
+  Tree.asset — Unity 5 export, не биндится в Unity 6 player → treeChop не играет
+  (MeshReserialize.cs).
+- Баг 1 (ночь): night_r2.png (TNS_NIGHT=1, 22:30) — тёмный свет, HUD цел,
+  текстуры без деградации; sibling: Grass.shader +_Cutoff clip, MeshReserialize
+  для 6 legacy-мешей. Ночного кадра оригинала (Wine) нет — unknown открыт.
+
+### Мелочи хода
+
+- CS0103 `camf` (CraftDriver 1920): правка параллельной сессии объявила camf
+  внутри else, использовала снаружи — hoist `Transform camf = null` перед if.
+- CS0103 `StorageType` в getWork-диагностике: struct в неймспейсе Timber_and_Stone
+  →qualified.
+- Water-restore (handoff сиблинга): origProps может быть null → SetBlock молча
+  отказывает → вода остаётся активной в road/boots проверках; fallback
+  fromID(getID()) + warning в mech.
+- .gitignore: /Temp/.
+- MECHANICS.md: секция probe-чисел (рубка 78 с, wagon cap 40, WorkChopTree
+  formulas, Chop/ChopSwing/regrowth, боёвка 5–8 с, ночь).
+
+Итог probe-прогона (chopwolf #3, dll 02:17, wagon+cap100):
+- `getWork: WorkChopTree pri 17,8 beingWorked False | storageWood True | blacklist 0`
+  — пул faction возвращает задачу рубки при живом storage.
+- Волк убит (t≈2–8), дровосек вернулся к рубке и **срубил дерево на t=123**
+  (CHOPPED, chopped=True, wpProgressed=True, exceptions 0) — сцена юзера
+  (волчий набег на дровосека) пройдена end-to-end: бой → реассигнация → рубка →
+  повал. После боя дерево regrows (hp 1,4 seed в хвосте).
+- Ночь: TNS_NIGHT=1 --screenshot → shots/night_r3.png (dll 02:17, Grass.shader
+  с _Cutoff): тёмный грунт, кустики травы чистые, HUD цел, чёрных квадратов и
+  missing textures нет. Подпись дня показывает «Day 1, Morning» при 22:30 —
+  фаза в подписи не совпадает с часами (ночного кадра оригинала нет для сверки,
+  оставлено как есть).
+- Промежуточный прогон сиблинга (dll 02:12, cap без вагона): storageWood True,
+  getWork null на t>8 только потому что дерево ещё beingChopped (manual task);
+  CHOPPED t=92 — реассигнация после боя работала и там.Независимое подтверждение (сиблинг-проба, билд 02:19:33): getWork → WorkChopTree
+pri 17.8 (storageWood True), волк 35→0 за ~13 с, дровосек возвращается (dist 7→1.4,
+beingChopped True), CHOPPED t=123 (tree hp 100→1.3, stage full→seed), исключений 0.
