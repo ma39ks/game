@@ -1,0 +1,189 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &100100000
+Prefab:
+  serializedVersion: 2
+  m_ObjectHideFlags: 1
+  m_Modification:
+    m_TransformParent: {fileID: 0}
+    m_Modifications: []
+    m_RemovedComponents: []
+  m_ParentPrefab: {fileID: 0}
+  m_RootGameObject: {fileID: 1047261074711736}
+  m_IsPrefabParent: 1
+  m_IsExploded: 0
+--- !u!1 &1047261074711736
+GameObject:
+  serializedVersion: 4
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_Component:
+  - 4: {fileID: 4144897160584188}
+  - 33: {fileID: 33636345211547182}
+  - 23: {fileID: 23994569966142878}
+  - 111: {fileID: 111391978014840661}
+  - 114: {fileID: 114417563346932892}
+  - 65: {fileID: 65325781744759609}
+  m_Layer: 11
+  m_Name: INGOTSTACK
+  m_TagString: Tool Chest
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4144897160584188
+Transform:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1047261074711736}
+  m_LocalRotation: {x: 2.1855694E-08, y: 0, z: -0, w: 1}
+  m_LocalPosition: {x: 10.070786, y: -11.942882, z: 23.18052}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &33636345211547182
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1047261074711736}
+  m_Mesh: {fileID: 4300000, guid: 789f2d336e4ba124a94af66998feab59, type: 2}
+--- !u!23 &23994569966142878
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1047261074711736}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_LightmapIndex: 255
+  m_LightmapTilingOffset: {x: 1, y: 1, z: 0, w: 0}
+  m_Materials:
+  - {fileID: 2100000, guid: 4b373700fe7591044b4a6d09e6a7847b, type: 2}
+  m_SubsetIndices: []
+  m_StaticBatchRoot: {fileID: 0}
+  m_UseLightProbes: 0
+  m_LightProbeAnchor: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortingLayerID: 0
+--- !u!111 &111391978014840661
+Animation:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1047261074711736}
+  m_Enabled: 1
+  m_Animation: {fileID: 0}
+  m_Animations: []
+  m_WrapMode: 0
+  m_PlayAutomatically: 1
+  m_AnimatePhysics: 0
+  m_CullingType: 0
+--- !u!114 &114417563346932892
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1047261074711736}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 890b3fa987239c2a52a3bd35b7cecef4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  structureName: Ingot Stack
+  tooltipInfo: Metal storage, provides for 20 mass.
+  showAccessPoints: 1
+  resourceObjIndex: 64
+  requiredCrafter: Blacksmith
+  requiredCrafterLevel: 2
+  resourceTypes: 34000000
+  resourceAmounts: 02000000
+  craftingDelay: 0.75
+  expAwarded: 20
+  shape: 2X1
+  standPos:
+  - {x: 0, y: 1}
+  - {x: -1, y: -1}
+  - {x: -1, y: 1}
+  - {x: 0, y: -1}
+  blocksUnwalkable:
+  - {x: 0, y: 0, z: 0}
+  - {x: -1, y: 0, z: 0}
+  blocksWalkAbove: []
+  blocksSurface: []
+  blocksAttach: []
+  blocksSpacers: []
+  textures: {fileID: 2100000, guid: 4b373700fe7591044b4a6d09e6a7847b, type: 2}
+  transBlue: {fileID: 2100000, guid: 5f456d764c7fe7643b7f71b71e8b0dab, type: 2}
+  transRed: {fileID: 2100000, guid: 91978d9ee3849bf4f87b2b500bded305, type: 2}
+  transYellow: {fileID: 2100000, guid: 1118c6ee9c1ebcf4d9141a6f28974bb5, type: 2}
+  requiresHammer: 0
+  workshopToolIndexes:
+  attached: 0
+  beingBuilt: 0
+  beingUpgraded: 0
+  beingUsed: 0
+  canBuild: 0
+  choosing: 1
+  isBuilt: 0
+  coalFuel: 0
+  woodFuel: 0
+  hasFuel: 0
+  fuelLevel: 0
+  bedQuality: 1.225
+  startingChunk: {x: 0, y: 0, z: 0}
+  startingBlock: {x: 0, y: 0, z: 0}
+  health: 100
+  fire: 0
+  buildProgress: 0
+  rotation: 0
+  crafter: {fileID: 0}
+  doorFrameObj: {fileID: 0}
+  standPos2: []
+  resourceCheck: 0
+  accessPointObjects: []
+  stonemason: 0
+  blacksmith: 0
+  tailor: 0
+  carpenter: 0
+  adventurer: 0
+  archer: 0
+  infantry: 0
+  fisherman: 0
+  woodchopper: 0
+  builder: 0
+  miner: 0
+  farmer: 0
+  herder: 0
+  forager: 0
+  trader: 0
+  engineer: 0
+  bedOwned: 0
+  bedFree: 0
+  bedAssigned: 0
+  onFire: 0
+  flammability: 0.7
+  sleeper: {fileID: 0}
+  ownerName:
+  storageIndex: 4
+  storageAmount: 20
+  upgradeObj: {fileID: 4817438813934234, guid: d00500c72730fb640a7ac5bd8b7d64be, type: 2}
+  downgradeObj: {fileID: 0}
+--- !u!65 &65325781744759609
+BoxCollider:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1047261074711736}
+  m_Material: {fileID: 0}
+  m_IsTrigger: 0
+  m_Enabled: 1
+  m_Size: {x: 0.4, y: 0.175, z: 0.18}
+  m_Center: {x: -0.1, y: 0.1, z: 0}

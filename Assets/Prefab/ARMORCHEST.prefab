@@ -1,0 +1,189 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &100100000
+Prefab:
+  serializedVersion: 2
+  m_ObjectHideFlags: 1
+  m_Modification:
+    m_TransformParent: {fileID: 0}
+    m_Modifications: []
+    m_RemovedComponents: []
+  m_ParentPrefab: {fileID: 0}
+  m_RootGameObject: {fileID: 1969760419208110}
+  m_IsPrefabParent: 1
+  m_IsExploded: 0
+--- !u!1 &1969760419208110
+GameObject:
+  serializedVersion: 4
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_Component:
+  - 4: {fileID: 4216842463850428}
+  - 33: {fileID: 33358704438947024}
+  - 23: {fileID: 23281846043578430}
+  - 111: {fileID: 111506639053727485}
+  - 114: {fileID: 114064735423641678}
+  - 65: {fileID: 65084269213948379}
+  m_Layer: 11
+  m_Name: ARMORCHEST
+  m_TagString: Armor Chest
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4216842463850428
+Transform:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1969760419208110}
+  m_LocalRotation: {x: 2.1855694E-08, y: 0, z: -0, w: 1}
+  m_LocalPosition: {x: -11.687805, y: -2.2165515, z: -2.0360038}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &33358704438947024
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1969760419208110}
+  m_Mesh: {fileID: 4300000, guid: 2caaa571dea000b458826dc049204804, type: 2}
+--- !u!23 &23281846043578430
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1969760419208110}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_LightmapIndex: 255
+  m_LightmapTilingOffset: {x: 1, y: 1, z: 0, w: 0}
+  m_Materials:
+  - {fileID: 2100000, guid: 4b373700fe7591044b4a6d09e6a7847b, type: 2}
+  m_SubsetIndices: []
+  m_StaticBatchRoot: {fileID: 0}
+  m_UseLightProbes: 0
+  m_LightProbeAnchor: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortingLayerID: 0
+--- !u!111 &111506639053727485
+Animation:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1969760419208110}
+  m_Enabled: 1
+  m_Animation: {fileID: 0}
+  m_Animations: []
+  m_WrapMode: 0
+  m_PlayAutomatically: 1
+  m_AnimatePhysics: 0
+  m_CullingType: 0
+--- !u!114 &114064735423641678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1969760419208110}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 890b3fa987239c2a52a3bd35b7cecef4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  structureName: Armor Chest
+  tooltipInfo: Armor storage, provides for 20 mass.
+  showAccessPoints: 1
+  resourceObjIndex: 28
+  requiredCrafter: Blacksmith
+  requiredCrafterLevel: 4
+  resourceTypes: 2800000034000000
+  resourceAmounts: 0300000001000000
+  craftingDelay: 0.75
+  expAwarded: 20
+  shape: 2X1
+  standPos:
+  - {x: 0, y: 1}
+  - {x: -1, y: -1}
+  - {x: -1, y: 1}
+  - {x: 0, y: -1}
+  blocksUnwalkable:
+  - {x: 0, y: 0, z: 0}
+  - {x: -1, y: 0, z: 0}
+  blocksWalkAbove: []
+  blocksSurface: []
+  blocksAttach: []
+  blocksSpacers: []
+  textures: {fileID: 2100000, guid: 4b373700fe7591044b4a6d09e6a7847b, type: 2}
+  transBlue: {fileID: 2100000, guid: 5f456d764c7fe7643b7f71b71e8b0dab, type: 2}
+  transRed: {fileID: 2100000, guid: 91978d9ee3849bf4f87b2b500bded305, type: 2}
+  transYellow: {fileID: 2100000, guid: 1118c6ee9c1ebcf4d9141a6f28974bb5, type: 2}
+  requiresHammer: 1
+  workshopToolIndexes:
+  attached: 0
+  beingBuilt: 0
+  beingUpgraded: 0
+  beingUsed: 0
+  canBuild: 0
+  choosing: 1
+  isBuilt: 0
+  coalFuel: 0
+  woodFuel: 0
+  hasFuel: 0
+  fuelLevel: 0
+  bedQuality: 1.225
+  startingChunk: {x: 0, y: 0, z: 0}
+  startingBlock: {x: 0, y: 0, z: 0}
+  health: 100
+  fire: 0
+  buildProgress: 0
+  rotation: 0
+  crafter: {fileID: 0}
+  doorFrameObj: {fileID: 0}
+  standPos2: []
+  resourceCheck: 0
+  accessPointObjects: []
+  stonemason: 0
+  blacksmith: 0
+  tailor: 0
+  carpenter: 0
+  adventurer: 0
+  archer: 0
+  infantry: 0
+  fisherman: 0
+  woodchopper: 0
+  builder: 0
+  miner: 0
+  farmer: 0
+  herder: 0
+  forager: 0
+  trader: 0
+  engineer: 0
+  bedOwned: 0
+  bedFree: 0
+  bedAssigned: 0
+  onFire: 0
+  flammability: 0.7
+  sleeper: {fileID: 0}
+  ownerName:
+  storageIndex: 8
+  storageAmount: 20
+  upgradeObj: {fileID: 0}
+  downgradeObj: {fileID: 0}
+--- !u!65 &65084269213948379
+BoxCollider:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1969760419208110}
+  m_Material: {fileID: 0}
+  m_IsTrigger: 0
+  m_Enabled: 1
+  m_Size: {x: 0.45, y: 0.175, z: 0.3}
+  m_Center: {x: -0.075, y: 0.125, z: 0}

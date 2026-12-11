@@ -1,0 +1,12 @@
+public enum eObjectsMenu
+{
+	NONE,
+	WORKSHOPS,
+	DOORS,
+	FURNITURE,
+	MILITARY,
+	SIEGECRAFT,
+	LIGHTING,
+	DECOR,
+	STORAGE
+}

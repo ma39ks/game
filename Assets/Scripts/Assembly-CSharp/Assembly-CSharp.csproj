@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Assembly-CSharp</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <TargetFramework>net35</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>11.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup />
+  <ItemGroup />
+  <ItemGroup>
+    <Reference Include="UnityEngine">
+      <HintPath>../../../extracted/Timber and Stone/Timber and Stone_Data/Managed/UnityEngine.dll</HintPath>
+    </Reference>
+    <Reference Include="CoherentNoise">
+      <HintPath>../../../extracted/Timber and Stone/Timber and Stone_Data/Managed/CoherentNoise.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Core">
+      <HintPath>../../../extracted/Timber and Stone/Timber and Stone_Data/Managed/System.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="ICSharpCode.SharpZipLib" />
+    <Reference Include="System.Xml">
+      <HintPath>../../../extracted/Timber and Stone/Timber and Stone_Data/Managed/System.Xml.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

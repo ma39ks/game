@@ -1,0 +1,196 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &100100000
+Prefab:
+  serializedVersion: 2
+  m_ObjectHideFlags: 1
+  m_Modification:
+    m_TransformParent: {fileID: 0}
+    m_Modifications: []
+    m_RemovedComponents: []
+  m_ParentPrefab: {fileID: 0}
+  m_RootGameObject: {fileID: 1296747022342627}
+  m_IsPrefabParent: 1
+  m_IsExploded: 0
+--- !u!1 &1296747022342627
+GameObject:
+  serializedVersion: 4
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_Component:
+  - 4: {fileID: 4504023436370278}
+  - 33: {fileID: 33618416720924913}
+  - 23: {fileID: 23388768151299235}
+  - 111: {fileID: 111233082217714626}
+  - 114: {fileID: 114447093629810174}
+  - 65: {fileID: 65955358062210789}
+  m_Layer: 11
+  m_Name: MININGPILE02
+  m_TagString: Mining Stockpile
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4504023436370278
+Transform:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1296747022342627}
+  m_LocalRotation: {x: 2.1855694E-08, y: 0, z: -0, w: 1}
+  m_LocalPosition: {x: 15.286432, y: -17.903976, z: -14.20922}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &33618416720924913
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1296747022342627}
+  m_Mesh: {fileID: 4300000, guid: dc8df11a73e62ce42b1eefed80fe46dc, type: 2}
+--- !u!23 &23388768151299235
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1296747022342627}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_LightmapIndex: 255
+  m_LightmapTilingOffset: {x: 1, y: 1, z: 0, w: 0}
+  m_Materials:
+  - {fileID: 2100000, guid: 4b373700fe7591044b4a6d09e6a7847b, type: 2}
+  m_SubsetIndices: []
+  m_StaticBatchRoot: {fileID: 0}
+  m_UseLightProbes: 0
+  m_LightProbeAnchor: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortingLayerID: 0
+--- !u!111 &111233082217714626
+Animation:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1296747022342627}
+  m_Enabled: 1
+  m_Animation: {fileID: 0}
+  m_Animations: []
+  m_WrapMode: 0
+  m_PlayAutomatically: 1
+  m_AnimatePhysics: 0
+  m_CullingType: 0
+--- !u!114 &114447093629810174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1296747022342627}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 890b3fa987239c2a52a3bd35b7cecef4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  structureName: Masonry Stockpile
+  tooltipInfo: Increases capacity by 450.
+  showAccessPoints: 1
+  resourceObjIndex: 60
+  requiredCrafter: Miner
+  requiredCrafterLevel: 3
+  resourceTypes: 02000000
+  resourceAmounts: 23000000
+  craftingDelay: 0.75
+  expAwarded: 20
+  shape: 3X3
+  standPos:
+  - {x: -2, y: 0}
+  - {x: 2, y: 0}
+  - {x: 0, y: 2}
+  - {x: 0, y: -2}
+  blocksUnwalkable:
+  - {x: -1, y: 0, z: 1}
+  - {x: 0, y: 0, z: 1}
+  - {x: 1, y: 0, z: 1}
+  - {x: -1, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
+  - {x: 1, y: 0, z: 0}
+  - {x: -1, y: 0, z: -1}
+  - {x: 0, y: 0, z: -1}
+  - {x: 1, y: 0, z: -1}
+  blocksWalkAbove: []
+  blocksSurface: []
+  blocksAttach: []
+  blocksSpacers: []
+  textures: {fileID: 2100000, guid: 4b373700fe7591044b4a6d09e6a7847b, type: 2}
+  transBlue: {fileID: 2100000, guid: 5f456d764c7fe7643b7f71b71e8b0dab, type: 2}
+  transRed: {fileID: 2100000, guid: 91978d9ee3849bf4f87b2b500bded305, type: 2}
+  transYellow: {fileID: 2100000, guid: 1118c6ee9c1ebcf4d9141a6f28974bb5, type: 2}
+  requiresHammer: 0
+  workshopToolIndexes:
+  attached: 0
+  beingBuilt: 0
+  beingUpgraded: 0
+  beingUsed: 0
+  canBuild: 0
+  choosing: 1
+  isBuilt: 0
+  coalFuel: 0
+  woodFuel: 0
+  hasFuel: 0
+  fuelLevel: 0
+  bedQuality: 1.225
+  startingChunk: {x: 0, y: 0, z: 0}
+  startingBlock: {x: 0, y: 0, z: 0}
+  health: 100
+  fire: 0
+  buildProgress: 0
+  rotation: 0
+  crafter: {fileID: 0}
+  doorFrameObj: {fileID: 0}
+  standPos2: []
+  resourceCheck: 0
+  accessPointObjects: []
+  stonemason: 0
+  blacksmith: 0
+  tailor: 0
+  carpenter: 0
+  adventurer: 0
+  archer: 0
+  infantry: 0
+  fisherman: 0
+  woodchopper: 0
+  builder: 0
+  miner: 0
+  farmer: 0
+  herder: 0
+  forager: 0
+  trader: 0
+  engineer: 0
+  bedOwned: 0
+  bedFree: 0
+  bedAssigned: 0
+  onFire: 0
+  flammability: 0
+  sleeper: {fileID: 0}
+  ownerName:
+  storageIndex: 3
+  storageAmount: 800
+  upgradeObj: {fileID: 4155911507706375, guid: 71ce526eabbb7264998cc855f152b74d, type: 2}
+  downgradeObj: {fileID: 4649646526120112, guid: b7f7522a676505e4ba8e5ec115acd9c2, type: 2}
+--- !u!65 &65955358062210789
+BoxCollider:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1296747022342627}
+  m_Material: {fileID: 0}
+  m_IsTrigger: 0
+  m_Enabled: 1
+  m_Size: {x: 0.4, y: 0.3, z: 0.4}
+  m_Center: {x: 0, y: 0.2, z: 0}

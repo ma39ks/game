@@ -1,0 +1,18 @@
+# Unity cache — пересоздаётся движком
+/Library/
+/Logs/
+/UserSettings/
+*.pid
+*.tmp
+
+# Сборки — живут в GitHub Releases, а не в git
+/Build/
+/Build.Windows/
+/Build.zip
+/TimberAndStone-win.zip
+
+# Артефакты сессий/отладки
+/shots/
+/saves/
+mono_crash.*.blob
+__pycache__/

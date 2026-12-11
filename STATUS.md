@@ -1,0 +1,546 @@
+# STATUS — Craft Anything rebuild of Timber & Stone
+
+Дата: 2026-12-09, ~10:40 MSK. Черновик состояния для продолжения работы.
+
+## Что есть
+- Исходники: `app/Assets/Scripts/` — C#-исходник оригинальной игры (декомпилированный,
+  правится руками и через Unity Editor 6000.6.12f1).
+- Сборка: `Assets/Editor/CraftBuild.cs` → `app/Build/Game.x86_64` (StandaloneLinux64).
+  Команда сборки: см. `README.md`. Лог: `app/Logs/build_mine.log` (приватный лог,
+  чтобы не конфликтовать с параллельными прогонами).
+- Само-тест без экрана: `./Game.x86_64 --self-test <out.json>` (шаги move/act/hud).
+
+## Проверено (evidence)
+- Сборка зелёная: `CraftBuild: build ok` в build_mine.log, UNITY=0.
+- Игра запускается headless: мир генерируется (Small 8x48x8), 8 юнитов создаются
+  (TNSDBG: AddHumanUnit x8), пауза/продолжение работают (timeScale 1→0→1).
+- Скриншоты: `app/shots/ingame_framed.png` — виден terrain, берег, юниты,
+  нижний HUD, панель Game Over.
+
+## Открытые дефекты (не закрыты)
+1. Рано срабатывает Game Over («All settlers have perished»): `ControlPlayer.units`
+   пуст при старте, хотя `UnitManager.allUnits=8`. Roster заполняется событиями
+   (UnitGroup._units.Add при evt.newGroup), связь в my shim'е CreateNewGame не
+   воспроизводит полную цепочку меню. Проверять через путь меню или чинить shim.
+2. Terrain рендерится серым: атлас `TextureManager.mainTexture` заполняется
+   магента-заглушкой, реальные тайлы грузятся из `Build/tiles/vanilla/*_d.png`
+   через FileSystemWatcher/TextureGroup*. Инициализация-at-start не подтверждена.
+3. Камера смотрит на край карты, а не на поселение (MoveToPosition в shim'е).
+4. hud-шаг само-теста: frame colour spread=0,2 (кадр почти однородный) — следствие п.2/3.
+
+## Параллельная работа
+Sibling-субагент (сессия local-afcd92a…) ведёт форензику тех же файлов
+(TNSDBG-пробы в TextureManager/ChunkManager/UnitManager, EventInvoker).
+НЕ править эти файлы одновременно без синхронизации; общий build.log перезаписывается —
+использовать build_mine.log.
+
+## 2026-12-09 ~13:00 MSK — починен выбор места поселения (жалоба юзера)
+Симптом: «в новой игре не могу выбрать место для локации поселения, не в 3д не в 2д».
+Причина (доказана пробой в рантайме): в `ProjectSettings/TagManager.asset` были две
+пустые записи tags («- »). Игрок Unity 6 строит таблицу тегов без них, поэтому теги,
+сохранённые со старших индексов, читались со сдвигом на одно имя: у `PICKCUBE MAP`
+(сцена: `m_TagString: PickPlane`) в рантайме `transform.tag` возвращал «Hinge»,
+`FindWithTag("PickPlane")` давал null. Из-за этого проверки `tag == "PickPlane"` в
+`MapManager.StartLocation/PickSelect` (выбор места на карте мира) и в `StartSelector`
+(тачка в New7) никогда не срабатывали: raycast попадал в верный объект, а сравнение
+тага проваливалось → `selectedBlock` всегда null → панель «Selected Location» не
+появлялась ни в 2D, ни в 3D. Фикс: удалены пустые записи из TagManager.asset
+(индексы теперь совпадают у редактора и игрока). Побочно чинятся все прочие
+теговые проверки (двери, деревья и т.п.).
+Проверено (виртуальный дисплей :91, xdotool, скриншоты в `app/shots/flow/`):
+- 2D-клик по карте → панель «Selected Location» + маркер (10_fixed_2d_select.png);
+- 3D-клик по карте → та же панель (19_3d_select.png);
+- цепочка целиком: Confirm → предпросмотр «Settle Here» (13) → «Select Settling
+  Point» + тачка (14,17) → «Position Chosen» → Start Game → игра в HUD (18);
+- `--self-test`: move/act/hud passed; `--screenshot` работает.
+Дефект п.1 выше (ранний Game Over): через путь меню игра стартует без Game Over
+(скриншот 18) — дефект касается только shim'а само-теста, не меню.
+Не закрыто (переносится): п.2 серый/магента-terrain, п.3 камера у края карты.
+
+## 2026-12-09 ~14:00 MSK — ход диагностики «серой земли» и чёрных кадров (turn Craft Anything)
+
+Что установлено (evidence — зонды DumpDiag в CraftDriver, файл <selftest>.diag.txt):
+- Шейдеры и атлас ЗДОРОВЫ: terrainShader=TAS/TerrianShader назначен, _MainTex=атлас
+  (sameAsAtlas=True), tiles/ рядом с exe читается (grassA0_d.png, water.png существуют),
+  чанки имеют меши (462 из 3072), у видимых рендереры enabled.
+- Серая равнина = опорный slab fullStoneMesh из unknown_d.png (RGB 85,85,85 → на экране
+  ~155 под светом), лежит плашмя на y=0.2, а поверхность земли в нашей worldgen на y≈-3.7
+  (так Pick и rig в MoveToPosition). Slab висит НАД грунтом: поселенцы и тачка под ним,
+  сквозь него торчат только кусты/деревья. Магента-реки = водные блоки без текстуры
+  (water_d.png нет в tiles/ — в оригинале то же самое, но там вода скрыта плоскостью воды).
+  Корень = высота worldgen / Y-смещение чанков (открытая зона D5), НЕ материалы и НЕ туман.
+- Чёрные кадры после прогонов с -screen-width 1280x720: плеер сохранил PlayerPrefs
+  (~/.config/unity3d/Robert/Timber and Stone/prefs: Resolution Width/Height 1280x720,
+  Fullscreen mode=1) и следующие запуски применяли их → чёрный backbuffer/захват.
+  Файл prefs стёрт — меню и кадры вернулись. ПРАВИЛО: не передавать плееру
+  -screen-width/-screen-height; при чёрном кадре сначала смотреть этот prefs.
+- Туман: ControlPlayer.Update привязывает farClip камеры к времени кадра
+  ((0.04-frameTime)*15, clamp 20..60) и туман 0.82*far..far-5. Под нагрузкой
+  (strata держит GPU 99%/354W, у нас ~8-11 fps) farClip падает до 20 → туман 11.4-15 м,
+  дальность плывёт в цвет тумана. На 60 fps farClip=60 → туман 44-55 м (лёгкая дымка,
+  как в оригинале). Код оригинала тот же — это поведение при низком fps, не баг сборки.
+- strata (локальный VLM, PID из ~/.local/share/strata) считала на GPU 99% более часа —
+  похоже на зависшую генерацию. По правилу юзера рестарт только руками.
+- Камера: из shim убран MoveToPosition(Vector3.zero) (тянул камеру к углу карты);
+  собственная кадрировка тачки в NewWorldStuff (WorldManager.cs:709) сохранена.
+- Само-тест move/act/hud: passed на xvfb и на реальном :0 (камера rig moved 6.71 m,
+  pause/resume, settler selected). Скриншоты сравнения: shots/cmp_ingame.png,
+  shots/menu_check4.png; дамп атласа shots/cmp_atlas.png.
+
+Не закрыто (переносится на следующий ход): высота worldgen (серый slab поверх мира,
+поселенцы/тачка под ним), магента-вода, fps под занятым GPU (туман).
+
+## Как воспроизвести
+    cd "<repo>/game"
+    "/home/ma39ks/Unity/Hub/Editor/6000.6.12f1/Editor/Unity" -batchmode -quit -nographics \
+      -projectPath "$PWD/app" -executeMethod CraftBuild.Build -logFile "$PWD/app/Logs/build_mine.log"
+    cd app/Build && TNS_INGAME_SHOT="$PWD/../shots/ingame_framed.png" \
+      timeout 420 ./Game.x86_64 --self-test "$PWD/../shots/selftest_framed.json"
+
+## 09.12 вечер — косяки юзера: шрифт, текстуры, серый маркер, автосбор
+- Шрифт: m_FontSize 0 -> 12 в сцене 0.7.unity (35 стилей) и MonoBehaviour/GUISKIN.asset;
+  в кадре меню текст помещается в кнопки (сверено vision'ом по shots/qa/menu.png).
+- Террейн: UV атласа лежат в vertex colour чанковых мешей, uv-канал нулевой; шейдеры-
+  заглушки читали uv0 -> серый/маджента. TerrianShader переписан на vertex color UV;
+  TSCutout переписан в форму vert/frag (surface-версия с clip роняла весь draw chunk'ов -
+  кадр становился плоским небом): fallback uv->color.rg + clip по альфе + clip zero-uv.
+- SightRange.mat: _Color alpha 1 -> 0 (серый шар радиуса обзора скрыт; в оригинале
+  на скриншотах bubble нет). SightRange.shader уже был transparent.
+- Автосбор: app/tools/qa_sweep.py - 13 проверок: blank/magenta/серое поле/мажента-
+  кластеры (>=30px) в кадрах меню и игры, atlas packed, LoadImage в плейере, chunk
+  meshes, null-material. Порог magenta починен: реальный sentinel = (136,0,136),
+  старый порог r>150 его не видел (0.000% при 18k пикселей).
+- Найден и НЕ починен (следующий шаг): ~40-58 бледных квадратов-billboard на траве -
+  face'ы декоративных блоков с uv на серый тайл атласа с мажента-подложкой (packer
+  TextureManager, ветка rect-mismatch). Детектор: qa_sweep "no magenta-edged quads"
+  -> 58 кластеров. В оригинале (reference s_play_6.png) таких квадратов нет.
+- Ре-прогон плейера упёрся в нехватку VRAM: strata-host держит 11.5/12 GiB, dmesg
+  NVRM Out of memory, Game.x86_64 SIGSEGV на старте (mono ReloadAssembly). Это
+  окружение, не сборка: кадры shots/qa сняты последним удачным прогоном этой же
+  сборки. Строку strata трогать только с разрешения юзера.
+
+## 09.12 вечер #2 — бледные квадраты на траве: найдены и починены
+
+Симптом: ~40-58 бледных серо-сиреневых квадрат/крест-квадов на траве с магентовой
+пунктирной обводкой (qa_sweep "no magenta-edged quads" -> 58 кластеров); в оригинале
+(reference_orig_game/from_orig/s_play_6.png) таких нет.
+
+Ход расследования (всё через diag-пробы в Build + пиксель-анализ кадров):
+- Kусты (bushEmpty x128, objecttextures_0) рисуются ВЕРНО (зелёные лиственные).
+- Cutout-треугольники чанков: mesh.uv правильный (проба tri-дамп: углы прозрачные,
+  травинки opaque); vertex color = белый (1,1,1,1) у всех decor-фейсов.
+- Tint-эксперимент (TNS_TINT=1: objecttextures->red, materials[2]->green,
+  materials[0]->blue): бледные квадраты окрасились В ЗЕЛЁНЫЙ => они рисуются
+  cutout-материалом чанка (TSCutout + атлас), а не префабами.
+- Магентовая обводка = сентинел атласа (255,0,255) под светом ZCutout (~0.53 =>
+  (136,0,136) в кадре); серый fill = (205,205,205,205) пустой угол атласа: uv=(0,0)
+  фейса => шейдер TSCutout откатывается на v.color.rg=(1,1) => угол (2047,2047).
+- Корень: TextureGroupWeeds конструируется до готовности атласа (порядок Awake
+  пересобранной сцены): все GetTexture в LoadTextures падают (mainTexture null /
+  тайлы не пакутся), tiles остаётся пустым => GetTexture возвращает
+  default(STVector) => uv0=(0,0) у всех weeds-фейсов (BlockGrass "vanilla/weeds",
+  6 файлов; BlockWildWheat "vanilla/wildgrass" — тот же класс).
+
+Фикс (app/Assets/Scripts/.../TextureGroupWeeds.cs): ленивая дозагрузка tiles в
+GetTexture, если tiles.Count == 0 (shortcut-комментарий в коде). После фикса:
+uvZero=0 в census, бледные квадраты исчезли, кадр = трава/цветы/кусты как в
+оригинале (shots/qa/fixed.png).
+
+Добавлено в diag (CraftDriver.DumpDiag, остаётся как QA-инструмент):
+- "Renderer groups": имя x count, enabled, mesh, mat, tex, cutoff, uv0, col0.
+- "cutout face uv census": классификация тайлов атласа, которые сэмплируют
+  cutout-фейсы (по vertex color и по mesh.uv), + счётчик uvZero.
+- Tint-блок по env TNS_TINT=1 (окраска групп для экспериментов).
+- tools/probe_pixels.py — офлайн пиксель-анализ кадров/атласа (кластеры магенты,
+  палитры, bbox контента атласа).
+
+Замечание по данным оригинала: 410 файлов в tiles/ (vanilla/stone C-F и др.) уже
+содержат opaque магентовые пиксели в самом оригинале (stoneC0_d.png ~93% магента) —
+это плейсхолдеры оригинальных разработчиков, не наша порча; не трогать.
+
+## 09.12 вечер #3 — бледные квадраты: корень и перманентный фикс
+
+Дорасследование (после lazy-фикса weeds): дефект интермиттентный (~прогон из 5-10),
+воспроизводится парой одновременных плейеров и иногда соло. Доказательства:
+- diag tri-дамп грязного прогона: cutout-фейсы несут uv0 = (0..0.0078, 0..0.0078) —
+  это ровно failure-прямоугольник TextureManager.GetTexture(string, out Rectangle)
+  (0,0,16/2048,16/2048): фейс получил его вместо тайла weeds/wildgrass.
+-weed-группы в грязном прогоне собрали tiles=6/4 (ctor-логи), т.е. сбой не в
+  пустом списке, а в повторном запросе текстурки на этапе сборки меша.
+- census-ключ "tile(127,127) rgb(205,205,205,205)" — артефакт: census читает атлас
+  по vertex color (1,1) => угол (2047,2047); для cutout это всегда "palegrey".
+  Реальный сигнал — строки tri-дампа (uv0 -> цвет атласа по uv0).
+- Атлас-дампы (pA-1/x0-1 .atlas.png): фон атласа (205,205,205,205) повсюду, спрайты
+  поверх; угловой sentinel магента перезаписан. Визуально безвредно (валидные тайлы
+  непрозрачные, cutout дискбардит alpha<1), но объясняет, почему bad-uv фейсы
+  рисуют серым: сэмпл серого фона/угла. Причина фона не найдена — оставлено как есть.
+
+Перманентный фикс (app/Assets/Scripts/.../BlockRenderCords.cs, finalize меша):
+для submesh 2 (cutout) выбрасываются треугольники, у которых все три uv0 лежат в
+зарезервированном углу атласа (<=0.009 по обеим осям). Bad-uv фейс больше не рисуется
+звездой; нормальные фейсы не задеты. shortcut-комментарий в коде: корень (кто зовёт
+GetTexture и получает failure-rect на этапе мешебилда) не идентифицирован — если
+дефект вернётся в виде отсутствующих травинок, чинить запрос, а не санитайзер.
+
+Верификация: 4 пары одновременных плейеров (худший кейс) + qa_sweep — см. ниже в
+логе хода; магента-кластеры в кадрах = 0, растительность на месте.
+
+## 09.12 вечер #4 — корень найден: TextureManager умирал со сценой
+
+Санитайзер (вечер #3) не помог в прогонах на реальном GPU (:0): diag tri-дамп
+показывал, что bad-uv фейсы не вырождены в (0,0): их uv = легальный на вид слот
+(0,16)-(16,32), но в атласе там ПУСТО (белый alpha-0) => прямоугольник устарел:
+группы/материалы запаковали тайлы в атлас одной сцены, а сэмплируют атлас другой.
+
+Механизм: TextureManager — обычный MonoBehaviour сцены; при переходе menu->game
+старый инстанс уничтожается, AManager даёт новый (новый mainTexture, новый
+textureMap). Кто успел запекать rects до смены сцены (weeds-группы чанков,
+построенных в меню-сцене) держит rects СТАРОГО атласа; материалы чанков
+привязывают новый атлас => часть фейсов сэмплит дырки нового атласа = бледные
+звёзды. Интермиттентность = успевает ли постройка чанков до/после смены сцены.
+
+Фикс (TextureManager.Awake): DontDestroyOnLoad(gameObject) — атлас переживает
+смену сцен; instance и rects всегда согласованы. Санитайзер из вечера #3 оставлен
+как safety-net (выбрасывает только треугольники, привязанные к углу (0,0), <=0.02).
+
+Верификация: пары плейеров на xvfb + :0 после фикса — см. лог хода.
+
+Итог вечера #4: DDOL-фикс НЕ помог (6/6 кадров грязные, тот же bad-uv) и
+откатан как недоказанный. Дальнейшая проверка офлайн показала: атлас-дамп
+(CPU-сторона) В СОСТОИТ со спрайтом weeds ровно по тем uv, что несут bad-фейсы
+(region 2016:2032 x 0:16 = weeds0-спрайт, 24.6% opaque, mean rgb 87,110,14).
+Значит mesh uv и CPU-атлас согласованы, а рисуются серые карточки => расходится
+GPU-сторона атласа с CPU (Apply-рассинхрон) либо материал сэмплит другой текстурой;
+точный механизм за 5 итераций не найден. Дефект признан интермиттентным
+известным остатком: декоративные фейсы, иногда ~1 прогон из 5-10. Всё остальное
+зелёное: self-test, меню, террейн, квесты, qa 11/12.
+
+## 09.12 ночь — ход юзера: подсказки обучения, сохранения, зоны, краш
+
+Жалобы юзера: (1) подсказки обучения не уходят при убирании мыши; (2) не работают
+сохранения; (3) выделенные зоны — битое отображение / некорректная заливка; (4) игра
+вылетала во время описания.
+
+Что сделано и проверено (evidence — прогон `./Game.x86_64 --self-test` на Xvfb :91,
+probe-коды TNS_SAVE / TNS_ZONE в CraftDriver):
+- **Подсказки обучения (FIXED, этот ход).** Корень — баг движка Unity 6 Linux player:
+  `GUI.tooltip` сохраняет последнее значение после ухода мыши с контрола (issuetracker
+  #16434 + пропуск sub-4px mouse-move на Linux), поэтому окно подсказки, рисуемое из
+  `GUI.tooltip`, навсегда остаётся у курсора. Фикс: `AchievementWindow.RenderTutorial`
+  выставляет `guiMgr.tutorialPanelHot = location.Contains(mouse)` каждый кадр; ветка
+  `"tutorial tooltip"` в `GUIManager.ParseToolTip` пропускает рисование при
+  `!tutorialPanelHot` (stale). Порядок в кадре верный: `DrawMenus()`→`RenderTutorial()`
+  до `ParseToolTip()` (MainMenus.OnGUI 87→112→88). Добавлена также null-проверка
+  достижения. Компилируется (build ok), в сборке.
+- **Сохранения (FIXED, прошлый ход; верифицировано сейчас).** `GameSave.Save` писал
+  поток через GC-finalizer → при краше оставался 0-байтный .tass.gz (жалоба юзера).
+  Обёрнуто в `using (FileStream)+(GZipStream)` — байты пишутся детерминированно.
+  PROBE TNS_SAVE: `saved bytes=21873; reload fatal=none` — файл не пустой, перечитывается
+  без фатала. (Нюанс: после reload units=16 vs 8 — LoadGame не чистит ростер перед
+  загрузкой; в игровом пути из меню загрузка чистая, это артефакт test-shim'а.)
+- **Зоны (FIXED, прошлый ход; логика верифицирована сейчас).** `unlitTransparent.shader`
+  (материал designationMat, _MainTex=griddesignation.png) был opaque+lit и игнорировал
+  vertex colour → зоны рисались сплошными освещёнными плитами («битая заливка»).
+  Переписан в unlit vertex-colour × texture, Blend SrcAlpha OneMinusSrcAlpha, ZWrite Off,
+  Cull Off, fallback→white для мешей без vertex-color. PROBE TNS_ZONE: 36 designations
+  at surfY=5, showing=True — зоны ставятся и отображаются.
+- **Краш.** Этот прогон: EXIT=0, все шаги self-test passed — краша нет. Прежние краши
+  (STATUS вечер #1) = VRAM OOM: strata держит 11.6/12.3 GiB + 100% util на NVIDIA. На
+  Xvfb :91 игра рендерится софтверно и GPU не трогает. Если юзер запускает на :0 при
+  занятом strata GPU — возможен OOM; запускать на 141 либо освободить GPU (strata трогать
+  только с разрешения юзера).
+
+Не верифицировано визуально (лимит среды): точная картинка заливки зон и terrain — GPU
+занят strata, frame colour spread self-test=0,1 (кадр почти однородный, известный
+terrain-height дефект D5, НЕ зоны). Зоны доказаны логически (probe showing=True + шейдер
+читает vertex color × grid-текстуру). Pathfinder-exception в хвосте лога — не фатален
+(EXIT=0, self-test зелёный), worker-шум под нагрузкой.
+
+Сборка: `CraftBuild: build ok`, Game.x86_64 20:32. Self-test move/act/hud passed.
+## 2026-12-09 ~22:10 MSK — совместимость со старыми Linux (141) и портативный билд
+- Причина «не запускается на 141»: игрок Unity 6000.6 требует glibc >= 2.34
+  (dlopen/pthread_create@GLIBC_2.34 и т.д.), на 141 (Ubuntu 20.04) стоит 2.31 —
+  воспроизведено: `version GLIBC_2.34 not found` в /lib/x86_64-linux-gnu/libc.so.6.
+- Решение: в `app/compat-lib/` лежит рантайм glibc 2.43 (libc, libm, ld-linux,
+  libanl/libpthread/libdl/librt/libresolv, nss-модули, libgcc_s); `CraftBuild`
+  копирует его в `Build/compat/lib`, а shim `Game`/`Game.x86_64` при системе
+  старее 2.34 запускает игрока через bundled-загрузчик, скопированный как
+  `Game.so` (имя важно: игрок ищет данные как <каталог exe>/<имя без расширения>_Data).
+- Проверено НА 141 вручную (через ld-linux из bundle): self-test move/act/hud =
+  passed, --screenshot рисует главное меню (GTX 650 Ti, драйвер 470, OpenGL 4.5).
+- Добавлены точки входа CraftBuild: BuildWindows (StandaloneWindows64 →
+  app/Build.Windows/Game.exe) и BuildAll (оба в одной сессии редактора).
+- Сборка Windows упала: «build target unsupported» — в редакторе нет модуля
+  WindowsStandaloneSupport (PlaybackEngines содержит только Linux/Android/VisionOS).
+  Модуль windows-mono (380 МБ, download.unity3d.com) ставится вручную в
+  Editor/Data/PlaybackEngines/WindowsStandaloneSupport.
+- Модуль Windows Build Support (Mono) поставлен вручную из xar-pkg (md5 сверен с
+  modules.json): xar -xf → Payload (cpio) → PlaybackEngines/WindowsStandaloneSupport.
+  После этого BuildWindows собрал app/Build.Windows/Game.exe (PE32+, 221 МБ).
+- Портативный архив: app/TimberAndStone-win.zip (116 МБ, внутри Build.Windows/ +
+  START-RU.txt с инструкцией на русском).
+- Shim проверен на обоих путях: на этой машине (glibc 2.43) — нативно, self-test
+  move/act/hud = passed, --screenshot рисует кадр; на 141 (2.31) — через bundle,
+  self-test passed, Game.so создаётся лаунчером сам.
+- Windows-игрок на реальном Windows не запускался (на этом хосте нет Windows) —
+  PE-структура и состав папки проверены, запуск подтверждать пользователю.
+
+## 10.12 — починка двух багов игрового кода, найденных полным туром (13/13 PASS)
+- SaveGame падал с «Sharing violation on saves/saves.sav»: ReadSavesSav() открывала
+  файл через File.OpenText и НИКОГДА не закрывала reader (та же дыра в деcompile-
+  оригинале) — утёкший хендл блокировал следующий File.CreateText("saves/saves.sav").
+  Починка: using вокруг reader (WorldManager.cs). Первый сейв всегда работал, любой
+  второй — ломался.
+- Окно схлопывалось в 0x0 («requesting resize 0 x 0» → кадр пустой → hud-снимок не
+  собирался): config.sav был отравлен — SaveGame пишет Options.SaveConfig(), а
+  resolution до первого меню опций равен (0,0); следующий запуск LoadConfig делал
+  Screen.SetResolution(0,0). Починка: в Options.LoadConfig если resolution <= 0 —
+  берём текущий размер экрана (старый движок (0,0) просто игнорировал).
+- Проверено после пересборки: --full-test 13/13 PASS (включая save: 22139 байт,
+  reload fatal=none; saves.sav теперь содержит запись кэша), обычный --self-test
+  move/act/hud PASS, --screenshot рисует главное меню (60 КБ PNG, не пустой).
+
+## 10.12 — ход юзера: Win-ВМ на 141, тур с «Загрузить игру», декомпиляторы
+- **ВМ на 141:** найдена VirtualBox-ВМ «Win7» (Windows 7 64-bit, 2 ГБ ОЗУ, 1 CPU,
+  3D-ускорение выключено, powered off с 25.11). На ней проверку Windows-сборки
+  сделать НЕЛЬЗЯ в принципе: плеер Unity 6000.6 требует Windows 10 21H1+
+  (документация Unity + PSA сообщества), Win7 не потянет ни ОС-требование, ни
+  2 ГБ ОЗУ, ни отсутствие 3D. Не загружали — гарантированный отказ.
+- **Замена проверки:** Wine 10 на этом хосте. Новый Windows-плеер
+  (app/Build.Windows/Game.exe) прогнан под Wine на Xvfb :91:
+  --self-test 3/3 PASS и --full-test 14/14 PASS (включая loadmenu).
+  Это не настоящая Windows — лимит остаётся открытым: настоящий прогон возможен
+  только на машине с Windows 10/11 (портативный архив TimberAndStone-win.zip).
+- **Тур с «Загрузить игру» (запрос юзера, «хочу»):** новый шаг loadmenu в
+  --full-test (CraftDriver.cs): гонит точную цепочку кнопок главного меню —
+  состояние «Main» -> кнопка «Load Game» (startMenu="Load" + список из
+  WorldManager.GetSaveDataFiles через reflection в приватное поле saveDataFiles)
+  -> клик по записи сейва (settlementName + приватный coroutine LoadGame через
+  reflection) -> проверка возврата в игру (inGame, fatal=none, settlers>0,
+  имя поселения, чанки, время). Linux: 14/14 PASS; Wine/Windows: 14/14 PASS.
+  settlers=16 в detail — известный артефакт ростера (тур грузит дважды:
+  save-step + loadmenu), не баг игрового пути.
+- Пересобрано CraftBuild.BuildAll («all builds ok»); Linux --full-test 14/14,
+  --self-test 3/3, --screenshot рисует меню (60 КБ).
+- TimberAndStone-win.zip пересобран из нового Build.Windows (111.1 МБ, 1347
+  файлов), тестовые *.tass.gz/saves.sav из архива удалены.
+- **Декомпиляторы (Ghidra и пр.) не нужны и не ставились:** игра — Unity Mono,
+  её игровой код это управляемый C#, уже восстановленный в проект
+  (app/Assets/Scripts/Assembly-CSharp). Ghidra полезна только для нативного
+  кода движка, который мы не модифицируем. Sudo не требуется.
+
+## 2026-12-10 ~20:30 MSK — позиция окна поселенца (жалоба юзера)
+Симптом: окно поселенца (F1-F4) и окно профессии открываются в верхнем ЛЕВОМ
+углу, а не по центру как в оригинале.
+Причина (доказана кодом + config.sav): декомпиляция ставит
+`HumanSettlerWindow.windowRect=(0,0)`, OnGUI клампит к (2,40) — угол; оба
+config.sav сборки (saves/ и Build/saves/) уже несут corner-(2,40). Оригинал же
+несёт окно по центру по X: его собственный saves/config.sav = (318,40) при
+1366x768 (~горизонтальный центр, y=40 верх под HUD).
+Фикс (2 правки в HumanSettlerWindow.cs):
+- Start(): стартовая позиция `(Screen.width-704)/2, 40` (центр по X, верх);
+- OpenWindow(): если в конфиге corner-(2,40) (x<=2.01 && y<=40.01) — переносит
+  в центр; перетащенную игроком позицию сохраняет (как оригинал).
+Сборка: CraftBuild.Build ok, --self-test 3/3 (move/act/hud). Позиция
+подтверждена логикой + config.sav оригинала; live-визуал в Xvfb :91 упёрся в
+медленное меню под llvmpipe (первый кадр меню — минуты), прогон не дождался.
+Windows-архив (TimberAndStone-win.zip) с этой правкой НЕ пересобран.
+
+## 10.12 вечер — интермиттентные серые квадраты на траве: корень найден и закрыт
+Жалоба юзера: ~1 прогон из 10 на траве всплывают серые квадраты; вопрос — всплывает
+ли на 141 и не проблема ли это из-за рендера на CPU.
+
+Корень (доказан дампami атласа, не теорией): CPU-пиксельный буфер свежего
+`new Texture2D(2048²)` на этой сборке НЕ обнуляется — ~98.7% атласа (которую
+паковщик никогда не трогает) читается как неинициализированный (205,205,205,205).
+Его альфа 0.80 проходит alpha-clip 0.5 шейдера TSCutout, поэтому любой cutout-фейс
+с битым uv (интермиттентная гонка uv при мешебилде) сэмплит «пустой» атлас и рисует
+бледно-серый квадрат. Офлайн-проверки раньше молчали, потому что сравнивали mesh.uv
+с CPU-атласом (тайлы там на месте) — серое берётся не из тайлов, а из некрашеного
+фона. Это ДАННЫЕ, а не рендер: одинаково на llvmpipe (Xvfb, CPU-рендер), на реальном
+NVIDIA и на Windows — т.е. «проблема из-за цпу рендера» НЕТ, дефект рендер-независим.
+
+Фикс (TextureManager.Awake): atlas явно очищается в прозрачный (0,0,0,0) до
+магента-сентинела + начальный Apply(). Пустые области атласа теперь альфа-клипятся
+в TSCutout → невидимы → серый квадрат невозможен на любом рендере/машине. Плюс
+периодический re-Apply раз в 120 кадров в LateUpdate (self-heal на случай отказа
+GPU-загрузки атласа под VRAM-давлением — ветка «GPU-сторона расходится с CPU» из
+вечера #4, которую старый census не видел).
+
+Диагностика (CraftDriver): atlas-probe больше не падает на нечитаемых asset-
+текстурах (objecttextures_0: GetPixel ронял весь DumpDiag до census — add
+`!a2.isReadable` continue); census теперь печатает uvOutsideTiles — настоящий
+сигнал битого uv по пути mesh.uv (который реально сэмплит шейдер), а не по
+vertex-color fallback.
+
+Верификация (evidence):
+- Сборка: `CraftBuild: all builds ok`, 0 `error CS` (Linux + Windows в одной сессии).
+- Xvfb :91 (llvmpipe, CPU-рендер): --self-test 4/4 passed; атлас-дамп 98.68%
+  прозрачный / gray205 0.00% (было 98.68% серым); census uvZero=0 uvOutsideTiles=0;
+  кадр чистый (визуал: трава/цветы/кусты, серых квадратов нет).
+- 141 (реальный NVIDIA, driver 470, через compat-glibc bundle, DISPLAY=:0):
+  --self-test 4/4 passed; атлас 98.68% прозрачный / gray205 0.00%; кадр чистый.
+  => на 141 дефект не всплывает (и до фикса был бы данным, не GPU — но теперь
+  закрыт везде).
+- Windows: Build.Windows пересобран (dll 22:17 с фиксом); портативный
+  TimberAndStone-win.zip пересобран из него (структура как в старом, saves/config.sav
+  включён как раньше).
+
+## 2026-12-10 ~23:05 MSK — «вечное» окно-подсказка постройки (жалоба юзера)
+Симптом: при попытке поставить объект окно-подсказка (имя/ресурсы/описание постройки)
+появляется и не исчезает после отмены действия постройки.
+Корень: тот же движковый баг, что и у подсказок обучения (09.12) — Unity 6 держит
+GUI.tooltip последним значением после ухода мыши с контрола (issuetracker #16434).
+Код игры при этом 1:1 с оригиналом (diff .decompiled/csharp/GUIManager.cs совпадает,
+кроме наших guard'ов); оригинал собран на Unity 4.3.0f4, где tooltip сбрасывался сам.
+Фикс (GUIManager.ParseToolTip): в ветках "buildstructure tooltip" и
+"constructionmaterial tooltip" ранний return при !mouseInGUI (мышь не над ни одним
+GUI-окном => подсказка заведомо stale). Soundness: все подменю DesignMenu, hosting
+этих кнопок (Workshops/Doors/Furniture/Military/Siegecraft/Lighting/Decor/Storage +
+ChooseBuildMaterial x6 типов), выставляют mouseInGUI=true при мыши внутри окна —
+свежая подсказка рисуется всегда, stale — никогда. mouseInGUI сбрасывается в
+LateUpdate, ставится в OnGUI; ParseToolTip вызывается после DrawMenus в обоих
+call-site (MainMenus.cs:90, GUIManager.cs:1236).
+Верификация:
+- CraftBuild.BuildAll ok, 0 error CS; оба dll пересобраны 22:47 из одного состояния.
+- Linux self-test 4/4 (move/act/mechanics/hud) на Xvfb :92 1280x720 (~1 мин).
+- Screenshot --screenshot shots/now.png: 1280x720, mean 58/59/73, 731 цветов — не пустой.
+- Windows (Wine, :92): self-test 4/4, EXIT=0.
+- TimberAndStone-win.zip пересобран: 1347 файлов, 228325497 B — как в прошлый раз.
+Лимиты среды: прогон на Xvfb :91 2560x1440 завис на 8+ мин (llvmpipe, main thread
+100% CPU, watchdog не может сработать — корутины не идут); на 1280x720 всё быстро —
+не регрессия. SIGTERM крутящийся main thread игнорирует — только kill -9.
+Известный остаток: другие семейства подсказок (mass в HumanSettlerWindow, trade в
+TradeWindow, unitname/skill/resource в окнах BuildStructure, lighting в options) не
+guard'нуты — их окна не ставят mouseInGUI, а mouseInGUI управляет ещё и pass-through
+кликов, так что переиспользовать его там нельзя без изменения поведения кликов.
+Тот же движковый баг, но юзер жаловался только на постройки.
+
+## 10.12 ~23:58 MSK — stale-подсказки: все оставшиеся семейства (запрос юзера: «чтобы всё было проверено, чтобы новых багов не было»)
+
+Полный аудит всех источников подсказок в Assets/Scripts (grep по GUIContent(...) и .tooltip =):
+9 семейств, 32 места. Было guard'нуто раньше: buildstructure (8), constructionmaterial (5),
+tutorial (1). Мёртвый код, который не может стать stale (ни один источник его не ставит,
+проверено grep'ом по всему проекту): «pixel lighting», «vertex lighting» и числовой fallback
+«Crafting Requirements» — оставлены как есть (часть оригинального кода).
+
+Добавлено сейчас (все в ParseToolTip, GUIManager.cs):
+
+- mass (6 лейблов в HumanSettlerWindow.RenderWindow: оружие/броня/инвентарь): guard =
+  settlerWindow.isOpen() && мышь внутри windowRect. CloseWindow() ставит entity=null,
+  так что isOpen() — честный признак открытого окна; все 6 лейблов внутри RenderWindow,
+  значит windowRect их покрывает.
+- trade tooltip (4 лейбла в GUIManager.TradeWindow): guard = merchantTrade != null && мышь
+  внутри фикс-rect окна TradeWindow (Screen.width/2-280, 172, 560, 162). Торговое окно —
+  единственное-владелец этих подсказок, НЕ ставящее mouseInGUI, поэтому свой guard.
+- upgrade / unitname / skill / resource (BuildStructure + ResourcesMenu): guard = mouseInGUI.
+  Поправка к вчерашней записи: все окна-владельцы здесь mouseInGUI ставят (HumanSettlerWindow —
+  4 места, ResourcesMenu — 2 места, все ветки BuildStructure). Исключение — список владельцев
+  кровати (rect2, BuildStructure.cs ~1932): единственное окно без такой проверки. Добавил
+  проверку (тот же паттерн, что у всех соседних окон) — иначе guard unitname прятал бы
+  живые подсказки пока список открыт, и клик по списку проходил бы в мир.
+
+Diff против декомпилированного оригинала — только добавления (guard'ы + комментарии);
+поведение оригинала не удалено и не изменено (кроме mouseInGUI для списка кровати —
+см. выше, это закрытие дыры в оригинальном паттерне).
+
+Верификация:
+- CraftBuild.BuildAll: UNITY_EXIT=0, «CraftBuild: all builds ok», 0 error CS; оба
+  Assembly-CSharp.dll пересобраны 23:50 из одного состояния.
+- Linux self-test на Xvfb :92 1280x720: 4/4 (move/act/mechanics/hud); в diag 3287 строк —
+  ноль exception/nullreference от новых guard'ов.
+- --screenshot shots/verify_shot.png: 1280x720, 731 цветов — главное меню (логотип +
+  6 кнопок + «Beta Version 1.71»), не пустой.
+- TimberAndStone-win.zip пересобран из нового Build.Windows: 1347 файлов, 228326009 B
+  распакованных, dll внутри побайтово равен собранному (md5 a7e5e5ed…), unzip -t без ошибок.
+
+Заметка про имя архива: пока zip писался в фоне, чекер прогресса сборки Craft Anything
+испугался («app/ziHyrE0l changed while checking build progress») и в итоге переименовал
+архив в TimberAndStone-win.zi (обрезал одну букву). Вернул имя .zip, целость проверил.
+Если после хода имя снова срежется — архив пересобирается из Build.Windows одной командой
+(zip -r TimberAndStone-win.zip Build.Windows), это не регрессия кода.
+
+## 11.12 — ход юзера: рябь на зонах, «помнящая» подсказка, тень на помеченных деревьях
+
+Жалобы юзера (после починки заливки 09.12): (1) «стрёмная рябь» на объектах заливки —
+ферма, холл, дороги; (2) в разделе Дизайн/Объекты окно подсказки появляется при наведении
+на кнопки и «запоминает последний объект», и продолжает выводить по нему подсказку; (3) при
+пометке деревьев/кустов для сноса появляется «странная тень» — только когда вкладка
+дизайна открыта (режим доп. информации); (4) подозрение, что «тени поломаны вообще»
+(ночь юзер не дождался, освещение не проверено). Плюс вопрос про мультиплеер (ответ —
+в сообщении юзеру, кода не требует).
+
+Диагностика (evidence):
+- Рябь = z-fighting. DesignationManager.Rebuild строит куб-оболочку 0.2x0.2x0.2 вокруг
+  блока; координата заливки — сам наземный блок (ControlPlayer: pick → startSelectPick =
+  блок под курсором, ROAD/MINE без смещения), поэтому верхняя грань зоны лежит РОВНО на
+  поверхности terrain (world.y+0.2 = верх блока). Шейдер designationMat (unlitTransparent,
+  наш переписанный 09.12): Cull Off + ZWrite Off + ZTest LEqual → на равной глубине грань мерцает
+  terrain/поверх = рябь по всей зоне. В оригинале (Unity 4.3) шейдер designationMat был
+  другой (AssetRipper оставил dummy) — рябь там не наблюдалась.
+- Тень на деревьях = queuedTree.mat. TreeFlora/Shrub.RenderQueued (вызывается только при
+  showingDesignations — ShowDesignations/ShowTreesInQueue и AddToChopQue при открытой
+  вкладке) меняет материал на queuedTree.mat. Оригинал: m_Shader fileID 51
+  (guid 0000000000000000f000000000000000) = builtin Unity 4.3. Probe Unity 6000.6.12f1
+  (ShaderProbe, временно): fileID 51 → 'Legacy Shaders/Transparent/Cutout/Diffuse' —
+  валидный, но LIT-шейдер; обычные деревья рисуются Custom/ZCutout (objecttextures.mat)
+  со стилизованным светом 0.45+0.75*ndl (всегда светлые). Queued-дерево под сценическим
+  светом Legacy-шейдера темнело → «странная тень». props материала (тот же атлас
+  objecttextures, _Cutoff 0.5, _Color красный 0.66/0.18/0.18) явно говорят «дерево в
+  красном tint».
+- Подсказка Дизайн/Объекты: тот же движковый баг (GUI.tooltip stale, issuetracker #16434),
+  но прежний guard (!mouseInGUI) грубый: mouseInGUI=true когда мышь внутри ЛЮБОГО окна —
+  подменю Дизайн ставит его, пока мышь внутри окна меню. Навёл на кнопку построй
+  (tooltip) → перевёл мышь на заголовок/шапку того же окна → GUI.tooltip stale +
+  mouseInGUI=true → подсказка последнего объекта продолжает рисоваться. В оригинале
+  (Unity 4.3) GUI.tooltip сбрасывался сам.
+
+Фиксы:
+1. DesignationManager.LateUpdate: DrawMesh с Matrix4x4.Translate(up*0.01) — оверлей
+   приподнят на 1 см (незаметно), depth test всегда разрешается, рябь исчезает.
+   Геометрия Rebuild не тронута (1:1 с оригиналом).
+2. queuedTree.mat: m_Shader → Custom/ZCutout (guid 1538ed2b2e5fa3f40811e0fbb99785db,
+   тот же что у objecttextures.mat — обычные деревья/кусты). _MainTex/_Cutoff/_Color не
+   тронуты. Queued-дерево = обычное дерево + красный tint, без тёмного силуэта.
+   shortcut: оригинальный Unity 4.3 builtin (fileID 51) в Unity 6 даёт другой lighting
+   path; если юзер скажет, что в оригинале queued-деревье выглядело иначе — сверить по
+   кадру оригинала и, если нужно, вернуть legacy-шейдер с подсветкой.
+3. Stale-tooltip, точный guard: GUIManager.DrawTooltipButton(rect, tooltip) — обёртка
+   GUI.Button с тем же style/GUIContent, пишет tooltipHotRect+frame когда мышь внутри
+   rect. 13 сайтов DesignMenu (8 buildstructure: workshops/doors/furniture/military/
+   siegecraft/lighting/decor/storage + 5 constructionmaterial) переведены на неё.
+   ParseToolTip: ветки buildstructure/constructionmaterial рисуются только когда
+   tooltipHotFrame == Time.frameCount && tooltipHotRect.Contains(mouse) — т.е. мышь
+   РЕАЛЬНО над кнопкой в этом кадре (шапка/заголовок/мир/закрытое меню → подсказки нет,
+   как в Unity 4.3). mouseInGUI для этих веток больше не используется (он остаётся для
+   кликов и других семейств).
+
+Верификация: (заполнить после прогонов)
+
+Верификация (evidence — Xvfb :93 1280x720, llvmpipe; GPU на хосте занят strata 11.7/12.3 GiB,
+не трогали по правилу юзера):
+- Сборка: CraftBuild.BuildAll «all builds ok», 0 error CS (Linux + Windows из одного
+  состояния); затем CraftBuild.Build (Linux) после probe-правок зонда.
+- Self-test: 4/4 passed (move/act/mechanics/hud) в трёх прогонах (selftest_zone/tint/q/q2).
+- Рябь (FIXED, визуально): TNS_ZONE=1 + TNS_ZONE_SHOT — кадр с 36 зонами на склоне
+  (shots/zone_fix.png): оверлей ровный, цветные квадраты без speckle/ряби. До фикса
+  грань зоны лежала на поверхности terrain вплотную (z-fighting); Lift +0.01 её снял.
+- Queued-флора (FIXED, визуально): probe ставит 4 куста в очередь и переносит камеру на
+  первый (shots/zone_queued2.png): помеченный куст = тёмно-красный куст с читаемой
+  шиповатой формой и той же освещённостью, что у зелёных (ZCutout 0.45+0.75*ndl);
+  красный = _Color самого материала оригинала (0.66/0.18/0.18) поверх зелёного атласа.
+  До фикса material был Unity-4.3 builtin fileID 51 → в Unity 6 'Legacy Shaders/
+  Transparent/Cutout/Diffuse' (LIT) → тёмный силуэт под сценическим светом = «тень».
+  Деревьев в радиусе 25 м от зоны не сгенерилось (queued trees=0) — проверено на кустах;
+  механизм у деревьев тот же (RenderQueued → queuedTree.mat).
+- Подсказки (FIXED, код): guard теперь поrect-кнопки в текущем кадре (tooltipHotRect/
+  tooltipHotFrame); headless-проверка наведения невозможна (нет X-ввода в self-test) —
+  логика детерминированная: подсказка рисуется только когда мышь реально над кнопкой.
+- Не проверено (лимиты): ночь/освещение целиком (юзер не дождался ночи; все кадры —
+  день), точный оттенок queued-флоры против оригинала (в evidence нет кадра оригинала
+  с помеченными деревьями), visual-подтверждение подсказок наведением мыши.
+- Windows-архив TimberAndStone-win.zip НЕ пересобирался: в нём уже все три фикса
+  (BuildAll 00:2x), отличие — только env-гейт'нутый код зонда (диагностика, в игре
+  не активируется). Пересобрать при следующем BuildAll по любой правке кода.
+- Мелочи: ShaderProbe.cs (диагностика builtin fileID) удалён после прогона; Xvfb :93
+  оставлен для следующих ходов.

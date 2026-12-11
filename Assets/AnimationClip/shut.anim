@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!74 &7400000
+AnimationClip:
+  serializedVersion: 4
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 0}
+  m_Name: shut
+  m_AnimationType: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.1920929E-07
+        value: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
+        inSlope: {x: 0, y: 0, z: -0.06059742, w: 0.0602532}
+        outSlope: {x: 0, y: 0, z: -0.06059742, w: 0.0602532}
+        tangentMode: 0
+      - time: 0.26666677
+        value: {x: 0, y: 0, z: 0.48723578, w: 0.8732705}
+        inSlope: {x: 0, y: 0, z: -1.4763374, w: 0.82143664}
+        outSlope: {x: 0, y: 0, z: -1.4763374, w: 0.82143664}
+        tangentMode: 0
+      - time: 0.43333352
+        value: {x: 0, y: 0, z: 0.21950562, w: 0.97561127}
+        inSlope: {x: 0, y: 0, z: -1.5616435, w: 0.3542567}
+        outSlope: {x: 0, y: 0, z: -1.5616435, w: 0.3542567}
+        tangentMode: 0
+      - time: 0.63333356
+        value: {x: 0, y: 0, z: 0.005696925, w: 0.9999838}
+        inSlope: {x: 0, y: 0, z: -0.32997614, w: 0.0036299264}
+        outSlope: {x: 0, y: 0, z: -0.32997614, w: 0.0036299264}
+        tangentMode: 0
+      - time: 0.66666687
+        value: {x: 0, y: 0, z: -0, w: 1}
+        inSlope: {x: 0, y: 0, z: -0.17090791, w: 0.00048637437}
+        outSlope: {x: 0, y: 0, z: -0.17090791, w: 0.00048637437}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bone01/Bone02
+  m_CompressedRotationCurves: []
+  m_PositionCurves: []
+  m_ScaleCurves: []
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 30
+  m_WrapMode: 8
+  m_Bounds:
+    m_Center: {x: 0.012559608, y: 0.25998142, z: 0.2304042}
+    m_Extent: {x: 0.23102884, y: 0.25858888, z: 0.23377147}
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_Events: []

@@ -1,0 +1,1836 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!74 &7400000
+AnimationClip:
+  serializedVersion: 4
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 0}
+  m_Name: gather
+  m_AnimationType: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 8.659561E-17, y: 0.7071068, z: 0.7071068, w: 0}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 8.659561E-17, y: 0.7071068, z: 0.7071068, w: 0}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Head
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 8.659561E-17, y: 0.7071068, z: 0.7071068, w: 0}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 8.659561E-17, y: 0.7071068, z: 0.7071068, w: 0}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Feet
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -0.5, y: 0.5, z: 0.5, w: 0.5}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.5, y: 0.5, z: 0.5, w: 0.5}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -0, y: 0, z: 0.70710635, w: -0.7071073}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0, y: 0, z: 0.70710635, w: -0.7071073}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Footsteps
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -0.49999967, y: 0.50000036, z: 0.49999967, w: 0.50000036}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.49999967, y: 0.50000036, z: 0.49999967, w: 0.50000036}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -2.0804762E-06, y: 6.936767E-07, z: -0.00039848062, w: 0.99999994}
+        inSlope: {x: -1.1084636E-07, y: 3.526986E-07, z: -0.16859905, w: -0.0010147846}
+        outSlope: {x: -1.1084636E-07, y: 3.526986E-07, z: -0.16859905, w: -0.0010147846}
+        tangentMode: 0
+      - time: 0.23333359
+        value: {x: -2.1299404E-06, y: 8.691843E-07, z: -0.08533425, w: 0.9963524}
+        inSlope: {x: -1.1205121E-07, y: 2.8393845E-07, z: -0.13930656, w: -0.011589837}
+        outSlope: {x: -1.1205121E-07, y: 2.8393845E-07, z: -0.13930656, w: -0.011589837}
+        tangentMode: 0
+      - time: 0.5000019
+        value: {x: -2.1099377E-06, y: 6.836274E-07, z: 0.004332322, w: 0.99999064}
+        inSlope: {x: 1.9690955E-08, y: -5.0595685E-07, z: 0.24228723, w: -0.00028969528}
+        outSlope: {x: 1.9690955E-08, y: -5.0595685E-07, z: 0.24228723, w: -0.00028969528}
+        tangentMode: 0
+      - time: 0.80000114
+        value: {x: -2.1939925E-06, y: 8.4003403E-07, z: -0.07006129, w: 0.9975427}
+        inSlope: {x: -4.5013856E-08, y: 6.040189E-08, z: -0.029952124, w: -0.0020134756}
+        outSlope: {x: -4.5013856E-08, y: 6.040189E-08, z: -0.029952124, w: -0.0020134756}
+        tangentMode: 0
+      - time: 1.1000004
+        value: {x: -2.1237336E-06, y: 6.86402E-07, z: 0.0027910103, w: 0.9999961}
+        inSlope: {x: 2.3443852E-07, y: -1.5125767E-07, z: 0.07166074, w: -0.00012606171}
+        outSlope: {x: 2.3443852E-07, y: -1.5125767E-07, z: 0.07166074, w: -0.00012606171}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -2.080476E-06, y: 6.93676E-07, z: -0.000398159, w: 0.99999994}
+        inSlope: {x: 2.2329573E-08, y: 2.7155652E-08, z: 1.3839082E-07, w: 0}
+        outSlope: {x: 2.2329573E-08, y: 2.7155652E-08, z: 1.3839082E-07, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 2.6727047E-14, y: -1.0165547E-19, z: -3.0491364E-18, w: 1}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 2.6727047E-14, y: -1.0165547E-19, z: -3.0491364E-18, w: 1}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -2.492555E-14, y: -1.1049552E-09, z: 0.0003989939, w: 0.99999994}
+        inSlope: {x: -2.7373375E-09, y: -3.5758683E-07, z: 0.08562038, w: -0.000278954}
+        outSlope: {x: -2.7373375E-09, y: -3.5758683E-07, z: 0.08562038, w: -0.000278954}
+        tangentMode: 0
+      - time: 0.30000114
+        value: {x: 6.0011747E-09, y: -8.6790656E-08, z: 0.021025361, w: 0.999779}
+        inSlope: {x: 1.09880936E-07, y: 1.800504E-06, z: -0.42927468, w: 0.0077642193}
+        outSlope: {x: 1.09880936E-07, y: 1.800504E-06, z: -0.42927468, w: 0.0077642193}
+        tangentMode: 0
+      - time: 0.5000019
+        value: {x: 3.3833384E-08, y: 3.8521466E-07, z: -0.09139247, w: 0.995815}
+        inSlope: {x: 1.1562205E-07, y: 1.1178219E-06, z: -0.26495105, w: -0.023288155}
+        outSlope: {x: 1.1562205E-07, y: 1.1178219E-06, z: -0.26495105, w: -0.023288155}
+        tangentMode: 0
+      - time: 0.6333351
+        value: {x: 4.159012E-08, y: 1.543262E-07, z: -0.03644942, w: 0.9993355}
+        inSlope: {x: 3.798296E-09, y: -4.1312987E-06, z: 0.9791322, w: 0.033622436}
+        outSlope: {x: 3.798296E-09, y: -4.1312987E-06, z: 0.9791322, w: 0.033622436}
+        tangentMode: 0
+      - time: 0.83333397
+        value: {x: 3.423969E-08, y: -3.1207557E-07, z: 0.07378793, w: 0.997274}
+        inSlope: {x: -6.705672E-08, y: 2.5542272E-06, z: -0.59915364, w: 0.039915457}
+        outSlope: {x: -6.705672E-08, y: 2.5542272E-06, z: -0.59915364, w: 0.039915457}
+        tangentMode: 0
+      - time: 0.9666672
+        value: {x: 2.1777867E-08, y: 3.231911E-07, z: -0.07542505, w: 0.9971515}
+        inSlope: {x: -1.0344857E-07, y: 5.113713E-06, z: -1.2036344, w: -0.08828586}
+        outSlope: {x: -1.0344857E-07, y: 5.113713E-06, z: -1.2036344, w: -0.08828586}
+        tangentMode: 0
+      - time: 1.1000004
+        value: {x: 1.0401143E-08, y: 6.5394687E-07, z: -0.15380256, w: 0.9881016}
+        inSlope: {x: -6.2125395E-08, y: -1.1144765E-06, z: 0.25575933, w: 0.03809588}
+        outSlope: {x: -6.2125395E-08, y: -1.1144765E-06, z: 0.25575933, w: 0.03809588}
+        tangentMode: 0
+      - time: 1.2666683
+        value: {x: 1.641155E-09, y: 9.907785E-08, z: -0.023399036, w: 0.99972624}
+        inSlope: {x: -4.9631346E-08, y: -3.3800716E-06, z: 0.80147344, w: 0.021106547}
+        outSlope: {x: -4.9631346E-08, y: -3.3800716E-06, z: 0.80147344, w: 0.021106547}
+        tangentMode: 0
+      - time: 1.3000011
+        value: {x: -2.0788272E-11, y: -1.1047874E-09, z: 0.0003992391, w: 0.99999994}
+        inSlope: {x: 5.0210356E-06, y: -1.7954475E-06, z: 0.35697374, w: 0.004105631}
+        outSlope: {x: 5.0210356E-06, y: -1.7954475E-06, z: 0.35697374, w: 0.004105631}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 3.3637178E-07, y: -2.0616818E-08, z: 0.00039885016, w: 0.99999994}
+        inSlope: {x: 0.5290151, y: -0.029584235, z: 0.031884603, w: -0.0094075445}
+        outSlope: {x: 0.5290151, y: -0.029584235, z: 0.031884603, w: -0.0094075445}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 Head
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 2.786954E-18, y: -5.0827725E-20, z: 1.4165453E-37, w: 1}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 2.786954E-18, y: -5.0827725E-20, z: 1.4165453E-37, w: 1}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 Head/Bip01 HeadNub
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0.70710677, y: 0.00028152936, z: -0.70710677, w: 0.00028152936}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.70710677, y: 0.00028152936, z: -0.70710677, w: 0.00028152936}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0.03706178, y: -0.6700437, z: -0.03352919, w: 0.74063736}
+        inSlope: {x: -0.4914994, y: -0.009752661, z: 0.43335262, w: 0.01605237}
+        outSlope: {x: -0.4914994, y: -0.009752661, z: 0.43335262, w: 0.01605237}
+        tangentMode: 0
+      - time: 0.033334732
+        value: {x: 0.0042967023, y: -0.6706946, z: -0.004641063, w: 0.7417067}
+        inSlope: {x: -1.0402036, y: 0.005834788, z: 0.897617, w: 0.012998182}
+        outSlope: {x: -1.0402036, y: 0.005834788, z: 0.897617, w: 0.012998182}
+        tangentMode: 0
+      - time: 0.20000076
+        value: {x: -0.19149904, y: -0.6464615, z: 0.15171847, w: 0.7227705}
+        inSlope: {x: -1.139112, y: 0.269373, z: 0.8528548, w: -0.23685607}
+        outSlope: {x: -1.139112, y: 0.269373, z: 0.8528548, w: -0.23685607}
+        tangentMode: 0
+      - time: 0.3666668
+        value: {x: -0.33187738, y: -0.59997064, z: 0.24981812, w: 0.6837277}
+        inSlope: {x: -0.54296637, y: 0.241183, z: 0.35364828, w: -0.17963073}
+        outSlope: {x: -0.54296637, y: 0.241183, z: 0.35364828, w: -0.17963073}
+        tangentMode: 0
+      - time: 0.56666756
+        value: {x: -0.43619397, y: -0.54562783, z: 0.33484417, w: 0.63238}
+        inSlope: {x: -0.64912105, y: 0.38200873, z: 0.6490097, w: -0.4650315}
+        outSlope: {x: -0.64912105, y: 0.38200873, z: 0.6490097, w: -0.4650315}
+        tangentMode: 0
+      - time: 0.7333336
+        value: {x: -0.5277975, y: -0.47767922, z: 0.4499838, w: 0.5392282}
+        inSlope: {x: -0.27675343, y: 0.30652994, z: 0.5968522, w: -0.49226415}
+        outSlope: {x: -0.27675343, y: 0.30652994, z: 0.5968522, w: -0.49226415}
+        tangentMode: 0
+      - time: 0.83333397
+        value: {x: -0.511707, y: -0.47658777, z: 0.49775094, w: 0.51309264}
+        inSlope: {x: 1.2010283, y: -0.66436696, z: 0.40136564, w: 0.13674289}
+        outSlope: {x: 1.2010283, y: -0.66436696, z: 0.40136564, w: 0.13674289}
+        tangentMode: 0
+      - time: 0.9000015
+        value: {x: -0.3705004, y: -0.554262, z: 0.51595867, w: 0.53787524}
+        inSlope: {x: 2.7946086, y: -1.4042962, z: -0.0075713918, w: 0.43337}
+        outSlope: {x: 2.7946086, y: -1.4042962, z: -0.0075713918, w: 0.43337}
+        tangentMode: 0
+      - time: 0.9666672
+        value: {x: -0.15839045, y: -0.6473724, z: 0.49035835, w: 0.5615782}
+        inSlope: {x: 3.2247815, y: -1.1973743, z: -0.768403, w: 0.21610121}
+        outSlope: {x: 3.2247815, y: -1.1973743, z: -0.768403, w: 0.21610121}
+        tangentMode: 0
+      - time: 1.0666676
+        value: {x: 0.09331229, y: -0.72023064, z: 0.37787038, w: 0.57426006}
+        inSlope: {x: 1.301435, y: -0.29789424, z: -1.3004696, w: 0.2999426}
+        outSlope: {x: 1.301435, y: -0.29789424, z: -1.3004696, w: 0.2999426}
+        tangentMode: 0
+      - time: 1.2333336
+        value: {x: 0.074076205, y: -0.7024866, z: 0.086178266, w: 0.70256585}
+        inSlope: {x: -0.7108576, y: 0.4419494, z: -1.9250336, w: 0.7596636}
+        outSlope: {x: -0.7108576, y: 0.4419494, z: -1.9250336, w: 0.7596636}
+        tangentMode: 0
+      - time: 1.2666683
+        value: {x: 0.05130851, y: -0.686333, z: 0.023331601, w: 0.72510004}
+        inSlope: {x: -0.5551939, y: 0.4866348, z: -1.7956148, w: 0.5710585}
+        outSlope: {x: -0.5551939, y: 0.4866348, z: -1.7956148, w: 0.5710585}
+        tangentMode: 0
+      - time: 1.3000011
+        value: {x: 0.03706254, y: -0.6700438, z: -0.033531167, w: 0.7406371}
+        inSlope: {x: -0.21369608, y: 0.24432704, z: -0.85294276, w: 0.23304729}
+        outSlope: {x: -0.21369608, y: 0.24432704, z: -0.85294276, w: 0.23304729}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.03706232, y: -0.6700448, z: -0.033530384, w: 0.7406363}
+        inSlope: {x: -1.2714045, y: -0.5223414, z: 0.21464747, w: -0.49745455}
+        outSlope: {x: -1.2714045, y: -0.5223414, z: 0.21464747, w: -0.49745455}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle/Bip01 L UpperArm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -1.0179981E-09, y: -3.8464574E-09, z: 0.09983344, w: 0.9950042}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -1.0179981E-09, y: -3.8464574E-09, z: 0.09983344, w: 0.9950042}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle/Bip01 L UpperArm/Bip01 L Forearm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -0.7068252, y: -2.0218777E-12, z: -5.2681295E-09, w: 0.7073883}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.7068252, y: -2.0218777E-12, z: -5.2681295E-09, w: 0.7073883}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle/Bip01 L UpperArm/Bip01 L Forearm/Bip01 L Hand
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0.73201096, y: -0.031616602, z: 0.67939943, w: 0.039708655}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.73201096, y: -0.031616602, z: 0.67939943, w: 0.039708655}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle/Bip01 L UpperArm/Bip01 L Forearm/Bip01 L Hand/weapon02
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0.70710677, y: 0.00028152936, z: 0.70710677, w: -0.00028152936}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.70710677, y: 0.00028152936, z: 0.70710677, w: -0.00028152936}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -0.03706199, y: 0.6700479, z: -0.03352977, w: 0.74063355}
+        inSlope: {x: 1.2597694, y: -0.011834985, z: 1.035368, w: 0.0009441555}
+        outSlope: {x: 1.2597694, y: -0.011834985, z: 1.035368, w: 0.0009441555}
+        tangentMode: 0
+      - time: 0.033334732
+        value: {x: 0.046920247, y: 0.6692543, z: 0.03549316, w: 0.7407006}
+        inSlope: {x: 2.7768984, y: -0.1814113, z: 2.157384, w: -0.1583797}
+        outSlope: {x: 2.7768984, y: -0.1814113, z: 2.157384, w: -0.1583797}
+        tangentMode: 0
+      - time: 0.10000038
+        value: {x: 0.25495565, y: 0.63424957, z: 0.18692581, w: 0.705538}
+        inSlope: {x: 3.1229587, y: -0.88090307, z: 2.2663927, w: -0.9371947}
+        outSlope: {x: 3.1229587, y: -0.88090307, z: 2.2663927, w: -0.9371947}
+        tangentMode: 0
+      - time: 0.16666794
+        value: {x: 0.44205117, y: 0.55698323, z: 0.3304534, w: 0.6206134}
+        inSlope: {x: 2.2290149, y: -1.2791293, z: 1.9631982, w: -1.4350824}
+        outSlope: {x: 2.2290149, y: -1.2791293, z: 1.9631982, w: -1.4350824}
+        tangentMode: 0
+      - time: 0.26666832
+        value: {x: 0.5435368, y: 0.45638028, z: 0.49173287, w: 0.50446373}
+        inSlope: {x: -0.46245083, y: -0.37157246, z: 1.3723667, w: -0.50574464}
+        outSlope: {x: -0.46245083, y: -0.37157246, z: 1.3723667, w: -0.50574464}
+        tangentMode: 0
+      - time: 0.3666668
+        value: {x: 0.33381355, y: 0.48453134, z: 0.6286759, w: 0.5084924}
+        inSlope: {x: -3.3562565, y: 0.67949283, z: 1.0313897, w: 0.23081762}
+        outSlope: {x: -3.3562565, y: 0.67949283, z: 1.0313897, w: 0.23081762}
+        tangentMode: 0
+      - time: 0.43333435
+        value: {x: 0.085189685, y: 0.5334551, z: 0.6629345, w: 0.5183496}
+        inSlope: {x: -3.6889834, y: 0.6695719, z: -0.06343431, w: 0.03016458}
+        outSlope: {x: -3.6889834, y: 0.6695719, z: -0.06343431, w: 0.03016458}
+        tangentMode: 0
+      - time: 0.53333473
+        value: {x: -0.18870234, y: 0.5826876, z: 0.59158784, w: 0.5243}
+        inSlope: {x: -1.2481315, y: 0.4232832, z: -1.193948, w: 0.44735458}
+        outSlope: {x: -1.2481315, y: 0.4232832, z: -1.193948, w: 0.44735458}
+        tangentMode: 0
+      - time: 0.6333351
+        value: {x: -0.18737985, y: 0.6389115, z: 0.39621347, w: 0.632215}
+        inSlope: {x: 0.9621012, y: 0.56149805, z: -2.6040444, w: 1.3227277}
+        outSlope: {x: 0.9621012, y: 0.56149805, z: -2.6040444, w: 1.3227277}
+        tangentMode: 0
+      - time: 0.70000076
+        value: {x: -0.09683348, y: 0.66687346, z: 0.21206896, w: 0.70776397}
+        inSlope: {x: 1.5029824, y: 0.23826605, z: -2.6737018, w: 0.8039302}
+        outSlope: {x: 1.5029824, y: 0.23826605, z: -2.6737018, w: 0.8039302}
+        tangentMode: 0
+      - time: 0.80000114
+        value: {x: 0.014623415, y: 0.6707521, z: 0.013228142, w: 0.74141943}
+        inSlope: {x: 0.38760152, y: -0.03702846, z: -1.0707132, w: 0.061575517}
+        outSlope: {x: 0.38760152, y: -0.03702846, z: -1.0707132, w: 0.061575517}
+        tangentMode: 0
+      - time: 0.9000015
+        value: {x: 0.015535652, y: 0.6666967, z: -0.05557236, w: 0.74309206}
+        inSlope: {x: -0.1625336, y: -0.04363446, z: -0.4979109, w: 0.006434487}
+        outSlope: {x: -0.1625336, y: -0.04363446, z: -0.4979109, w: 0.006434487}
+        tangentMode: 0
+      - time: 1.1333351
+        value: {x: -0.032254476, y: 0.6659001, z: -0.06924317, w: 0.74211997}
+        inSlope: {x: -0.086111665, y: 0.037344813, z: 0.27785474, w: -0.011451999}
+        outSlope: {x: -0.086111665, y: 0.037344813, z: 0.27785474, w: -0.011451999}
+        tangentMode: 0
+      - time: 1.3000011
+        value: {x: -0.037062757, y: 0.67004406, z: -0.033530165, w: 0.74063694}
+        inSlope: {x: -0.00091207674, y: 0.0031999242, z: 0.032857005, w: -0.0014037108}
+        outSlope: {x: -0.00091207674, y: 0.0031999242, z: 0.032857005, w: -0.0014037108}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.037062544, y: 0.67004395, z: -0.033529386, w: 0.74063706}
+        inSlope: {x: 0.28420618, y: 0.35295013, z: 0.80443764, w: -0.31139848}
+        outSlope: {x: 0.28420618, y: 0.35295013, z: 0.80443764, w: -0.31139848}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle/Bip01 R UpperArm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1.4814208E-09, y: 3.89274E-09, z: 0.09983343, w: 0.9950042}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1.4814208E-09, y: 3.89274E-09, z: 0.09983343, w: 0.9950042}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle/Bip01 R UpperArm/Bip01 R Forearm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0.7068252, y: 2.634925E-09, z: -2.6334304E-09, w: 0.7073883}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.7068252, y: 2.634925E-09, z: -2.6334304E-09, w: 0.7073883}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle/Bip01 R UpperArm/Bip01 R Forearm/Bip01 R Hand
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0.044825815, y: 0.68192744, z: 0.012379313, w: 0.72994006}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.044825815, y: 0.68192744, z: 0.012379313, w: 0.72994006}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle/Bip01 R UpperArm/Bip01 R Forearm/Bip01 R Hand/weapon1
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -0.05037719, y: 0.9987303, z: 1.3365981E-06, w: 6.5907706E-08}
+        inSlope: {x: -0.16833565, y: -0.009439732, z: 9.846567E-09, w: -2.2540942E-07}
+        outSlope: {x: -0.16833565, y: -0.009439732, z: 9.846567E-09, w: -2.2540942E-07}
+        tangentMode: 0
+      - time: 0.23333359
+        value: {x: -0.13502446, y: 0.9908423, z: 1.3733251E-06, w: 2.1601994E-07}
+        inSlope: {x: -0.1385533, y: -0.018537663, z: 3.0664808E-08, w: -1.9190014E-07}
+        outSlope: {x: -0.1385533, y: -0.018537663, z: 3.0664808E-08, w: -1.9190014E-07}
+        tangentMode: 0
+      - time: 0.5000019
+        value: {x: -0.045651823, y: 0.99895746, z: 1.4692905E-06, w: 6.615125E-08}
+        inSlope: {x: 0.24199778, y: 0.011820182, z: -9.625842E-08, w: -1.6397065E-06}
+        outSlope: {x: 0.24199778, y: 0.011820182, z: -9.625842E-08, w: -1.6397065E-06}
+        tangentMode: 0
+      - time: 0.80000114
+        value: {x: -0.11983007, y: 0.99279445, z: 1.5020535E-06, w: 2.2107602E-07}
+        inSlope: {x: -0.02981332, y: -0.0035074889, z: 6.7718595E-09, w: -4.5069918E-08}
+        outSlope: {x: -0.02981332, y: -0.0035074889, z: 6.7718595E-09, w: -4.5069918E-08}
+        tangentMode: 0
+      - time: 1.1000004
+        value: {x: -0.0471915, y: 0.99888587, z: 1.4693906E-06, w: 6.388649E-08}
+        inSlope: {x: 0.07157663, y: 0.0034555781, z: -4.469591E-09, w: 1.0530127E-07}
+        outSlope: {x: 0.07157663, y: 0.0034555781, z: -4.469591E-09, w: 1.0530127E-07}
+        tangentMode: 0
+      - time: 1.3000011
+        value: {x: -0.050376873, y: 0.9987303, z: 1.336597E-06, w: 6.590816E-08}
+        inSlope: {x: -0.008003498, y: -0.0004014434, z: 2.2654098E-07, w: -2.2110864E-08}
+        outSlope: {x: -0.008003498, y: -0.0004014434, z: 2.2654098E-07, w: -2.2110864E-08}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.050376512, y: 0.9987303, z: 1.3516616E-06, w: 6.5148775E-08}
+        inSlope: {x: 0.5551686, y: 0.01768318, z: 0.023581997, w: -0.010717896}
+        outSlope: {x: 0.5551686, y: 0.01768318, z: 0.023581997, w: -0.010717896}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1.1930495E-14, y: 1.1970425E-15, z: 0.09983344, w: 0.9950042}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1.1930495E-14, y: 1.1970425E-15, z: 0.09983344, w: 0.9950042}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -2.1846607E-09, y: -4.3656755E-08, z: -0.04997917, w: 0.99875027}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -2.1846607E-09, y: -4.3656755E-08, z: -0.04997917, w: 0.99875027}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf/Bip01 L Foot
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -1.5454312E-08, y: 1.5454312E-08, z: -0.7071068, w: 0.7071068}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -1.5454312E-08, y: 1.5454312E-08, z: -0.7071068, w: 0.7071068}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf/Bip01 L Foot/Bip01 L Toe0
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -9.553416E-16, y: 5.84978E-32, z: 1, w: 6.123234E-17}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -9.553416E-16, y: 5.84978E-32, z: 1, w: 6.123234E-17}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf/Bip01 L Foot/Bip01 L Toe0/Bip01 L Toe0Nub
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -0.05037719, y: 0.9987303, z: 1.3365981E-06, w: 6.5907706E-08}
+        inSlope: {x: -0.1683371, y: -0.009439732, z: 9.846567E-09, w: -2.2541145E-07}
+        outSlope: {x: -0.1683371, y: -0.009439732, z: 9.846567E-09, w: -2.2541145E-07}
+        tangentMode: 0
+      - time: 0.23333359
+        value: {x: -0.13502446, y: 0.9908423, z: 1.3733251E-06, w: 2.1601994E-07}
+        inSlope: {x: -0.1385533, y: -0.018537663, z: 3.0664808E-08, w: -1.9190014E-07}
+        outSlope: {x: -0.1385533, y: -0.018537663, z: 3.0664808E-08, w: -1.9190014E-07}
+        tangentMode: 0
+      - time: 0.5000019
+        value: {x: -0.045651823, y: 0.99895746, z: 1.4692905E-06, w: 6.615125E-08}
+        inSlope: {x: 0.24199778, y: 0.011820182, z: -9.625842E-08, w: -1.6397065E-06}
+        outSlope: {x: 0.24199778, y: 0.011820182, z: -9.625842E-08, w: -1.6397065E-06}
+        tangentMode: 0
+      - time: 0.80000114
+        value: {x: -0.11983007, y: 0.99279445, z: 1.5020535E-06, w: 2.2107602E-07}
+        inSlope: {x: -0.02981332, y: -0.0035074889, z: 6.7718595E-09, w: -4.5069918E-08}
+        outSlope: {x: -0.02981332, y: -0.0035074889, z: 6.7718595E-09, w: -4.5069918E-08}
+        tangentMode: 0
+      - time: 1.1000004
+        value: {x: -0.0471915, y: 0.99888587, z: 1.4693906E-06, w: 6.388649E-08}
+        inSlope: {x: 0.07157663, y: 0.0034555781, z: -4.469591E-09, w: 1.0530127E-07}
+        outSlope: {x: 0.07157663, y: 0.0034555781, z: -4.469591E-09, w: 1.0530127E-07}
+        tangentMode: 0
+      - time: 1.3000011
+        value: {x: -0.050376873, y: 0.9987303, z: 1.3365983E-06, w: 6.59081E-08}
+        inSlope: {x: -0.008011377, y: -0.0004014434, z: -1.0521366E-07, w: -5.3872395E-09}
+        outSlope: {x: -0.008011377, y: -0.0004014434, z: -1.0521366E-07, w: -5.3872395E-09}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.050377037, y: 0.9987303, z: 1.329545E-06, w: 6.626367E-08}
+        inSlope: {x: -0.26719093, y: -0.015954023, z: -0.014437695, w: -0.04834628}
+        outSlope: {x: -0.26719093, y: -0.015954023, z: -0.014437695, w: -0.04834628}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1.1930495E-14, y: 1.1970425E-15, z: 0.09983344, w: 0.9950042}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1.1930495E-14, y: 1.1970425E-15, z: 0.09983344, w: 0.9950042}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -2.1846607E-09, y: -4.3656755E-08, z: -0.04997917, w: 0.99875027}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -2.1846607E-09, y: -4.3656755E-08, z: -0.04997917, w: 0.99875027}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf/Bip01 R Foot
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -1.5454312E-08, y: 1.5454312E-08, z: -0.7071068, w: 0.7071068}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -1.5454312E-08, y: 1.5454312E-08, z: -0.7071068, w: 0.7071068}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf/Bip01 R Foot/Bip01 R Toe0
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0, y: -9.553416E-16, z: -0, w: 1}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0, y: -9.553416E-16, z: -0, w: 1}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf/Bip01 R Foot/Bip01 R Toe0/Bip01 R Toe0Nub
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Box02
+  m_CompressedRotationCurves: []
+  m_PositionCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.0012596387, y: 0.12701355, z: -0.0012187737}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.0012596387, y: 0.12701355, z: -0.0012187737}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0, y: 0, z: -0.1336466}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0, y: 0, z: -0.1336466}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Footsteps
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.013846607, y: -8.6542364E-05, z: 1.9446015E-08}
+        inSlope: {x: -2.9249297E-05, y: 3.357802E-07, z: 8.508274E-23}
+        outSlope: {x: -2.9244178E-05, y: 3.3763612E-07, z: 1.9852638E-22}
+        tangentMode: 0
+      - time: 0.3666668
+        value: {x: -0.013856406, y: -8.598346E-05, z: 1.9334257E-08}
+        inSlope: {x: 8.3762825E-05, y: -9.401733E-06, z: 1.676338E-09}
+        outSlope: {x: 8.400678E-05, y: -9.402582E-06, z: 1.6768392E-09}
+        tangentMode: 0
+      - time: 0.93333244
+        value: {x: -0.013853559, y: -8.6258835E-05, z: 1.9446015E-08}
+        inSlope: {x: 6.113996E-05, y: -4.9228456E-06, z: -2.435684E-13}
+        outSlope: {x: 6.116712E-05, y: -4.9212276E-06, z: 1.8275328E-13}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.013846593, y: -8.6542364E-05, z: 1.9334257E-08}
+        inSlope: {x: 1.7369756E-07, y: -7.483528E-10, z: 6.7055166E-09}
+        outSlope: {x: -4.598136E-08, y: -7.483957E-10, z: 6.7083317E-09}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.10869179, y: -7.1904433E-06, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.10869179, y: -7.1904433E-06, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.009030361, y: -1.11758706E-10, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.009030361, y: -1.11758706E-10, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 Head
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.1000191, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.1000191, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 Head/Bip01 HeadNub
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0, y: 7.1722266E-06, z: 0.006622682}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0, y: 7.1722266E-06, z: 0.006622682}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.04486114, y: -1.11758706E-10, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.04486114, y: -1.11758706E-10, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle/Bip01 L UpperArm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.07196952, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.07196952, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle/Bip01 L UpperArm/Bip01 L Forearm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.036121473, y: 1.7881393E-09, z: -7.152557E-09}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.036121473, y: 1.7881393E-09, z: -7.152557E-09}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle/Bip01 L UpperArm/Bip01 L Forearm/Bip01 L Hand
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0, y: 7.2088837E-06, z: -0.0066226823}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0, y: 7.2088837E-06, z: -0.0066226823}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.047462486, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.047462486, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle/Bip01 R UpperArm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.0719695, y: 1.7881393E-09, z: -7.152557E-09}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.0719695, y: 1.7881393E-09, z: -7.152557E-09}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle/Bip01 R UpperArm/Bip01 R Forearm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.036121473, y: 8.9406965E-10, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.036121473, y: 8.9406965E-10, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle/Bip01 R UpperArm/Bip01 R Forearm/Bip01 R Hand
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: 0.013846535, y: 9.749394E-05, z: 0.028947221}
+        inSlope: {x: -5.635918E-05, y: 0.0046683876, z: 3.5686287E-16}
+        outSlope: {x: -5.6463905E-05, y: 0.004669876, z: -2.758886E-07}
+        tangentMode: 0
+      - time: 0.033332825
+        value: {x: 0.013842788, y: 0.00040872348, z: 0.028947225}
+        inSlope: {x: -0.00026350803, y: 0.010287478, z: -2.758886E-07}
+        outSlope: {x: -0.00026331155, y: 0.0102830585, z: -1.379364E-07}
+        tangentMode: 0
+      - time: 0.23333359
+        value: {x: 0.013644876, y: 0.0024410211, z: 0.028947232}
+        inSlope: {x: -0.00063946994, y: 0.0038187217, z: -1.379443E-07}
+        outSlope: {x: -0.0006391571, y: 0.0038184682, z: 1.379443E-07}
+        tangentMode: 0
+      - time: 0.29999924
+        value: {x: 0.013655476, y: 0.0023787403, z: 0.028947229}
+        inSlope: {x: 0.0010195588, y: -0.006322576, z: 1.379443E-07}
+        outSlope: {x: 0.0010189244, y: -0.006319462, z: -2.758728E-07}
+        tangentMode: 0
+      - time: 0.43333244
+        value: {x: 0.013832817, y: 0.000702728, z: 0.02894722}
+        inSlope: {x: 0.0006346445, y: -0.013614596, z: 1.379443E-07}
+        outSlope: {x: 0.0006341714, y: -0.013607443, z: 4.757899E-16}
+        tangentMode: 0
+      - time: 0.46666718
+        value: {x: 0.013845219, y: 0.00027706212, z: 0.02894722}
+        inSlope: {x: 0.00019801146, y: -0.011041089, z: -4.757899E-16}
+        outSlope: {x: 0.00019821954, y: -0.011045634, z: 2.758886E-07}
+        tangentMode: 0
+      - time: 0.5
+        value: {x: 0.01384602, y: -3.3495984E-05, z: 0.028947216}
+        inSlope: {x: -1.623272E-05, y: -0.006711093, z: 2.758886E-07}
+        outSlope: {x: -1.6447291E-05, y: -0.0067103305, z: -1.379443E-07}
+        tangentMode: 0
+      - time: 0.5333328
+        value: {x: 0.013844132, y: -0.00017025042, z: 0.028947217}
+        inSlope: {x: -1.1210517E-05, y: -0.0010120228, z: -1.379443E-07}
+        outSlope: {x: -1.132867E-05, y: -0.0010115883, z: 3.5684243E-16}
+        tangentMode: 0
+      - time: 0.56666756
+        value: {x: 0.013845276, y: -0.000100917554, z: 0.028947217}
+        inSlope: {x: 3.4650122E-05, y: 0.0045429235, z: 8.3263233E-16}
+        outSlope: {x: 3.4807934E-05, y: 0.004545387, z: -1.379443E-07}
+        tangentMode: 0
+      - time: 0.6000004
+        value: {x: 0.01384645, y: 0.00013266227, z: 0.02894722}
+        inSlope: {x: -6.379668E-05, y: 0.008679418, z: -1.379443E-07}
+        outSlope: {x: -6.3997184E-05, y: 0.0086809015, z: -1.379443E-07}
+        tangentMode: 0
+      - time: 0.6333332
+        value: {x: 0.013841013, y: 0.00047767148, z: 0.028947221}
+        inSlope: {x: -0.00034103528, y: 0.011227681, z: -1.379443E-07}
+        outSlope: {x: -0.00034089983, y: 0.011227506, z: 1.379443E-07}
+        tangentMode: 0
+      - time: 0.7666664
+        value: {x: 0.013725657, y: 0.0019120252, z: 0.028947225}
+        inSlope: {x: -0.0007096248, y: 0.005569072, z: 2.6764714E-16}
+        outSlope: {x: -0.0007096709, y: 0.0055679246, z: -1.379443E-07}
+        tangentMode: 0
+      - time: 0.8666668
+        value: {x: 0.01374125, y: 0.001790825, z: 0.028947225}
+        inSlope: {x: 0.00079715176, y: -0.0065941187, z: 2.6764714E-16}
+        outSlope: {x: 0.00079709943, y: -0.0065947506, z: 1.379443E-07}
+        tangentMode: 0
+      - time: 1
+        value: {x: 0.013838568, y: 0.0005558158, z: 0.02894722}
+        inSlope: {x: 0.00031535717, y: -0.008824685, z: -4.758171E-16}
+        outSlope: {x: 0.00031544405, y: -0.008824452, z: 4.758171E-16}
+        tangentMode: 0
+      - time: 1.0333328
+        value: {x: 0.013845062, y: 0.00028710387, z: 0.02894722}
+        inSlope: {x: 0.00011912891, y: -0.0067789373, z: -4.758171E-16}
+        outSlope: {x: 0.00011892032, y: -0.006776148, z: 1.379364E-07}
+        tangentMode: 0
+      - time: 1.0666676
+        value: {x: 0.013846506, y: 0.000104002094, z: 0.028947217}
+        inSlope: {x: 1.8661001E-05, y: -0.0041677696, z: 1.379364E-07}
+        outSlope: {x: 1.8816623E-05, y: -0.0041698725, z: 3.5686287E-16}
+        tangentMode: 0
+      - time: 1.1000004
+        value: {x: 0.013846321, y: 9.1740485E-06, z: 0.028947217}
+        inSlope: {x: -6.728614E-06, y: -0.0019848538, z: 8.3268E-16}
+        outSlope: {x: -6.8946583E-06, y: -0.001984801, z: 1.379443E-07}
+        tangentMode: 0
+      - time: 1.1333332
+        value: {x: 0.013846063, y: -2.8299763E-05, z: 0.028947216}
+        inSlope: {x: -3.82923E-06, y: -0.00049856235, z: 1.379443E-07}
+        outSlope: {x: -3.6261463E-06, y: -0.0004983686, z: -0}
+        tangentMode: 0
+      - time: 1.166666
+        value: {x: 0.013846078, y: -2.405215E-05, z: 0.028947216}
+        inSlope: {x: 3.654246E-06, y: 0.0005188455, z: -0}
+        outSlope: {x: 3.5454748E-06, y: 0.00051859394, z: -1.379364E-07}
+        tangentMode: 0
+      - time: 1.2000008
+        value: {x: 0.013846306, y: 6.284248E-06, z: 0.028947217}
+        inSlope: {x: 5.8444148E-06, y: 0.0010667045, z: -1.379364E-07}
+        outSlope: {x: 6.139797E-06, y: 0.0010672451, z: 1.379443E-07}
+        tangentMode: 0
+      - time: 1.2333336
+        value: {x: 0.013846478, y: 4.707623E-05, z: 0.028947216}
+        inSlope: {x: 3.457547E-06, y: 0.0011462357, z: 1.379443E-07}
+        outSlope: {x: 3.4728748E-06, y: 0.0011463084, z: -1.379443E-07}
+        tangentMode: 0
+      - time: 1.2666664
+        value: {x: 0.013846535, y: 8.26906E-05, z: 0.028947217}
+        inSlope: {x: 7.906249E-07, y: 0.00075646007, z: -1.379443E-07}
+        outSlope: {x: 8.302202E-07, y: 0.0007563066, z: -2.758886E-07}
+        tangentMode: 0
+      - time: 1.2999992
+        value: {x: 0.013846535, y: 9.749382E-05, z: 0.028947221}
+        inSlope: {x: -1.9158925E-07, y: 0.00022213375, z: -2.758886E-07}
+        outSlope: {x: -3.014165E-07, y: 0.00022204348, z: -2.758728E-07}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.013846521, y: 9.749405E-05, z: 0.028947225}
+        inSlope: {x: -4.5978727E-08, y: 8.208564E-09, z: -2.758728E-07}
+        outSlope: {x: 1.41776E-07, y: 8.8809626E-10, z: -1.379443E-07}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.06020243, y: 8.9406965E-10, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.06020243, y: 8.9406965E-10, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.06020244, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.06020244, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf/Bip01 L Foot
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.01384656, y: 0.017819926, z: -3.5762786E-09}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.01384656, y: 0.017819926, z: -3.5762786E-09}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf/Bip01 L Foot/Bip01 L Toe0
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.0018060725, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.0018060725, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf/Bip01 L Foot/Bip01 L Toe0/Bip01 L Toe0Nub
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: 0.013846535, y: 9.7654534E-05, z: -0.028947221}
+        inSlope: {x: -5.635918E-05, y: 0.0046683857, z: -3.5686287E-16}
+        outSlope: {x: -5.6463905E-05, y: 0.004669875, z: -1.379443E-07}
+        tangentMode: 0
+      - time: 0.033332825
+        value: {x: 0.013842788, y: 0.000408884, z: -0.02894722}
+        inSlope: {x: -0.00026350803, y: 0.01028747, z: -1.379443E-07}
+        outSlope: {x: -0.00026331155, y: 0.0102830725, z: -1.379364E-07}
+        tangentMode: 0
+      - time: 0.23333359
+        value: {x: 0.013644891, y: 0.002441182, z: -0.02894721}
+        inSlope: {x: -0.0006392783, y: 0.0038187557, z: -1.379443E-07}
+        outSlope: {x: -0.0006391571, y: 0.003818466, z: 1.379443E-07}
+        tangentMode: 0
+      - time: 0.29999924
+        value: {x: 0.01365549, y: 0.0023789012, z: -0.028947212}
+        inSlope: {x: 0.0010195588, y: -0.006322542, z: -8.921572E-17}
+        outSlope: {x: 0.0010189563, y: -0.006319496, z: 1.379364E-07}
+        tangentMode: 0
+      - time: 0.43333244
+        value: {x: 0.013832817, y: 0.0007028916, z: -0.028947217}
+        inSlope: {x: 0.0006346445, y: -0.013614571, z: -8.3268E-16}
+        outSlope: {x: 0.0006341714, y: -0.013607421, z: 1.379364E-07}
+        tangentMode: 0
+      - time: 0.46666718
+        value: {x: 0.013845219, y: 0.00027722618, z: -0.02894722}
+        inSlope: {x: 0.00019801146, y: -0.01104107, z: 1.379364E-07}
+        outSlope: {x: 0.00019821954, y: -0.011045625, z: 1.379443E-07}
+        tangentMode: 0
+      - time: 0.5
+        value: {x: 0.01384602, y: -3.3331475E-05, z: -0.028947221}
+        inSlope: {x: -1.623272E-05, y: -0.0067110793, z: 1.379443E-07}
+        outSlope: {x: -1.6447291E-05, y: -0.0067103175, z: -8.3268E-16}
+        tangentMode: 0
+      - time: 0.5333328
+        value: {x: 0.013844132, y: -0.00017008535, z: -0.028947221}
+        inSlope: {x: -1.1210517E-05, y: -0.0010120103, z: -3.5686287E-16}
+        outSlope: {x: -1.132867E-05, y: -0.0010115714, z: -8.3263233E-16}
+        tangentMode: 0
+      - time: 0.56666756
+        value: {x: 0.013845276, y: -0.00010075204, z: -0.028947221}
+        inSlope: {x: 3.4650122E-05, y: 0.004542942, z: -3.5684243E-16}
+        outSlope: {x: 3.4807934E-05, y: 0.004545403, z: -8.3268E-16}
+        tangentMode: 0
+      - time: 0.6000004
+        value: {x: 0.01384645, y: 0.00013282835, z: -0.028947221}
+        inSlope: {x: -6.379668E-05, y: 0.008679436, z: -3.5686287E-16}
+        outSlope: {x: -6.3997184E-05, y: 0.008680922, z: -1.379443E-07}
+        tangentMode: 0
+      - time: 0.6333332
+        value: {x: 0.013841013, y: 0.0004778382, z: -0.02894722}
+        inSlope: {x: -0.00034103528, y: 0.011227712, z: -1.379443E-07}
+        outSlope: {x: -0.00034102757, y: 0.011227535, z: -1.379443E-07}
+        tangentMode: 0
+      - time: 0.7666664
+        value: {x: 0.013725672, y: 0.0019121933, z: -0.028947214}
+        inSlope: {x: -0.0007096427, y: 0.005569128, z: -0}
+        outSlope: {x: -0.0007095432, y: 0.0055679465, z: -1.379443E-07}
+        tangentMode: 0
+      - time: 0.8666668
+        value: {x: 0.01374125, y: 0.001790995, z: -0.028947214}
+        inSlope: {x: 0.0007967546, y: -0.0065941187, z: 1.379443E-07}
+        outSlope: {x: 0.0007968759, y: -0.0065947627, z: -0}
+        tangentMode: 0
+      - time: 1
+        value: {x: 0.013838568, y: 0.00055598345, z: -0.02894722}
+        inSlope: {x: 0.0003158042, y: -0.00882469, z: 1.379443E-07}
+        outSlope: {x: 0.00031574548, y: -0.008824474, z: -4.758171E-16}
+        tangentMode: 0
+      - time: 1.0333328
+        value: {x: 0.013845076, y: 0.00028727084, z: -0.02894722}
+        inSlope: {x: 0.00011917489, y: -0.0067789513, z: 4.758171E-16}
+        outSlope: {x: 0.00011919364, y: -0.0067761573, z: 1.379364E-07}
+        tangentMode: 0
+      - time: 1.0666676
+        value: {x: 0.013846506, y: 0.00010416884, z: -0.028947221}
+        inSlope: {x: 1.8678882E-05, y: -0.0041677807, z: 1.379364E-07}
+        outSlope: {x: 1.8688897E-05, y: -0.004169888, z: -8.3268E-16}
+        tangentMode: 0
+      - time: 1.1000004
+        value: {x: 0.013846321, y: 9.34001E-06, z: -0.028947221}
+        inSlope: {x: -6.600888E-06, y: -0.0019848791, z: -3.5686287E-16}
+        outSlope: {x: -6.8946583E-06, y: -0.0019848258, z: -8.3268E-16}
+        tangentMode: 0
+      - time: 1.1333332
+        value: {x: 0.013846063, y: -2.8134695E-05, z: -0.028947221}
+        inSlope: {x: -3.82923E-06, y: -0.00049858796, z: -3.5686287E-16}
+        outSlope: {x: -3.6261463E-06, y: -0.0004983932, z: -8.3268E-16}
+        tangentMode: 0
+      - time: 1.166666
+        value: {x: 0.013846078, y: -2.3887866E-05, z: -0.028947221}
+        inSlope: {x: 3.654246E-06, y: 0.00051882066, z: -3.5686287E-16}
+        outSlope: {x: 3.5454748E-06, y: 0.0005185688, z: -8.3263233E-16}
+        tangentMode: 0
+      - time: 1.2000008
+        value: {x: 0.013846306, y: 6.447639E-06, z: -0.028947221}
+        inSlope: {x: 5.8444148E-06, y: 0.0010666761, z: -3.5684243E-16}
+        outSlope: {x: 6.139797E-06, y: 0.0010672171, z: -8.3268E-16}
+        tangentMode: 0
+      - time: 1.2333336
+        value: {x: 0.013846478, y: 4.7238616E-05, z: -0.028947221}
+        inSlope: {x: 3.457547E-06, y: 0.0011462074, z: -3.5686287E-16}
+        outSlope: {x: 3.4728748E-06, y: 0.001146279, z: -8.3268E-16}
+        tangentMode: 0
+      - time: 1.2666664
+        value: {x: 0.013846535, y: 8.285209E-05, z: -0.028947221}
+        inSlope: {x: 7.906249E-07, y: 0.00075643277, z: -3.5686287E-16}
+        outSlope: {x: 8.302202E-07, y: 0.00075628055, z: -8.3268E-16}
+        tangentMode: 0
+      - time: 1.2999992
+        value: {x: 0.013846535, y: 9.7654425E-05, z: -0.028947221}
+        inSlope: {x: -1.9158925E-07, y: 0.00022212067, z: -3.5686287E-16}
+        outSlope: {x: -3.014165E-07, y: 0.0002220305, z: 1.379364E-07}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.013846521, y: 9.765464E-05, z: -0.028947223}
+        inSlope: {x: -4.5978727E-08, y: 1.1201974E-08, z: 1.379364E-07}
+        outSlope: {x: 1.41776E-07, y: 4.8496034E-09, z: -6.2451E-16}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.060202423, y: 0, z: 1.7881393E-09}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.060202423, y: 0, z: 1.7881393E-09}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.06020244, y: 0, z: -1.7881393E-09}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.06020244, y: 0, z: -1.7881393E-09}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf/Bip01 R Foot
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.01384656, y: 0.017819926, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.01384656, y: 0.017819926, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf/Bip01 R Foot/Bip01 R Toe0
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 0
+        value: {x: -0.0018060725, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -0.0018060725, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf/Bip01 R Foot/Bip01 R Toe0/Bip01 R Toe0Nub
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Head
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Feet
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Footsteps
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 Head
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 Head/Bip01 HeadNub
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1.0000001, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1.0000001, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle/Bip01 L UpperArm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0.9999998, y: 0.9999999, z: 0.99999994}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.9999998, y: 0.9999999, z: 0.99999994}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle/Bip01 L UpperArm/Bip01 L Forearm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1.0000001}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1.0000001}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 L Clavicle/Bip01 L UpperArm/Bip01 L Forearm/Bip01 L Hand
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1.0000001, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1.0000001, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle/Bip01 R UpperArm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0.9999998, y: 0.9999999, z: 0.99999994}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.9999998, y: 0.9999999, z: 0.99999994}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle/Bip01 R UpperArm/Bip01 R Forearm
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1.0000001, y: 1, z: 1.0000001}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1.0000001, y: 1, z: 1.0000001}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 Neck/Bip01 R Clavicle/Bip01 R UpperArm/Bip01 R Forearm/Bip01 R Hand
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0.99999994, y: 1.0000001, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.99999994, y: 1.0000001, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1.0000001, y: 0.99999994, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1.0000001, y: 0.99999994, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf/Bip01 L Foot
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf/Bip01 L Foot/Bip01 L Toe0
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: -1, y: -1, z: -1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: -1, y: -1, z: -1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 L Thigh/Bip01 L Calf/Bip01 L Foot/Bip01 L Toe0/Bip01 L Toe0Nub
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 0.99999994, y: 1.0000001, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 0.99999994, y: 1.0000001, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1.0000001, y: 0.99999994, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1.0000001, y: 0.99999994, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf/Bip01 R Foot
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf/Bip01 R Foot/Bip01 R Toe0
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Bip01/Bip01 Pelvis/Bip01 Spine/Bip01 R Thigh/Bip01 R Calf/Bip01 R Foot/Bip01 R Toe0/Bip01 R Toe0Nub
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - time: 1.9073486E-06
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - time: 1.333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+    path: Box02
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 30
+  m_WrapMode: 2
+  m_Bounds:
+    m_Center: {x: -0.00028829277, y: 0.18959573, z: 0.04736127}
+    m_Extent: {x: 0.10299215, y: 0.19628239, z: 0.10754529}
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_Events: []

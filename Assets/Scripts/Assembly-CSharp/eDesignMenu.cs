@@ -1,0 +1,22 @@
+public enum eDesignMenu
+{
+	NONE,
+	MINE,
+	BUILD,
+	Flooring,
+	Terrain,
+	Roofing,
+	Utility,
+	Walls,
+	OBJECTS,
+	FARM,
+	CHOP,
+	MATURE,
+	CLEARCUT,
+	ROAD,
+	HALL,
+	LIVESTOCK,
+	MILITARY,
+	GUARD,
+	PATROL
+}

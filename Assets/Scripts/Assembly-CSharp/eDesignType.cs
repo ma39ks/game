@@ -1,0 +1,13 @@
+public enum eDesignType
+{
+	MINE,
+	BUILD,
+	FARM,
+	CHOP,
+	ROAD,
+	HALL,
+	LIVESTOCK,
+	STRUCTURE,
+	GUARD,
+	PATROL
+}

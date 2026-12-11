@@ -1,0 +1,20 @@
+fileFormatVersion: 2
+guid: 0a4b45a31b14e0f419409189a8e63385
+timeCreated: 1793350912
+licenseType: Free
+TrueTypeFontImporter:
+  serializedVersion: 2
+  name:
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 1
+  characterPadding: 0
+  includeFontData: 1
+  use2xBehaviour: 0
+  fontNames:
+  - FFF Harmony
+  customCharacters:
+  fontRenderingMode: 0
+  output:
+    hasEmptyFontData: 0
+  userData:
