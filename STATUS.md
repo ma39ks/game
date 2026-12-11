@@ -789,3 +789,27 @@ TaskAttack → волк 35→0 за ~2 с (бой жив) → пул занов�
   CHOPPED t=92 — реассигнация после боя работала и там.Независимое подтверждение (сиблинг-проба, билд 02:19:33): getWork → WorkChopTree
 pri 17.8 (storageWood True), волк 35→0 за ~13 с, дровосек возвращается (dist 7→1.4,
 beingChopped True), CHOPPED t=123 (tree hp 100→1.3, stage full→seed), исключений 0.
+
+## 2026-12-12 00:35–02:40 MSK — ход платформы (Craft Anything builder: проверки + выпуск)
+
+- Параллельно этой сессии сиблинг правил то же дерево; гонки за lock стоили четырёх
+  rebuild-check: 00:47 abort (lock у сиблинга), 02:06 CS1061 setStorageCap,
+  02:11 CS0246/CS0103 в MeshReserialize.cs, 02:19 cameraOffset MISMATCH.
+- Правки этого хода: каст `(IStorageController)probeUnit.faction.storage` на
+  setStorageCap зонда (CraftDriver 732); `using UnityEngine;` в MeshReserialize.cs;
+  probe cameraOffset — допуск 1 см вместо Mathf.Approximately (1e-6 ловил шум
+  transform-round-trip) и detail F6.
+- rebuild-check #7 (02:19–02:24): 5/5 — build, screenshot 1280×720, self-test
+  move/act/hud, mechanics 45 значений без MISMATCH, credits. Лимит: независимое
+  сравнение платформы runtime-vs-sheet в проверке нет (by design, stated).
+- Commit сиблинга 1be9a12 (02:24:56): три бага юзера (боёвка, пень, ночь) +
+  chop end-to-end (CHOPPED t=123, исключений 0).
+- BuildAll 02:26–02:30 «all builds ok», 0 error CS: Assembly-CSharp.dll обоих
+  плееров по 1 188 352 B (дерево = 1be9a12); TimberAndStone-win.zip пересобран
+  02:38 (116 476 468 B, 1347 файлов).
+- Ночь: исходный ночной кадр нашёлся — reference_orig_game/fetched/steam_3.jpg
+  (salmon-небо, тёмный лес); наши night_r3.png/vis_night1.png той же семьи.
+  Розовые twig-спрайты есть и в дневном кадре probe-мира (probe_chop.png) —
+  флора probe-мира, не ночной дефект.
+- Unknowns: 00a/807/9334 обновлены этой ходовой evidence (rev 3); 60e —
+  решение сиблинга (tint оставлен по policy).
