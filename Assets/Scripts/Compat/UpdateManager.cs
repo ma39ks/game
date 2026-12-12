@@ -244,6 +244,12 @@ public static class TnsUpdate
 				"exit /b\r\n" +
 				$":main\r\n" +
 				"setlocal enabledelayedexpansion\r\n" +
+				// Leave whatever directory handle the spawning shell holds inside
+				// the game folder: a cmd whose cwd IS the game folder makes the
+				// move of that folder fail with a sharing violation for all 90
+				// retries (seen on the VM 12.12: the test script sat in the
+				// folder being moved). The bat lives beside the game folder.
+				$"cd /d \"{parent}\"\r\n" +
 				$"echo [%TIME%] start > \"{log}\"\r\n" +
 				// A hung player instance (e.g. a self-test whose coroutine died)
 				// holds the game folder for the whole swap and every move fails

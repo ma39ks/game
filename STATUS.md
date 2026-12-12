@@ -1241,3 +1241,59 @@ RUN2 (ручной запуск swapped-сборки, обычный лонч б
 - Итог для unknown «дельта-апдейт Windows живьём»: прогнан — download и
   диалог живьём, swap живьём (с ретраями под локом — изъян записать),
   1.1.0-дерево проверено само-тестом 4/4 + меню-скриншотом.
+
+## 12.12 ночь — верификационный ход (итог момента, ВМ-петля зафиксирована)
+
+Проверка «ничего не сломано» после остановки хода 22:19 MSK:
+- Локально: Build/ 1.1.2 свежий (dll 22:04:49 > правка UpdateManager.cs 22:03:53);
+  --self-test 4/4 PASS (shots/verify_112.json: move 6,60 м / act pause-resume /
+  mechanics ratio 1,000 / hud spread 0,1); --screenshot через xvfb-run = меню
+  (shots/verify_112_shot.png: логотип, 6 кнопок, Beta 1.71). В логе self-test
+  ThreadAbortException-стеки Pathfinder'а = штатный shutdown, не краш.
+- GitHub: релизы v1.0.0 / v1.1.0 / v1.1.1 / v1.1.2 опубликованы; v1.1.2 (18:49Z)
+  ассеты == локальные зипы (win 116 523 424 B, linux 115 608 710 B) + дельты
+  v1.1.1 (422 694 / 422 701 B). Не закоммичено: UpdateManager.cs (cd /d parent
+  в swap-bat), VERSION 1.1.2, манифесты, 4 дельта-зипа untracked.
+- ВМ win10ltsc на 141: петля setup-resume на ЖЁСТКОМ диске (CD'ов нет вовсе:
+  SATA(0,0)=vdi, SATA(3,0)=Empty, Boot Device 1=HardDisk). Цикл: POST →
+  setup-resume → фатал-диалог «could not complete the installation» → OK →
+  reboot → снова. Между циклами ловились кадры рабочего desktop с admin-cmd
+  в C:\tns\ex111 (22:36, 22:46) — система установлена и жива, петлю держит
+  состояние setup на томе. Shift+F10 на этом диалоге шелла НЕ открыл (в отличие
+  от WinPE-диалога). VNC ::1:5900 и 127.0.0.1:5901 баннерят RFB 003.008, типы
+  = VNCAuth(02) только, но обрыв на ответе после DES-challenge (в 22:12 канал
+  ещё работал — текст юзера/билдера лег в cmd). keyboardputscancode set-2:
+  OK (5a f0 5a) давит (ребуты), посимвольная калибровка таблицы не сделана.
+- Доказательства живого Windows-дельта-прогона 21:45 лежат в ~/winbuild/putrecv:
+  ver3=1.1.0, st4 4/4 PASS, shot4, swaplog (ретраи под локом + relaunch 21:39).
+  Unknown unk_1a4c (дельта Windows живьём) на панели НЕ закрыт — ход умер на 22:19.
+- Рецепт следующего круга (когда юзер скажет): подмонтировать iot-ltsc ISO на
+  SATA(3,0) → boot в WinPE → Shift+F10 (в WinPE работает) → на живом томе:
+  del C:\Windows\Panther\unattend.xml + bcdedit /enum all | findstr /i resume →
+  отмонтировать → reset → HD-boot → desktop → запустить v112.cmd (delta 1.1.1→1.1.2).
+
+## 12.12 23:30 — deep-mode проход (Craft Anything таск «декомпиляции ещё не было»)
+
+Таск поехал через «Improving the build» (ход билдера умер на 0 токенов).
+Посылка не подтвердилась четвёртый раз подряд — выполнен СВЕЖИЙ полный цикл
+open → strings → refs → bodies → сборка (подробности и адреса: MECHANICS.md,
+секция «Deep mode 2026-12-12 23:30»; рабочий набор ts-deep-1212d/, run_all.sh).
+
+- core_target_open: rea inspect-managed-artifact — тот же content-addressed
+  evidence ev_024fa814… (SHA c168730c…, 4886/3893/675/1957).
+- strings/refs: monodis-таблицы и members ×22 типа — байт-в-байт идентичны
+  проходу 12:30 (шестая репликация); 22/22 литеральных спот-чека, 694 ldstr
+  refs по 8 типам, все документированные ссылки на месте.
+- bodies: ilspycmd-дамп 441 .cs (diff с 12:30 пуст) + verify_bodies 41/41,
+  typedef 11/11, #US 34/34, цитируемые #US 83/83 в heap.
+- drift: 47/48 проб FOUND (единственный MISS — известный пробник carry `num`);
+  uid-множество ResourceManager 219==219, diff пуст — сборка использует все 45
+  значений mechanics.json, правки кода не потребовались.
+- Пересборка CraftBuild.BuildAll 23:34: success:true ×2 (4412/4214 мс),
+  «all builds ok»; само-тест 4/4 PASS, exit 0 (move 6,87 м / act pause-resume /
+  mechanics ratio 0,999 / hud spread 0,1; /tmp/selftest_deep_1212d.json).
+- Питфоллы (записаны в skill ts-deep-rea-mono): monodis --fields (не --field —
+  иначе пустой stdout и fields=0); регистр #US-ключей (heap нижний, доки
+  верхний — нормализовать в int).
+- В коммит заодно остатки хода 22:19: UpdateManager.cs (cd /d parent в
+  swap-bat), VERSION 1.1.2, манифесты, 4 дельта-зипа.

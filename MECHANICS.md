@@ -1435,3 +1435,87 @@ Env `TNS_NIGHT=1` + `--screenshot`: старт Small-игры, камера в �
   mechanics.json сверены по свежим таблицам/телам/инвентарю; сборка
   использует все значения (нулевое расхождение — правки кода не потребовались),
   пересобрана и самопротестирована.
+
+## Deep mode 2026-12-12 23:30 — текущая сессия (open → strings → refs → bodies → сборка)
+
+Посылка таска «декомпиляции ещё не было» не подтвердилась четвёртый раз
+подряд: MECHANICS.md документирован с 09.12 (13 проходов, последний — 12:30).
+Выполнен СВЕЖИЙ проход тела таска тем же маршрутом; рабочий набор
+`ts-deep-1212d/` (run_all.sh: monodis-таблицы → ilspycmd-дамп → REA
+artifact+members одним драйвером).
+
+- core_target_open: свежий `rea inspect-managed-artifact` (REA 6.8.0): SHA-256
+  c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd,
+  PE x86 (machine 332), 1 174 016 байт, MVID `9d8884c3-f3e9-443b-a4e9-72363d50f6b9`,
+  метаданные complete (4886 MethodDef / 3893 Field / 675 TypeDef / 1957 #US) —
+  evidence `ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1`
+  (content-addressed — тот же ID, что у проходов 02:55/08:40/10:28/11:50/12:30).
+- native_strings_find: свежие monodis-таблицы (`--method` / `--fields` /
+  `--userstrings`): 4886 methods / 3893 fields / 1957 #US — все три
+  байт-в-байт идентичны таблицам 12:30 (diff пуст). `rea
+  inspect-managed-members` заново ×22 типа (13 голое имя + 8 животных с
+  префиксом `Timber_and_Stone.` + `Timber_and_Stone.Tasks.WorkChopTree`;
+  ~1.2–2.6 с/тип) → `ts-deep-1212d/members3/`: 22/22 JSON байт-в-байт
+  идентичны `members2/` (шестая репликация инвентаря; 830 user_strings).
+  Спот-чек 22 литералов по свежему heap — 22/22: «Game Paused.» 0x70013777,
+  «Spawned » 0x70014351, « invasion!» 0x70014363, «Spawned random invasion!»
+  0x70014385, «Game Speed: » 0x70013791, «Double» 0x700137AB, «Morning»
+  0x700136CF, trait.strongback/weakback/athletic/sluggish 0x9C95/9CB7/9CD5/9CF3,
+  «.tass.gz» 0xA7C4, «Draw Distance:» 0xC9AF, starvation 0x96AD, « has died!»
+  0x70009763, « is slain by » 0x70009779, config.sav 0xE24C, saves.sav 0x142E5,
+  «Game saved.» 0x1449D, «No Behavior Set» 0x968D, «Chopping Tree» 0x12953,
+  « collects » 0x12993.
+- refs (method-level, из свежих CIL-якорей members3): 694 ldstr-ссылки по 8
+  ключевым типам; цитируемые в документе refs сохранились: TimeManager.Start
+  0x06000DE6 → «Morning» 0x700136CF (+ vanilla.timestamp 0x70013689 /
+  vanilla.timedata 0x700136AD); pause 0x06000DE8 → «Game Paused.»; play
+  0x06000DEA → «Game Speed: » + «Double»; OnTheHour 0x06000DEC; WorldManager
+  Update 0x06000F43 → «Spawned » + « invasion!» + «Spawned random invasion!»;
+  ReadSavesSav 0x06000F3F → «saves/saves.sav» 0x700142E5; SaveGame 0x06000F4C;
+  GetSaveDataFiles 0x06000F40 → «saves/» + «*.tass.gz» 0x70014305;
+  UnitManager.SpawnMerchant 0x06000E45 → «Merchant» 0x7000E560; WorkChopTree
+  ..ctor 0x06000CC2 → «Chopping Tree» 0x70012953; ALivingEntity Update
+  0x060006C9 / interruptTaskIgnoreAlive 0x060006E7 → «No Behavior Set»
+  0x7000968D, UpdateUnit 0x060006CA → starvation 0x700096AD, TakeDamage
+  0x060006DC → « has died!» / « is slain by » / unspotted 0x70009795.
+- Сверка адресов по свежим таблицам (verify_tokens): methods=4886 fields=3893
+  us=1957; расхождения — два известных класса шума (namespace-префиксы
+  BoarEntity vs Timber_and_Stone.BoarEntity …; списочная форма цитат
+  class-not-on-line, разрешаются именем метода). monodis --typedef 11/11 OK
+  (ChunkManager 0x020000B5 … WorldManager 0x02000214, 675 строк); #US-значения
+  34/34. Цитируемые #US 83/83 в heap; 80/83 в members-inventory (3 известных
+  исключения: names.txt 0x70000C12, Rename Settler 0x7000DA34, « collects »
+  0x70012993 — конкатенация); 1 escape-расхождение формата (0x7000A719 —
+  JSON-инвентарь vs monodis, строка та же).
+- native_function_pseudocode: свежий ilspycmd 8.2.0-дамп того же DLL
+  (`ts-deep-1212d/dump`, 441 .cs — diff с дампом 12:30 ПУСТ, шестая
+  репликация дерева дампов) + verify_bodies 41/41 PASS (TimeManager
+  Start/Update/play/isDayTime/OnTheHour/FoodSpoilage; HumanEntity
+  Awake/WalkSpeed/BaseDamage/TakeDamage/isSafeToEat; ALivingEntity
+  Update/UpdateUnit; 8 животных speed + Wolf/Goblin/Skeleton damage +
+  Skeleton Courage/Awake; WorldManager CreateNewGame/GetEdgePosition;
+  GUIManager StartMenuGUI; DesignManager SelectingBuildArea; ResourceManager
+  RegisterResources; Options Start; ControlPlayer MoveToPosition/
+  FullControlCamera; UnitManager SpawnMerchant/CheckForGameOver; ChunkData
+  ..ctor; ChunkManager chunkSize/voxelSize).
+- Сборка (drift): 48 проб по `app/Assets/Scripts/Assembly-CSharp` +
+  WAGON.prefab — 47 FOUND; единственный MISS — известный пробник carry
+  (переменная в сборке называется `num`; значения 12/15/10 и формула
+  0.65/(Pow(w/num,4)+1) подтверждены HumanEntity.cs:219-230). ResourceManager
+  craftingTime 94, uid 223 вхождения / 219 уникальных — множество uid
+  ИДЕНТИЧНО REA-inventory (final_crosscheck: diff пуст в обе стороны).
+  Нулевого расхождения — сборка уже использует все 45 значений mechanics.json;
+  правки кода не потребовались.
+- Пересборка 23:34: `CraftBuild.BuildAll` (обе платформы): PlayerBuildInfo
+  `success:true` ×2 (4412/4214 мс, PID 1397100), «CraftBuild: all builds ok»,
+  Logs/build_mine.log; Build/ и Build.Windows/ свежие (23:34–23:35), managed
+  Assembly-CSharp.dll пересобраны на обе платформы; нативный ELF Game.real +
+  retry-shim сохранены. Само-тест пересобранной сборки (`--self-test
+  /tmp/selftest_deep_1212d.json`, DISPLAY=:0): move/act/mechanics/hud — 4/4
+  PASS, exit 0 (Small 8x48x8, 8 поселенцев, камера 6,87 м, timeScale 1→0→1,
+  timeIncrement ratio 0,999, rendering=True, spread 0,1).
+- Вывод: тело таска пройдено свежим циклом open → strings → refs → bodies →
+  сборка; таблицы/дамп/инвентарь — шестая байт-идентичная репликация; все
+  206 адресов, 41 формула/правило и 45 значений mechanics.json сверены;
+  сборка использует все значения (нулевое расхождение), пересобрана
+  и самопротестирована 4/4.
