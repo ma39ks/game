@@ -231,6 +231,11 @@ done
             Debug.LogWarning("CraftBuild: Tiles folder missing: " + tilesSrc);
         }
         Directory.CreateDirectory(Path.Combine(buildDir, "saves"));
+        // Version stamp for the in-game updater (TnsUpdate compares it against the
+        // latest GitHub release tag); the file sits next to the player like saves/.
+        string versionSrc = Path.Combine(Path.GetDirectoryName(buildDir), "VERSION");
+        string version = File.Exists(versionSrc) ? File.ReadAllText(versionSrc).Trim() : "0.0.0";
+        File.WriteAllText(Path.Combine(buildDir, "version.txt"), version + "\n");
     }
 
     static void CopyDir(string src, string dst)

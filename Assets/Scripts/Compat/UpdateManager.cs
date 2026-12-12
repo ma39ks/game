@@ -1,0 +1,370 @@
+using System;
+using System.Collections;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using UnityEngine.Networking;
+using Process = System.Diagnostics.Process;
+using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
+
+// Auto-update from GitHub Releases (ma39ks/game), the project's own repo:
+//
+//   * every build stamps its version into <game>/version.txt (CraftBuild);
+//   * a normal launch checks the latest release tag and offers the update;
+//   * the download lands in <game>/update/staging, and the NEXT launch swaps
+//     the folders around it (renames survive a running process) and relaunches,
+//     copying <game>/saves over the fresh build's saves so nothing is lost;
+//   * the checkbox "Check for updates on startup." in Options toggles it
+//     (PlayerPrefs, independent of saves/config.sav so old configs keep working).
+//
+// Debug knobs: TNS_UPDATE_AUTO=1 installs without asking; --update-check <file.json>
+// writes the check result and exits (no download).
+public static class TnsUpdate
+{
+	public const string RepoApi = "https://api.github.com/repos/ma39ks/game/releases/latest";
+	const string PrefKey = "TNS_UpdateCheck";
+	const string SkipKey = "TNS_UpdateSkip";
+
+	// The command the game was launched with (set by CraftRuntime before anything
+	// moves), so an installed update can relaunch us through the same entry point.
+	public static string LaunchCmd;
+
+	public static string GameDir => Directory.GetParent(Application.dataPath).FullName;
+
+	public static bool CheckOnStart
+	{
+		get => PlayerPrefs.GetInt(PrefKey, 1) == 1;
+		set => PlayerPrefs.SetInt(PrefKey, value ? 1 : 0);
+	}
+
+	public static string SkippedTag
+	{
+		get => PlayerPrefs.GetString(SkipKey, "");
+		set => PlayerPrefs.SetString(SkipKey, value);
+	}
+
+	public static string LocalVersion()
+	{
+		try { return File.ReadAllText(Path.Combine(GameDir, "version.txt")).Trim(); }
+		catch { return "0.0.0"; }
+	}
+
+	// Dotted numeric compare, leading "v" ignored; non-numeric segments count as 0.
+	public static int CompareVersions(string a, string b)
+	{
+		string[] pa = (a ?? "0").Trim().TrimStart('v', 'V').Split('.');
+		string[] pb = (b ?? "0").Trim().TrimStart('v', 'V').Split('.');
+		int n = Math.Max(pa.Length, pb.Length);
+		for (int i = 0; i < n; i++)
+		{
+			int va = Seg(pa, i), vb = Seg(pb, i);
+			if (va != vb) return va < vb ? -1 : 1;
+		}
+		return 0;
+	}
+
+	static int Seg(string[] parts, int i)
+	{
+		if (i >= parts.Length) return 0;
+		Match m = Regex.Match(parts[i], @"^[0-9]+");
+		return m.Success ? int.Parse(m.Value) : 0;
+	}
+
+	public class UpdateInfo
+	{
+		public string tag;
+		public string assetName;
+		public string assetUrl;
+		public string error;
+		public bool hasUpdate;
+	}
+
+	// GET the latest release; pick the zip asset for this platform.
+	public static IEnumerator FetchLatest(Action<UpdateInfo> done)
+	{
+		UpdateInfo info = new UpdateInfo();
+		using (UnityWebRequest req = new UnityWebRequest(RepoApi))
+		{
+			req.downloadHandler = new DownloadHandlerBuffer();
+			req.SetRequestHeader("User-Agent", "TimberAndStone-Updater");
+			yield return req.Send();
+			while (!req.isDone) yield return null;
+			if (req.result != UnityWebRequest.Result.Success)
+			{
+				info.error = req.responseCode == 404
+					? "no releases published yet (HTTP 404)"
+					: "GitHub API: " + req.error + " (HTTP " + req.responseCode + ")";
+				done(info);
+				yield break;
+			}
+			string json = req.downloadHandler.text;
+			Match tag = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
+			info.tag = tag.Success ? tag.Groups[1].Value : null;
+			// Assets appear as {"name": "...", ... "browser_download_url": "..."};
+			// pair names with urls by order and keep the one for our platform.
+			MatchCollection names = Regex.Matches(json, "\"name\"\\s*:\\s*\"([^\"]+)\"");
+			MatchCollection urls = Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"");
+			bool win = Application.platform == RuntimePlatform.WindowsPlayer;
+			string hint = win ? "win" : "linux";
+			for (int i = 0; i < urls.Count && i < names.Count; i++)
+			{
+				string url = urls[i].Groups[1].Value;
+				if (!url.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+				if (url.IndexOf(hint, StringComparison.OrdinalIgnoreCase) >= 0)
+				{
+					info.assetName = names[i].Groups[1].Value;
+					info.assetUrl = url;
+					break;
+				}
+			}
+			if (info.assetUrl == null)
+			{
+				for (int i = 0; i < urls.Count; i++)
+					if (urls[i].Groups[1].Value.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+					{
+						info.assetUrl = urls[i].Groups[1].Value;
+						info.assetName = i < names.Count ? names[i].Groups[1].Value : info.assetUrl;
+						break;
+					}
+			}
+			info.hasUpdate = info.tag != null && info.assetUrl != null
+				&& CompareVersions(info.tag, LocalVersion()) > 0
+				&& info.tag != SkippedTag;
+		}
+		done(info);
+	}
+
+	// Swap a staged update (update/staging from a previous run) into the game
+	// folder. Renames keep the running process alive on its old inodes; the caller
+	// relaunches. Returns false when there is nothing staged.
+	public static bool ApplyPending()
+	{
+		string gd = GameDir;
+		string staging = Path.Combine(gd, "update", "staging");
+		if (!Directory.Exists(staging)) return false;
+		string parent = Path.GetDirectoryName(gd.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+		if (string.IsNullOrEmpty(parent)) return false; // game at a drive root: skip
+		string newName = Path.Combine(parent, ".ts_update_new");
+		string oldName = Path.Combine(parent, ".ts_update_old");
+		TryDelete(newName);
+		TryDelete(oldName);
+		Directory.Move(staging, newName);
+		Directory.Move(gd, oldName);
+		Directory.Move(newName, gd);
+		// Saves live in <game>/saves; the fresh build ships its own copy, so the
+		// player's files win per name.
+		string oldSaves = Path.Combine(oldName, "saves");
+		if (Directory.Exists(oldSaves))
+		{
+			string newSaves = Path.Combine(gd, "saves");
+			foreach (string f in Directory.GetFiles(oldSaves, "*", SearchOption.AllDirectories))
+			{
+				string dst = Path.Combine(newSaves, f.Substring(oldSaves.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+				Directory.CreateDirectory(Path.GetDirectoryName(dst));
+				File.Copy(f, dst, true);
+			}
+		}
+		try { Directory.Delete(oldName, true); }
+		catch { /* the old build stays beside the game; the next update clears it */ }
+		return true;
+	}
+
+	// Apply + relaunch through the original entry point. True when swapped.
+	public static bool InstallAndRelaunch()
+	{
+		if (!ApplyPending()) return false;
+		ProcessStartInfo psi = new ProcessStartInfo(LaunchCmd)
+		{
+			WorkingDirectory = GameDir,
+			UseShellExecute = false
+		};
+		string[] args = Environment.GetCommandLineArgs();
+		for (int i = 1; i < args.Length; i++) psi.ArgumentList.Add(args[i]);
+		Process.Start(psi);
+		Application.Quit();
+		return true;
+	}
+
+	static void TryDelete(string dir)
+	{
+		try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+		catch { }
+	}
+
+	// ZipFile.ExtractToDirectory drops unix execute bits, so the extracted player
+	// would fail relaunch with EACCES; chmod the entry points back.
+	// shortcut: spawns chmod per file; a File.SetUnixFileMode call would do it in-proc.
+	public static void MakeExecutable(string staging)
+	{
+		if (Application.platform == RuntimePlatform.WindowsPlayer) return;
+		foreach (string f in new[] { "Game", "Game.real", "Game.x86_64" })
+		{
+			string p = Path.Combine(staging, f);
+			if (!File.Exists(p)) continue;
+			try
+			{
+				using (Process ch = Process.Start(new ProcessStartInfo("chmod", "755 \"" + p + "\"") { UseShellExecute = false }))
+					ch.WaitForExit();
+			}
+			catch { }
+		}
+	}
+}
+
+// Startup checker and dialog. Spawned by CraftRuntime on normal launches only
+// (debug modes --screenshot/--self-test/--full-test/--update-check skip it).
+public class UpdateManager : MonoBehaviour
+{
+	enum State { Checking, UpToDate, Available, Downloading, Ready, Error }
+
+	State state = State.Checking;
+	TnsUpdate.UpdateInfo info;
+	string error;
+	float progress;
+	GUIStyle boxStyle, labelStyle, buttonStyle;
+
+	void Awake()
+	{
+		if (Environment.GetEnvironmentVariable("TNS_UPDATE_AUTO") == "1")
+			Application.runInBackground = true; // the auto-install must run while unfocused
+		StartCoroutine(Check());
+	}
+
+	IEnumerator Check()
+	{
+		yield return TnsUpdate.FetchLatest(result =>
+		{
+			info = result;
+			if (result.error != null) { error = result.error; state = State.Error; }
+			else if (!result.hasUpdate) state = State.UpToDate;
+			else state = State.Available;
+			UnityEngine.Debug.Log("TnsUpdate: local " + TnsUpdate.LocalVersion()
+				+ " latest " + (result.tag ?? "?") + (result.hasUpdate ? " -> update" : " up to date")
+				+ (result.error != null ? " error: " + result.error : ""));
+		});
+		if (state == State.Available && Environment.GetEnvironmentVariable("TNS_UPDATE_AUTO") == "1")
+			StartCoroutine(Download());
+	}
+
+	IEnumerator Download()
+	{
+		state = State.Downloading;
+		string dir = Path.Combine(TnsUpdate.GameDir, "update");
+		Directory.CreateDirectory(dir);
+		string zip = Path.Combine(dir, "download.zip");
+		string staging = Path.Combine(dir, "staging");
+		long want = 0; // total body bytes, derived while streaming
+		using (UnityWebRequest req = new UnityWebRequest(info.assetUrl))
+		{
+			req.downloadHandler = new DownloadHandlerFile(zip);
+			req.SetRequestHeader("User-Agent", "TimberAndStone-Updater");
+			yield return req.Send();
+			while (!req.isDone)
+			{
+				progress = req.downloadProgress;
+				// DownloadHandlerFile can leave isDone false on a keep-alive
+				// connection after the whole body arrived; the byte counters
+				// are the source of truth.
+				if (progress > 0f) want = (long)(req.downloadedBytes / progress);
+				if (want > 0 && (long)req.downloadedBytes >= want) break;
+				yield return null;
+			}
+			if (progress > 0f) want = (long)(req.downloadedBytes / progress);
+			bool complete = req.result == UnityWebRequest.Result.Success
+				|| (want > 0 && (long)req.downloadedBytes >= want);
+			if (!complete)
+			{
+				error = "download: " + req.error;
+				state = State.Error;
+				yield break;
+			}
+		}
+		long got = new FileInfo(zip).Length;
+		if (want > 0 ? got < want - 1 : got <= 0) // -1: float rounding of want
+		{
+			error = "download incomplete: " + got + " of " + want + " bytes";
+			state = State.Error;
+			yield break;
+		}
+		if (Directory.Exists(staging)) Directory.Delete(staging, true);
+		try { ZipFile.ExtractToDirectory(zip, staging); }
+		catch (Exception e) { error = "extract: " + e.Message; state = State.Error; yield break; }
+		TnsUpdate.MakeExecutable(staging);
+		File.Delete(zip);
+		UnityEngine.Debug.Log("TnsUpdate: staged " + info.tag + " -> " + staging);
+		state = State.Ready;
+		if (Environment.GetEnvironmentVariable("TNS_UPDATE_AUTO") == "1")
+			TnsUpdate.InstallAndRelaunch();
+	}
+
+	void EnsureStyles()
+	{
+		if (boxStyle != null) return;
+		boxStyle = new GUIStyle(GUI.skin.box);
+		labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true };
+		buttonStyle = GUI.skin.button;
+	}
+
+	void OnGUI()
+	{
+		// Silent while checking and when up to date (the log line stays); the
+		// dialog appears only when something needs the player.
+		if (state == State.Checking || state == State.UpToDate) return;
+		EnsureStyles();
+		// Bottom-right corner, not screen centre: the main menu's buttons sit in
+		// the middle, and two IMGUI windows there could both take the click.
+		Rect r = new Rect(Screen.width - 476f, Screen.height - 216f, 460f, 200f);
+		GUI.Box(r, GUIContent.none, boxStyle);
+		string local = TnsUpdate.LocalVersion();
+		switch (state)
+		{
+			case State.Checking:
+				GUI.Label(new Rect(r.xMin + 16f, r.yMin + 16f, r.width - 32f, 48f),
+					"Checking for updates... (installed: v" + local + ")", labelStyle);
+				break;
+			case State.UpToDate:
+				GUI.Label(new Rect(r.xMin + 16f, r.yMin + 16f, r.width - 32f, 72f),
+					"You are up to date (v" + local + ").", labelStyle);
+				if (GUI.Button(new Rect(r.xMax - 116f, r.yMax - 44f, 100f, 32f), "Close", buttonStyle))
+					enabled = false;
+				break;
+			case State.Available:
+				GUI.Label(new Rect(r.xMin + 16f, r.yMin + 16f, r.width - 32f, 96f),
+					"New version " + info.tag + " is available. Installed: v" + local + ".\nDownload and install? Saves are kept.", labelStyle);
+				if (GUI.Button(new Rect(r.xMin + 16f, r.yMax - 44f, 130f, 32f), "Update", buttonStyle))
+					StartCoroutine(Download());
+				if (GUI.Button(new Rect(r.xMin + 156f, r.yMax - 44f, 170f, 32f), "Skip this version", buttonStyle))
+				{
+					TnsUpdate.SkippedTag = info.tag;
+					state = State.UpToDate;
+				}
+				if (GUI.Button(new Rect(r.xMax - 116f, r.yMax - 44f, 100f, 32f), "Close", buttonStyle))
+					enabled = false;
+				break;
+			case State.Downloading:
+				GUI.Label(new Rect(r.xMin + 16f, r.yMin + 16f, r.width - 32f, 48f),
+					"Downloading " + info.tag + "...", labelStyle);
+				GUI.Box(new Rect(r.xMin + 16f, r.yMin + 72f, r.width - 32f, 24f), GUIContent.none);
+				GUI.Label(new Rect(r.xMin + 16f, r.yMin + 72f, (r.width - 32f) * progress, 24f),
+					(int)(progress * 100) + "%", labelStyle);
+				break;
+			case State.Ready:
+				GUI.Label(new Rect(r.xMin + 16f, r.yMin + 16f, r.width - 32f, 96f),
+					"Version " + info.tag + " is downloaded. Restart to install it\n(your saves are kept).", labelStyle);
+				if (GUI.Button(new Rect(r.xMin + 16f, r.yMax - 44f, 220f, 32f), "Restart and install", buttonStyle))
+					TnsUpdate.InstallAndRelaunch();
+				if (GUI.Button(new Rect(r.xMax - 116f, r.yMax - 44f, 100f, 32f), "Later", buttonStyle))
+					enabled = false;
+				break;
+			case State.Error:
+				GUI.Label(new Rect(r.xMin + 16f, r.yMin + 16f, r.width - 32f, 96f),
+					"Update check failed:\n" + error, labelStyle);
+				if (GUI.Button(new Rect(r.xMax - 116f, r.yMax - 44f, 100f, 32f), "Close", buttonStyle))
+					enabled = false;
+				break;
+		}
+	}
+}

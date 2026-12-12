@@ -171,21 +171,17 @@ public class WorkTrain : AWorkTask
 			}
 			switch (workshop)
 			{
-			default:
-			{
-				if (workshop == "Carpentry Bench")
-				{
-					unit.PlayAnimation("hammer");
-				}
-				else
-				{
+				// 12.12: same dead "Carpentry Bench" string as WorkCraftResource;
+				// Forge keeps the furnace-throw swing, the rest hammer.
+				case "Forge":
 					unit.PlayAnimation("hunt");
-				}
-				break;
-			}
-			case "Loom":
-				unit.PlayAnimation("gather");
-				break;
+					break;
+				case "Loom":
+					unit.PlayAnimation("gather");
+					break;
+				default:
+					unit.PlayAnimation("hammer");
+					break;
 			}
 			unit.fatigueRate = 1f;
 			float workPace = 0f;

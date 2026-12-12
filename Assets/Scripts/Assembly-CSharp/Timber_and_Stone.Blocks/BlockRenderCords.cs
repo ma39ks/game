@@ -117,7 +117,9 @@ public class BlockRenderCords
 			{
 				// shortcut: drop cutout triangles whose uv0 sits in the reserved
 				// atlas corner (grey/magenta star quads from stale texture rects;
-				// the failure rect can span up to 32px, hence 0.02 ~= 41px).
+				// the failure rect can span up to 32px, hence 0.02 ~= 41px; the
+				// 11.12 night diag tri-dump also caught (0,0.0234) survivors,
+				// so the corner box goes to 0.03 ~= 61px.
 				// The grey-quad root cause (uninitialized atlas background passing
 				// the alpha clip) is fixed in TextureManager.Awake, which clears the
 				// atlas to transparent; this stays as a safety net for
@@ -132,7 +134,7 @@ public class BlockRenderCords
 					{
 						UnityEngine.Debug.Log("sanitize probe first: " + ua + " " + ub + " " + uc);
 					}
-					if (ua.x < 0.02f && ua.y < 0.02f && probeCount < 3)
+					if (ua.x < 0.03f && ua.y < 0.03f && probeCount < 3)
 					{
 						probeCount++;
 						UnityEngine.Debug.Log("sanitize probe low: " + ua + " " + ub + " " + uc);
@@ -141,7 +143,7 @@ public class BlockRenderCords
 					float miny = Mathf.Min(ua.y, Mathf.Min(ub.y, uc.y));
 					float maxx = Mathf.Max(ua.x, Mathf.Max(ub.x, uc.x));
 					float maxy = Mathf.Max(ua.y, Mathf.Max(ub.y, uc.y));
-					if (maxx <= 0.02f && maxy <= 0.02f && minx <= 0.0001f && miny <= 0.0001f)
+					if (maxx <= 0.03f && maxy <= 0.03f && minx <= 0.0001f && miny <= 0.0001f)
 					{
 						continue;
 					}

@@ -647,6 +647,8 @@ public class ChunkManager : AManager<ChunkManager>
 	public int shownZLevel;
 
 	private UniqueQueue<Vector3i> slabUpdateQueue = new UniqueQueue<Vector3i>();
+	private int colorsHealTick;
+	private int colorsHealPass;
 
 	public Material[] materials { get; private set; }
 
@@ -692,6 +694,34 @@ public class ChunkManager : AManager<ChunkManager>
 
 	private void LateUpdate()
 	{
+		// shortcut: a chunk mesh's color-buffer upload can silently fail under
+		// VRAM pressure (e.g. a host holding ~12 GiB), leaving the GPU vertex
+		// colours at zero: those faces sample the atlas sentinel corner and draw
+		// as flat magenta/purple patches on the ground while the CPU side reads
+		// back correct. Re-assign colors from the CPU side (forces a re-upload)
+		// a few times over the first ~20 s so a later successful upload repairs
+		// every chunk; upgrade to readback-verified uploads if it ever recurs.
+		if (chunkArray != null && ++colorsHealTick % 60 == 0 && colorsHealPass < 8)
+		{
+			colorsHealPass++;
+			int healed = 0;
+			for (int i = 0; i < chunkArray.GetLength(0); i++)
+			{
+				for (int y = 0; y < chunkArray.GetLength(1); y++)
+				{
+					for (int j = 0; j < chunkArray.GetLength(2); j++)
+					{
+						ChunkData cd = chunkArray[i, y, j];
+						if (cd == null || cd.chunkObj == null) continue;
+						MeshFilter mf = cd.chunkObj.GetComponent<MeshFilter>();
+						if (mf == null || mf.mesh == null) continue;
+						Color[] cc = mf.mesh.colors;
+						if (cc != null && cc.Length > 0) { mf.mesh.colors = cc; healed++; }
+					}
+				}
+			}
+			UnityEngine.Debug.Log("TNS_COLORHEAL pass=" + colorsHealPass + " chunks=" + healed);
+		}
 		int num = (int)Mathf.Pow(slabUpdateQueue.Count, 0.25f);
 		for (int i = 0; i < num; i++)
 		{

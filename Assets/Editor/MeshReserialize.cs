@@ -8,9 +8,9 @@ using UnityEngine;
 public static class MeshReserialize
 {
     static readonly string[] Files = {
-        "Assets/Mesh/Head.asset", "Assets/Mesh/head.asset",
-        "Assets/Mesh/Torso.asset", "Assets/Mesh/torso.asset",
-        "Assets/Mesh/Tree.asset", "Assets/Mesh/tree.asset",
+        "Assets/Mesh/TraderHead.asset", "Assets/Mesh/MerchantHead.asset",
+        "Assets/Mesh/FishermanTorso.asset", "Assets/Mesh/SpiderTorso.asset",
+        "Assets/Mesh/TreeFlora.asset", "Assets/Mesh/TreeFire.asset",
     };
 
     [MenuItem("Craft/Reserialize Legacy Meshes")]
@@ -19,9 +19,10 @@ public static class MeshReserialize
         foreach (string f in Files)
         {
             Object obj = AssetDatabase.LoadMainAssetAtPath(f);
+            Mesh m = obj as Mesh;
+            Debug.Log("MeshReserialize: " + f + " verts " + (m != null ? m.vertexCount : -1));
             AssetDatabase.ImportAsset(f, ImportAssetOptions.ForceUpdate);
             if (obj != null) EditorUtility.SetDirty(obj);
-            Debug.Log("MeshReserialize: " + f);
         }
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();

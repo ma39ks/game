@@ -1093,3 +1093,150 @@ Env `TNS_NIGHT=1` + `--screenshot`: старт Small-игры, камера в �
 - Ночь (баг 1): TNS_NIGHT=1 --screenshot → night_r2.png (22:30) — тёмный свет,
   HUD цел, текстуры объектов без деградации; TNS_PROBE=night добавляет пару
   кадров midnight+morning. Ночного кадра оригинала (Wine) нет — unknown открыт.
+
+  # Deep mode 2026-12-12 — нативный REA-проход (target open → strings → refs → bodies)
+
+  ## Цель и провайдер
+  - `core_target_open` (REA 6.8.0 `open_binary`):
+    `/home/ma39ks/Загрузки/t/game/extracted/Timber and Stone/Timber and Stone_Data/Managed/Assembly-CSharp.dll`,
+    PE x86, 1 174 016 байт, SHA-256 `c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd`,
+    MVID `9d8884c3-f3e9-443b-a4e9-72363d50f6b9` — тот же файл, что источник истины выше.
+  - Нативные провайдеры на хосте ОТСУТСТВУЮТ (все четверо отклонены: ghidra —
+    `GHIDRA_INSTALL_DIR` не задан; hopper — `/opt/hopper/bin/Hopper` нет; ida —
+    `REA_IDA_MCP_CONFIG` не задан; kuna — отклонён). Цель — Mono-сборка: «функции»
+    это MethodDef-токены `0x0600xxxx`, строки — #US `0x7001xxxx`. Маршрут Deep mode:
+    провайдер `rea-dotnet-static` (`rea inspect-managed-members <dll> --type <T>` —
+    поля, методы, CIL-якоря с операндами ldc.r4/ldc.i4/ldstr/stfld/call, call edges,
+    field accesses, per-type Evidence) + ilspycmd 8.2.0 по тому же DLL (свежий дамп
+    2026-12-12: `~/.hermes/cache/scratch/ts-deep-1212/dump`, `members/`, `digests2/`).
+    Соответствие имён задач: native_strings_find → ldstr/#US-инвентарь типа;
+    native_function_pseudocode → CIL-якоря + тело ilspycmd.
+  - Evidence ключевых типов: TimeManager `ev_ebc25c75a2cf133ca098d38f12e08044c1b151132d40f89ee5854e3385fff188cd43760dbede`,
+    HumanEntity `ev_df962c25da78c4c63c9d320e727c96aa58f21312d955c50fe88f6ac58160631b`,
+    SkeletonEntity `ev_da6caac74017fadf8345c9383d488dda56e01d382789ac7f2ddb78baa3d33956`,
+    Options `ev_207b3658340c28c9b0d40e4d220597972c1fb13543089180b792d71ffa738b1e`,
+    ALivingEntity `ev_9afae168abde9ca103aeb0960f40833276f31b37b209c98ed1c15322b37af079`;
+    остальные 15 — в заголовках `digests2/*.txt`.
+
+  ## Прочитанные функции (token → проверенное правило)
+  ### TimeManager
+  - `Start` 0x06000DE6 — day=1, timeOfDay="Morning", timeScale=0.0064f, startTime=8f,
+    nextAttackHour=Random.Range(8,13), nextMigrantHour=Random.Range(6,13);
+    #US "vanilla.timestamp"/"vanilla.timedata"/"Morning".
+  - `Update` 0x06000DE7 — time += timeScale·deltaTime·2.5f; солнце
+    localEulerAngles=(35, 90+time·15, 0); строка lightTexture = time/24·256.
+  - `play()` 0x06000DE9 (forward) / `play(float)` 0x06000DEA — кламп speed<1→1;
+    метка "Game Speed: Normal/Double" (порог >1.5); #US 0x70013791/0x700137AB/"Normal"/".";
+    WorldManager.paused=false.
+  - `isDayTime` 0x06000DEB — hour ∈ [6,18].
+  - `OnTheHour` 0x06000DEC — hour=floor(time); ≥24 → time=0, day++; купец:
+    hour∈{8,12,16} && Random.value<0.25; мигрант: nextMigrantHour≤0 → Range(6,13),
+    еда (Resource.FromID(4)) ≥ (n+1)·30 && n/50 < value·0.9+0.1; налёт:
+    nextAttackHour≤0 → Range(9,19)+floor(day/6) → SpawnInvasion; животное:
+    Range(0,6)==1 && животных<20.
+  - `FoodSpoilage` 0x06000DED — storage[4].removeResource(floor(num·0.02f)) — еда −2%/час.
+  ### HumanEntity
+  - `Awake` 0x06000773 — maxHP=120f, baseCourage=5f.
+  - `getWalkSpeed` 0x06000776 — купец 0.37; carry 12 (strongback 15 / weakback 10);
+    0.65/(Pow(weight/carry,4)+1); вода ×0.5; сапоги speedMod ×; дорога ×1.5;
+    athletic +0.3 / sluggish +0.1 / иначе +0.2; #US trait.* 0x70009C95/0x70009CB7/
+    0x70009CD5/0x70009CF3.
+  - `getBaseDamage` 0x06000779 — 16. `TakeDamage` 0x06000775 — разброс 0.9..1.1 (+0.01).
+  - `isSafeToEat` 0x0600077A — range=10f.
+  ### Животные и налёты
+  - getWalkSpeed: Boar 0x06000758=0.2, Chicken 0x06000762=0.4, Sheep 0x06000795=0.35,
+    Wolf 0x060007C5=0.6, Goblin 0x0600076B=0.5, Necromancer 0x06000789=0.5,
+    Spider 0x060007B4=0.5, Skeleton 0x060007A4 — ночь (hour<5 или >22) 0.35, иначе 0.3.
+  - getBaseDamage: Wolf 0x060007C6 Range(15,25), Goblin 0x0600076C Range(5,15),
+    Skeleton 0x060007A5 (12/24), Chicken 0x06000763 / Sheep 0x06000796 / Boar 0x06000757 = 0.
+  - Skeleton `CalculateCourage` 0x0600079C — Infinity; Awake 0x0600079A — 9/80.
+  ### ALivingEntity
+  - `Update` 0x060006C9 / `UpdateUnit` 0x060006CA — hitpoints += hitpointsRegen·dt·
+    (maxHP/16000 + 1/160), кламп [0,maxHP]; hunger += dt/7500 (>1 → OnDeath);
+    hitpointsRegen по умолчанию 1 (строка 270); пустой стек → TaskWait(5f, "No Behavior Set").
+  ### Мир и карта
+  - WorldManager `CreateNewGame` 0x06000F44 — silverChance=2, goldChance=1, shownZLevel=48;
+    `GetEdgePosition` 0x06000F4D — (worldSize.x·0.5·chunkSize.x − 0.5)·voxelSize →
+    small 25.5 / medium 38.3 / large 51.1 м; `SpawnInvasion` 0x06000F4F/F50/F51.
+  - ChunkManager — chunkSize=(32,32) поле 0x04000322, voxelSize=0.2f поле 0x04000324,
+    worldSize=(n,48,n).
+  - GUIManager `StartMenuGUI` 0x0600088C — Small (8,48,8) reveal 38.4 /
+    Medium (12,48,12) 64 / Large (16,48,16) 89.6.
+  ### Дизайн и экономика
+  - DesignManager `SelectingBuildArea` 0x0600064C — Alt+Shift → buildRemove
+    (removeTexture); Alt в одиночку (без remove) → полый контур: только периметр
+    (num/num3 == 0 или ±(size−1)).
+  - ResourceManager `RegisterResources` 0x06000B01 — Dirt id 1 value 0.025 mass 0.25;
+    222 uid-регистрации / 218 уникальных по файлу; дубли: vanilla.ore.silver,
+    vanilla.tool.handsaw.solid, vanilla.tool.handsaw.solid.1, vanilla.tool.tongs.stone.
+  ### Управление и юниты
+  - Options `Start` 0x060009D7 — drawDistanceMin=20, drawDistanceMax=60;
+    `GetPauseKey` 0x060009DE (keys[0]); `GetMenuKey` 0x060009F2; `ModifierKey`
+    0x060009DC (303–308 = Shift/Ctrl/Alt L/R); поля rotateSpeed 0x040006E8,
+    drawDistance 0x040006EB, scrollSpeed 0x040006E6, zoomSpeed 0x040006E7.
+  - ControlPlayer — MoveToPosition: RTScamera.localPosition=(0, 2.5, −3); U → unitList;
+    UpArrow/DownArrow → Raise/LowerSelectBox; Alt+scroll → ZLevelUp/Down; поворот
+    камеры Mouse X/Y·rotateSpeed, y-кламп ±90, Lerp 25; кламп позиции ±worldEdge.
+  - UnitManager — `CheckForGameOver` 0x06000E59: живых APlayableEntity в
+    ControlPlayer.units ≤ 0 → gameOver; `SpawnMerchant` 0x06000E45: maxHP=hitpoints=100,
+    MigrantFaction, spottedTimer=600000; `Migrate` 0x06000E5A.
+
+  ## Правки доки (не кода)
+  1. mechanics.json «human max hitpoints = 100 (UnitManager.cs:762)» →
+     **HumanEntity.Awake 0x06000773: maxHP=120f**; 100 — дефолт купца/спауна
+     (UnitManager.SpawnMerchant 0x06000E45, строка 762).
+  2. «hitpoints regen» → полная формула **hitpointsRegen·dt·(maxHP/16000+1/160)**
+     (UpdateUnit 0x060006CA), hitpointsRegen=1 по умолчанию.
+
+  ## Дифф сборки
+  Все 45 значений mechanics.json + правила выше сверены грепом по
+  `app/Assets/Scripts/Assembly-CSharp`: getWalkSpeed (человек + 8 животных),
+  TimeManager 142/146/147/157/313/319/321/328/331/361, Options 58/59,
+  ChunkManager 627/631, WorldManager 518/519/833, GUIManager 1009/1014/1020,
+  DesignManager 1050+, ControlPlayer 249/341/1231/1447-1451/1624-1642,
+  UnitManager 762/1253, ALivingEntity 369/371, HumanEntity 139/346/351,
+  WAGON.prefab storageAmount 40, RegisterResources uid 222/218 — **нулевых
+  расхождений кода**; сборка уже использует все оригинальные значения.
+  Пересборка: `CraftBuild.BuildAll` (правило деплоя: обе платформы).
+
+  ## Deep mode 2026-12-12 08:40 — повторный проход текущей сессии (open → strings → refs → bodies → сборка)
+
+  - core_target_open: свежий `rea inspect-managed-artifact` (REA 6.8.0): SHA-256
+    c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd,
+    1 174 016 байт, PE x86 — evidence
+    `ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1`
+    (content-addressed — тот же ID, что у прохода 02:55).
+  - native_strings_find + refs: `rea inspect-managed-members` заново по всем 20 типам
+    (животные и WorkChopTree — полным именем: `Timber_and_Stone.<T>`,
+    `Timber_and_Stone.Tasks.WorkChopTree`; голое имя у них НЕ матчится — selection
+    unmatched_type_names) + ChunkData → `members2/*.json`. Дифф с набором 02:55
+    (`members/`): все 22 файла байт-в-байт идентичны (577 methods / 584 fields /
+    829 #US literals) — инвентарь строк, CIL-якоря, call edges и field accesses
+    воспроизвелись точно.
+  - Сверка цитат доки по свежим токенам: 81 MethodDef-токен — 80 в инвентаре,
+    0x06000516 = ChunkData..ctor подтверждён свежим inspect (7 methods / 6 fields);
+    21 Field-токен — все в инвентаре (в т.ч. 0x04000322 chunkSize, 0x04000324
+    voxelSize, 0x040006E6-E8/6EB Options); 27 #US-токен — 25 в инвентаре,
+    0x70014355 — историческая пометка (уже помечена в доке), 0x70012993
+    (« collects ») в user_strings WorkChopTree НЕ значится (строка собирается
+    конкатенацией внутри task 0x06000CC6) — подтверждена прямым чтением #US-heap:
+    файл-оффсет = (token & 0xFFFFF − 0x12953) + 1121095; прочитаны «Chopping Tree»,
+    « collects », «Spawned », « invasion!», «Game Paused.» — все пять сошлись.
+  - native_function_pseudocode: 40 проверок тел по ilspycmd-дампу 02:54 (тот же DLL,
+    sha сверен) — 40/40 PASS: TimeManager Start/Update/play/isDayTime/OnTheHour/
+    FoodSpoilage; HumanEntity Awake/WalkSpeed/BaseDamage/TakeDamage/isSafeToEat;
+    ALivingEntity UpdateUnit (regen-формула + hunger/7500; TaskWait(5f,
+    "No Behavior Set") живёт в Update 0x060006C9 — дока цитирует пару
+    Update/UpdateUnit верно); 8 животных speed + Wolf/Goblin/Skeleton damage +
+    Skeleton CalculateCourage/Awake; WorldManager CreateNewGame/GetEdgePosition;
+    GUIManager StartMenuGUI; DesignManager SelectingBuildArea; ResourceManager
+    RegisterResources; Options Start; ControlPlayer MoveToPosition/
+    FullControlCamera (Lerp 25f); UnitManager SpawnMerchant/CheckForGameOver;
+    ChunkData..ctor; ChunkManager chunkSize/voxelSize (строки 627/631).
+  - Сборка (drift): 15 свежих грепов ключевых констант по
+    `app/Assets/Scripts/Assembly-CSharp` — все на месте. Единственный файл,
+    изменённый после проверки 02:58, — ChunkManager.cs (03:33, параллельная
+    сессия); цитируемые строки 627/631 целы: `Vector2i(32, 32)` и `0.2f`.
+    Нулевого расхождения значений — сборка уже использует все оригинальные числа.
+  - Пересборка: `CraftBuild.BuildAll` (обе платформы) — результат в
+    Logs/build_mine.log (`CraftBuild: build ok`, UNITY_EXIT=0).

@@ -14,6 +14,8 @@ using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
 //                            voxels, units, damage, select, camera, time, zones,
 //                            crafting, save/load, main-menu load game, HUD); same
 //                            report schema, exit
+//   --update-check <file.json>  run the GitHub release update check once, write the
+//                            result (local/latest versions, asset, error), exit
 // Started without these options the program opens as usual.
 public static class CraftRuntime
 {
@@ -30,19 +32,54 @@ public static class CraftRuntime
         string shot = null;
         string selfTest = null;
         string fullTest = null;
+        string updateCheck = null;
         for (int i = 0; i < args.Length - 1; i++)
         {
             if (args[i] == "--screenshot") shot = args[i + 1];
             else if (args[i] == "--self-test") selfTest = args[i + 1];
             else if (args[i] == "--full-test") fullTest = args[i + 1];
+            else if (args[i] == "--update-check") updateCheck = args[i + 1];
         }
-        if (shot == null && selfTest == null && fullTest == null) return;
+
+        // A staged update from a previous run (UpdateManager): swap the folders and
+        // relaunch through the same entry point; the relaunch finds no staging and
+        // boots normally. Resolve the entry before the working directory moves below.
+        TnsUpdate.LaunchCmd = Path.GetFullPath(args[0]);
+        // The retry shim starts us as Game.real; relaunch through the shim when it
+        // sits next to us (it adds the crash retry and the old-glibc compat loader).
+        if (Path.GetFileName(TnsUpdate.LaunchCmd) == "Game.real")
+        {
+            string shim = Path.Combine(Path.GetDirectoryName(TnsUpdate.LaunchCmd), "Game");
+            if (File.Exists(shim)) TnsUpdate.LaunchCmd = shim;
+        }
+        if (TnsUpdate.ApplyPending())
+        {
+            ProcessStartInfo psi = new ProcessStartInfo(TnsUpdate.LaunchCmd)
+            {
+                WorkingDirectory = TnsUpdate.GameDir,
+                UseShellExecute = false
+            };
+            for (int i = 1; i < args.Length; i++) psi.ArgumentList.Add(args[i]);
+            Process.Start(psi);
+            Application.Quit();
+            return;
+        }
+
+        if (shot == null && selfTest == null && fullTest == null && updateCheck == null)
+        {
+            // Normal launch: check GitHub Releases for an update in the background.
+            GameObject upd = new GameObject("TnsUpdate");
+            UnityEngine.Object.DontDestroyOnLoad(upd);
+            upd.AddComponent<UpdateManager>();
+            return;
+        }
 
         // resolve relative output paths against the launcher's folder, before the
         // working-directory fix below would move it
         if (shot != null) shot = Path.GetFullPath(shot);
         if (selfTest != null) selfTest = Path.GetFullPath(selfTest);
         if (fullTest != null) fullTest = Path.GetFullPath(fullTest);
+        if (updateCheck != null) updateCheck = Path.GetFullPath(updateCheck);
 
         // Keep drawing while the window is not focused, so the picture always comes.
         Application.runInBackground = true;
@@ -63,6 +100,7 @@ public static class CraftRuntime
         if (shot != null) driver.Shoot(shot);
         if (selfTest != null) driver.SelfTest(selfTest);
         if (fullTest != null) driver.FullTest(fullTest);
+        if (updateCheck != null) driver.UpdateCheck(updateCheck);
     }
 }
 
@@ -188,6 +226,134 @@ public class CraftDriver : MonoBehaviour
         // and the platform's menu screenshot are unaffected.
         if (Environment.GetEnvironmentVariable("TNS_NIGHT") == "1") yield return NightGameCo();
         for (int i = 0; i < 120; i++) yield return null;
+        // TNS_PATCH=scan (or "x,y;x,y"): raycast through the magenta ground patch
+        // (self-located in the captured frame, since camera framing shifts between
+        // runs) and log the 3 nearest mesh hits: object, materials, submesh and
+        // the triangle's uv / vertex colour
+        string patchEnv = Environment.GetEnvironmentVariable("TNS_PATCH");
+        if (!string.IsNullOrEmpty(patchEnv))
+        {
+            ControlPlayer cpP = AManager<WorldManager>.getInstance() != null && AManager<WorldManager>.getInstance().controllerObj != null ? AManager<WorldManager>.getInstance().controllerObj.GetComponent<ControlPlayer>() : null;
+            Camera camP = cpP != null && cpP.fullCamera != null ? cpP.fullCamera.GetComponentInChildren<Camera>() : Camera.main;
+            List<Vector2> ptsP = new List<Vector2>();
+            if (patchEnv == "scan")
+            {
+                Texture2D capS = ScreenCapture.CaptureScreenshotAsTexture();
+                Color[] pc = capS.GetPixels();
+                int sw = capS.width, sh = capS.height;
+                Dictionary<long, Vector2> buck = new Dictionary<long, Vector2>();
+                for (int y = 8; y < sh - 8; y += 4)
+                {
+                    for (int x = 8; x < sw - 8; x += 4)
+                    {
+                        Color c = pc[y * sw + x];
+                        Color c2 = pc[(y + 4) * sw + x + 4];
+                        if (c.r > 0.2f && c.g < 0.18f && c.b > 0.18f && c.r > c.g + 0.08f && c.b > c.g + 0.08f
+                            && c2.r > 0.2f && c2.g < 0.18f && c2.b > 0.18f)
+                        {
+                            long key = (long)(x / 96) * 10000 + y / 96;
+                            if (!buck.ContainsKey(key)) buck[key] = new Vector2(x, sh - 1 - y);
+                        }
+                    }
+                }
+                Destroy(capS);
+                foreach (Vector2 v in buck.Values) { ptsP.Add(v); if (ptsP.Count >= 4) break; }
+                ptsP.Add(new Vector2(sw / 2f, sh / 2f));
+            }
+            else
+            {
+                foreach (string pair in patchEnv.Split(';'))
+                {
+                    string[] xy = pair.Split(',');
+                    if (xy.Length >= 2) ptsP.Add(new Vector2(float.Parse(xy[0].Trim()), float.Parse(xy[1].Trim())));
+                }
+            }
+            Debug.Log("TNS_PATCH cam=" + (camP != null ? camP.name + " @" + camP.transform.position : "none") + " pts=" + ptsP.Count);
+            TextureManager tmP = AManager<TextureManager>.getInstance();
+            Material[] cmM = AManager<ChunkManager>.getInstance() != null ? AManager<ChunkManager>.getInstance().materials : null;
+            Debug.Log("TNS_PATCH tm inst=" + (tmP != null) + " mtex=" + (tmP != null && tmP.mainTexture != null));
+            if (cmM != null && cmM[0] != null)
+            {
+                Texture2D t1 = cmM[0].GetTexture("_MainTex") as Texture2D;
+                Texture2D t0 = tmP != null ? tmP.mainTexture : null;
+                try
+                {
+                    Debug.Log("TNS_PATCH tex mat0 id=" + (t1 != null ? t1.GetEntityId().ToString() : "NULL") + " same=" + (t1 == t0) + " px(32,0)=" + (t1 != null ? t1.GetPixel(32, 0).ToString() : "-") + " px(129,0)=" + (t1 != null ? t1.GetPixel(129, 0).ToString() : "-") + " px(16,16)=" + (t1 != null ? t1.GetPixel(16, 16).ToString() : "-"));
+                    if (t0 != null) Debug.Log("TNS_PATCH tex tm id=" + t0.GetEntityId() + " px(32,0)=" + t0.GetPixel(32, 0) + " px(129,0)=" + t0.GetPixel(129, 0) + " px(16,16)=" + t0.GetPixel(16, 16) + " px(0,0)=" + t0.GetPixel(0, 0));
+                }
+                catch (Exception eP) { Debug.Log("TNS_PATCH tex err " + eP.Message); }
+            }
+            foreach (Vector2 pt in ptsP)
+            {
+                if (camP == null) break;
+                Ray rayP = camP.ScreenPointToRay(new Vector3(pt.x, pt.y, 0f));
+                float[] d3 = new float[3];
+                UnityEngine.MeshFilter[] f3 = new UnityEngine.MeshFilter[3];
+                int[] t3 = new int[3];
+                foreach (UnityEngine.MeshFilter mf0 in FindObjectsByType<UnityEngine.MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    UnityEngine.Mesh mesh0 = mf0.mesh;
+                    if (mesh0 == null) continue;
+                    Vector3 lo = mf0.transform.InverseTransformPoint(rayP.origin);
+                    Vector3 dir = mf0.transform.InverseTransformDirection(rayP.direction);
+                    if (!mesh0.bounds.IntersectRay(new Ray(lo, dir))) continue;
+                    Vector3[] vs = mesh0.vertices;
+                    int[] ts = mesh0.triangles;
+                    for (int t = 0; t < ts.Length; t += 3)
+                    {
+                        Vector3 a = vs[ts[t]], b = vs[ts[t + 1]], c = vs[ts[t + 2]];
+                        Vector3 e1 = b - a, e2 = c - a;
+                        Vector3 pv = Vector3.Cross(dir, e2);
+                        float det = Vector3.Dot(e1, pv);
+                        if (Mathf.Abs(det) < 1e-9f) continue;
+                        Vector3 tv = lo - a;
+                        float u = Vector3.Dot(tv, pv) / det;
+                        if (u < 0f || u > 1f) continue;
+                        Vector3 qv = Vector3.Cross(tv, e1);
+                        float v = Vector3.Dot(dir, qv) / det;
+                        if (v < 0f || u + v > 1f) continue;
+                        float tt = Vector3.Dot(e2, qv) / det;
+                        if (tt <= 0.01f) continue;
+                        int slot = -1;
+                        for (int s = 0; s < 3; s++) if (f3[s] == null || d3[s] > tt) { slot = s; break; }
+                        if (slot >= 0) { d3[slot] = tt; f3[slot] = mf0; t3[slot] = t / 3; }
+                    }
+                }
+                for (int k = 0; k < 3; k++)
+                {
+                    UnityEngine.MeshFilter mf1 = f3[k];
+                    if (mf1 == null) continue;
+                    UnityEngine.MeshRenderer mr1 = mf1.GetComponent<UnityEngine.MeshRenderer>();
+                    string mats = "-";
+                    if (mr1 != null)
+                    {
+                        mats = "";
+                        foreach (Material m in mr1.sharedMaterials) mats += (m != null ? m.name : "NULL") + "/";
+                    }
+                    Mesh meshP2 = mf1.mesh;
+                    int li2 = t3[k], sub2 = -1;
+                    for (int s = 0; s < meshP2.subMeshCount; s++)
+                    {
+                        int trisS = meshP2.GetTriangles(s).Length / 3;
+                        if (li2 < trisS) { sub2 = s; break; }
+                        li2 -= trisS;
+                    }
+                    string tri3 = sub2 >= 0 ? "sub" + sub2 : "sub?";
+                    int[] subArr = sub2 >= 0 ? meshP2.GetTriangles(sub2) : meshP2.triangles;
+                    UnityEngine.Mesh shM = mf1.sharedMesh;
+                    Debug.Log("TNS_PATCH inst==" + (mf1.mesh == shM) + " instVerts=" + meshP2.vertexCount + " shVerts=" + (shM != null ? shM.vertexCount.ToString() : "-"));
+                    for (int q = 0; q < 3; q++)
+                    {
+                        int vi = subArr[li2 * 3 + q];
+                        Vector2 uv2 = (meshP2.uv != null && meshP2.uv.Length > vi) ? meshP2.uv[vi] : Vector2.zero;
+                        Color vc2 = (meshP2.colors != null && meshP2.colors.Length > vi) ? meshP2.colors[vi] : Color.black;
+                        Color sc2 = (shM != null && shM.colors != null && shM.colors.Length > vi) ? shM.colors[vi] : Color.black;
+                        tri3 += " (" + meshP2.vertices[vi] + " uv=" + uv2 + " col=" + vc2 + " shcol=" + sc2 + ")";
+                    }
+                    Debug.Log("TNS_PATCH px=(" + pt.x + "," + pt.y + ") k" + k + " d=" + d3[k].ToString("F2") + " obj=" + mf1.name + " mats=" + mats + " " + tri3);
+                }
+            }
+        }
         try
         {
             string dir = Path.GetDirectoryName(Path.GetFullPath(path));
@@ -1838,6 +2004,8 @@ public class CraftDriver : MonoBehaviour
             string visDetail = "not run";
             Transform visSettler = null;
             Vector3 visCenter = Vector3.zero;
+            HumanEntity visMerchant = null;
+            Transform visFarmer = null;
             try
             {
                 ChunkManager cmv = AManager<ChunkManager>.getInstance();
@@ -1869,7 +2037,8 @@ public class CraftDriver : MonoBehaviour
                 else if (visMode == "model")
                 {
                     HumanEntity mv = umv.SpawnMerchant(new Vector3(vc.x, vy, vc.z));
-                    umv.AddHumanUnit("farmer", new Vector3(vc.x + 3f, vy, vc.z), true, false, false);
+                    visMerchant = mv;
+                    visFarmer = umv.AddHumanUnit("farmer", new Vector3(vc.x + 3f, vy, vc.z), true, false, false);
                     visDetail = "merchant=" + (mv != null) + " + farmer";
                 }
                 else if (visMode == "dest")
@@ -1913,6 +2082,16 @@ public class CraftDriver : MonoBehaviour
                 cp.MoveToPosition(fc + new Vector3(0f, 0.2f, 0f));
                 cp.RTScamera.localPosition = new Vector3(0f, 2.5f, -3f);
                 cp.RTScamera.localRotation = Quaternion.Euler(41.4f, 0f, 0f);
+                if (visMode == "model")
+                {
+                    cp.transform.rotation = Quaternion.Euler(0f, 0f, 0f); // units lie along +x: face them from -z
+                    // the in-game view camera is fullCamera, not RTSCamera: rig it too
+                    if (cp.fullCamera != null)
+                    {
+                        cp.fullCamera.position = fc + new Vector3(0f, 1.6f, -3f);
+                        cp.fullCamera.rotation = Quaternion.Euler(41.4f, 0f, 0f);
+                    }
+                }
             }
             else
             {
@@ -1926,6 +2105,20 @@ public class CraftDriver : MonoBehaviour
             Debug.Log("TNS_VIS cam final: cp=" + (cp != null ? cp.transform.position.ToString() : "-")
                 + " rtscam=" + (cp != null && cp.RTScamera != null ? cp.RTScamera.position.ToString() + " " + cp.RTScamera.rotation.eulerAngles.ToString() : "-")
                 + " cp=" + (cp != null ? cp.transform.position.ToString() : "-"));
+            if (visMode == "model")
+            {
+                for (int i = 0; i < 5; i++) yield return null; // let the rig settle
+                Camera camS = cp != null && cp.fullCamera != null ? cp.fullCamera.GetComponent<Camera>() : null;
+                if (camS == null && cp != null && cp.RTScamera != null) camS = cp.RTScamera.GetComponent<Camera>();
+                if (camS == null) camS = Camera.main;
+                if (camS != null)
+                {
+                    string sl = "TNS_VIS model screens cam=" + camS.name + " fov=" + camS.fieldOfView + " pos=" + camS.transform.position + " rot=" + camS.transform.rotation.eulerAngles;
+                    if (visMerchant != null) sl += " | merchant@" + visMerchant.transform.position + " scr=" + camS.WorldToScreenPoint(visMerchant.transform.position + Vector3.up * 0.5f);
+                    if (visFarmer != null) sl += " | farmer@" + visFarmer.position + " scr=" + camS.WorldToScreenPoint(visFarmer.position + Vector3.up * 0.5f);
+                    Debug.Log(sl);
+                }
+            }
             if (visMode == "night")
             {
                 TimeManager tmw = AManager<TimeManager>.getInstance();
@@ -1953,6 +2146,27 @@ public class CraftDriver : MonoBehaviour
         Write(path, steps);
         Application.Quit();
     }
+
+    // --update-check <file.json>: run the GitHub release check once, write the
+    // result and exit (no download). Debug mode for the updater, like Shoot/SelfTest.
+    public void UpdateCheck(string path)
+    {
+        StartCoroutine(TnsUpdate.FetchLatest(info =>
+        {
+            string json = "{\n"
+                + "  \"local\": \"" + TnsUpdate.LocalVersion() + "\",\n"
+                + "  \"latest\": " + Q(info.tag) + ",\n"
+                + "  \"asset\": " + Q(info.assetUrl) + ",\n"
+                + "  \"update_available\": " + (info.hasUpdate ? "true" : "false") + ",\n"
+                + "  \"error\": " + Q(info.error) + "\n"
+                + "}\n";
+            File.WriteAllText(path, json);
+            Debug.Log("CraftDriver: update-check -> " + path);
+            Application.Quit();
+        }));
+    }
+
+    static string Q(string s) => s == null ? "null" : "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     // Writes what the renderer actually holds (materials, shaders, atlases, GUI log)
     // next to the self-test report, so visual gaps can be traced to one object.

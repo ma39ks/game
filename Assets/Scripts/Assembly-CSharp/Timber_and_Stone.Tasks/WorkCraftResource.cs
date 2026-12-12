@@ -212,21 +212,20 @@ public class WorkCraftResource : AWorkTask
 			}
 			switch (workshop)
 			{
-			default:
-			{
-				if (workshop == "Carpentry Bench")
-				{
-					unit.PlayAnimation("hammer");
-				}
-				else
-				{
+				// 12.12: no recipe names "Carpentry Bench" (ResourceManager
+				// requiredWorkshops are Workbench/Timbering Bench/Forge/Anvil/
+				// Loom/Tanning Rack), so the dead string sent every tool craft
+				// to "hunt" - the furnace-throwing swing. Forge keeps hunt,
+				// the rest get the hammering craft motion.
+				case "Forge":
 					unit.PlayAnimation("hunt");
-				}
-				break;
-			}
-			case "Loom":
-				unit.PlayAnimation("gather");
-				break;
+					break;
+				case "Loom":
+					unit.PlayAnimation("gather");
+					break;
+				default:
+					unit.PlayAnimation("hammer");
+					break;
 			}
 			unit.fatigueRate = 1f;
 			float workPace = 0f;

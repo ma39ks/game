@@ -2806,8 +2806,8 @@ public class GUIManager : AManager<GUIManager>
 		{
 			mouseInGUI = true;
 		}
-		optionsScrollPosition = GUI.BeginScrollView(new Rect(location.xMin + 8f, location.yMin + 30f, 488f, 426f), viewRect: new Rect(0f, 0f, 200f, 572 + num * 32), scrollPosition: optionsScrollPosition);
-		Rect location2 = new Rect(0f, 0f, 466f, 216f);
+		optionsScrollPosition = GUI.BeginScrollView(new Rect(location.xMin + 8f, location.yMin + 30f, 488f, 426f), viewRect: new Rect(0f, 0f, 200f, 612 + num * 32), scrollPosition: optionsScrollPosition);
+		Rect location2 = new Rect(0f, 0f, 466f, 256f);
 		DrawWindow(location2, "Gameplay", hideBG: false);
 		bool toggle = AManager<Options>.getInstance().toggleOptions[4];
 		DrawCheckBox(new Rect(location2.xMin + 8f, location2.yMin + 34f, location2.width - 16f, 24f), "Allow the game to run in the background.", ref toggle);
@@ -2830,6 +2830,11 @@ public class GUIManager : AManager<GUIManager>
 		toggle = AManager<Options>.getInstance().toggleOptions[11];
 		DrawCheckBox(new Rect(location2.xMin + 8f, location2.yMin + 34f + 24f + 24f + 24f + 24f + 24f + 24f, location2.width - 16f, 24f), "Display current depth level.", ref toggle);
 		AManager<Options>.getInstance().toggleOptions[11] = toggle;
+		// Not part of toggleOptions/config.sav: kept in PlayerPrefs so configs saved
+		// by older builds (fixed line count) keep loading.
+		bool checkUpdates = TnsUpdate.CheckOnStart;
+		DrawCheckBox(new Rect(location2.xMin + 8f, location2.yMin + 34f + 24f * 7, location2.width - 16f, 24f), "Check for updates on startup.", ref checkUpdates);
+		TnsUpdate.CheckOnStart = checkUpdates;
 		Rect location3 = new Rect(0f, location2.height + 8f, 466f, 250 + num * 32 - 50);
 		DrawWindow(location3, "Video", hideBG: false);
 		DrawTextLeftBlack(new Rect(location3.xMin + 8f, location3.yMin + 34f, location3.width - 16f, 24f), "Draw Distance:");

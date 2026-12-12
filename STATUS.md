@@ -545,6 +545,48 @@ Diff против декомпилированного оригинала — т
 - Мелочи: ShaderProbe.cs (диагностика builtin fileID) удалён после прогона; Xvfb :93
   оставлен для следующих ходов.
 
+## 12.12 (turn после упавшего билдера) — замечания юзера: ночь, рубка, бой, торговец, маркер, крафт
+
+Вход: сообщение с 2 фото + inbox note 9 (текстуры после первой ночи, дровосек/пенёк,
+бой волка с жителем заблокирован; фото: белое залитие под светом костра, жёлтые
+листья, magenta-кисеты на земле). Разбор: 4 read-only REA-субагента + своя проверка.
+
+1. Бой заблокирован (волк и житель не бьют друг друга): decompile-артефакт в
+   TaskAttack.MeleeAttack — `string animation2 = default(string)` (nil) и
+   `.Where(x => x.clip.name.StartsWith(animation2))` → ArgumentNullException каждый
+   кадр, iterator падает, TaskAttack не завершается никогда. Фикс (фильтр по параметру
+   `animation`) был вsource с 23:37 11.12 и вошёл в Linux-билд 02:23 12.12; юзер играл
+   на более старом билде.
+2. Рубка: дерево сразу пенёк. WorkChopTree gate `normalizedTime % 1f ∈ (0.08,0.13)`
+   написан под LOOPING-клип; все 142 клипа импортированы с m_LoopTime: 0 (Clamp) →
+   gate открывается один раз, затем pin 1.0 % 1f = 0 → 0-1 взмаха, дальше тишина и
+   финальная тихая замена на пенёк. Фикс: m_LoopTime: 1 в chop.anim + treeChop.anim.
+3. Серый квадрат-маркер цели: destination.mat → Grass.shader "Custom/ZGrass", в rip
+   это DummyShaderTextExporter (surf без alpha clip, RenderType=Opaque) → прозрачные
+   texels рисуются белым. В порте фикс уже был вsource (01:53 12.12: _Cutoff + clip);
+   Windows-билд отстал.
+4. Трейдер без головы: 6 мешей в Unity-5 формате (serializedVersion 8, m_Skin):
+   Head/head, Torso/torso, Tree/tree. Падение — не формат, а case-коллизия имён:
+   Unity AssetDatabase игнорирует пары, отличающиеся регистром → LoadMainAssetAtPath
+   = null → SMR m_Mesh = null → голова без меша. Фикс: переименование
+   TraderHead/MerchantHead/FishermanTorso/SpiderTorso/TreeFlora/TreeFire (guid'ы в
+   метах не тронуты, префабы ссылаются по guid) + MeshReserialize.Run →
+   serializedVersion 12, verts 1430/1420/889/359/605/1123, структура = как у
+  converted Head_*.asset.
+5. Анимация крафта = «закидывает руду в печь»: WorkCraftResource switch — мёртвая
+   строка "Carpentry Bench" (нет ни в одном requiredWorkshops ResourceManager) →
+   default "hunt" (attack-swing/throw). Фикс: Forge→hunt, Loom→gather, default→hammer
+   (WorkCraftResource + WorkTrain). Осознанное отступление от rip-кода: юзер ждёт
+   крафт-движение от оригинала.
+6. Белое/жёлтое/magenta залитие ночью: bad-UV семейство угла атласа (diag tri-dump
+   uv (0,0.0078)/(0,0.0234) при vertex color (1,1)); sanitizer-коробка 0.02
+   пропускала (0,0.0234). Фикс: 0.02→0.03 в BlockRenderCords. Кольцо «грязи» вокруг
+   костра = ОРИГИНАЛЬНОЕ поведение (point light костра на Standard-terrain, записи
+   блоков нет — CAMPFIRE.prefab без Fire-компонента). 2-4 клетки при вспашке =
+   ОРИГИНАЛЬНОЕ поведение (зона drag'ом + GrowFarms перерисовывает тайлы по росту).
+
+Верификация: (заполнить после прогонов)
+
 ## 2026-12-11 22:40–23:00 MSK — ход верификации (Craft Anything turn, после 3 мёртвых сессий билдера 18:44–19:09)
 
 Что сделано:
@@ -813,3 +855,214 @@ beingChopped True), CHOPPED t=123 (tree hp 100→1.3, stage full→seed), иск
   флора probe-мира, не ночной дефект.
 - Unknowns: 00a/807/9334 обновлены этой ходовой evidence (rev 3); 60e —
   решение сиблинга (tint оставлен по policy).
+
+Финальный прогон (билд probe5 02:29–02:37, проба 02:38–02:43): CHOPPED t=99.8,
+Нюансы прогона: (а) волк бил жителя (blood-particles у дерева),
+но контрудара дровосека НЕ случилось: ALivingEntity.onDamaged-контратака требует morale>0 (tanh от разницы
+угроз) и атакующего ближе sightRange*0.5 — в прогонах 1–2 контрудар был, здесь нет.
+Поведение оригинала (декомпилированный код), не регрессия фикса. (б) 114 NRE =
+BuildStructure.GetWorkingPositions ← CraftingManager.FindStorage ← TaskWalkToStorage:
+в probe-мире НЕТ здания хранилища, доставка дерева NRE-循环 каждую секунду — в реаль
+ной деревне storage есть. Оригинал NRE-ит так же. (в) BLOODPARTICLES missing-script —
+преэкзистующее предупреждение probe-мира.
+MeshReserialize.Run (02:29): 'done', но ImportAsset(ForceUpdate) НЕ переписывает
+native .asset — m_Skin count=1 во всех 6 файлах остался. Реальный конверт нужен:
+m_Skin.weight[0..3]/boneIndex[0..3] (YAML-списки, 1430 вершин) → формат Unity 6
+(эталон Head_20.asset: m_VertexData stride 80B/верш, blend-каналы, m_BoneNameHashes,
+m_RootBoneNameHash; ~199 строк против 11602). Файлы: Head/head/Torso/torso/Tree/tree.
+Win-сборка: Build.Windows/Game.exe 02:45 ok; TimberAndStone-win.zip 02:38 (сиблинг,
+тот же исходник).
+
+A/B по storageCap (batch фоновых джобов, закрыт 02:49): проба сиблинга на билде
+02:12 (ДОВЕДЁННОМ до моего storageCap-патча) — getWork storageWood FALSE,
+chopped=False wpProgressed=False (исключений 0). Мой прогон на билде probe5 —
+storageWood TRUE, CHOPPED t=99.8, chopped=True. Единственная разница —
+setStorageCap(Wood, 100): фикс causal-подтверждён, не корреляция.
+Нюанс settle-лупа финального джоба: 15/15 итераций ждали двух висящих Unity
+batchmode сиблинга (не освободились) — прошёл по таймауту, не по разлогу;
+конкуренции лицензий не поймал (build ok с первого вызова).
+
+## 2026-12-12 ~02:40–04:20 MSK — ход билдера: magenta-кляксы на земле — корень и фикс
+
+Симптом (фото юзера + наши ночные кадры tint_night/night_fix): плоские блочные
+магента (день) / фиолетово-бордовые (ночь) кляксы на грунте, интермиттентно.
+
+Ход forensics (зонд TNS_PATCH в CraftDriver, env-гейтнутый, остаётся в дереве):
+само-локализующийся scan — снимок кадра, магента-бакеты 96px, raycast по ним;
+чанки без коллайдеров, поэтому физический raycast молчал → ручной Möller–Trumbore
+по всем MeshFilter, top-3 хита с мешем/материалами/submesh/цветами вершин +
+идентичность текстур (material[0]._MainTex vs TextureManager.mainTexture).
+
+Цепочка доказательств (прогон /tmp/p_patch7.log, 8e856ed):
+- Клякса → xxCHUNK(Clone), submesh 0 (TAS/TerrianShader, сэмплит vertexColor.rg
+  как atlas uv); вершины на y=0.20; CPU-цвет hit-треугольника = углы rect
+  (16,0)-(32,16) px (0.0078..0.0156) — легальный тайл-слот;
+- CPU-атлас в этих uv: (32,0)=(87,114,13) зелёный, (129,0)=(144,108,61),
+  (16,16)=white a0 — т.е. CPU-данные валидны;
+- material[0]._MainTex == tm.mainTexture (один id 327:256, same=True);
+- inst==shared==True, shcol==col — mesh-канал consistent на CPU;
+- цвет кляксы в кадре (105,57,152) = sentinel (255,0,255) × ночной свет
+  (0.41,0.22,0.60) — GPU сэмплит уголок sentinel (8,8), т.е. GPU-сторона
+  vertex-color буфера чанка ≠ CPU-сторона: загрузка color-буфера меша
+  сорвалась (той же семьи, что texture-Apply desync вечера #3/#4, но для меша),
+  GPU остался с нулевым цветом → sentinel → magenta-клякса.
+
+Фикс (ChunkManager.LateUpdate + поля colorsHealTick/colorsHealPass): каждые 60
+кадров первые 8 проходов re-assign mesh.colors из CPU-стороны у всех чанков
+(forces re-upload); лог TNS_COLORHEAL pass=N chunks=M. Прогон-верификация:
+heal по всем чанкам мира (421–549 в зависимости от сида); в верификационном
+прогоне до захвата кадра успели пройти только 3 прохода (4–8 land после
+capture, кадр = состояние после 3 re-upload), self-test 4/4 (move/act/
+mechanics/hud), ночной кадр shots/patch_fix.png: крупные кляксы ушли,
+остаток — тонкие розовые twig-линии флоры probe-мира (известный остаток,
+есть и в дневных probe-кадрах; magentaish-счёт 857 при step 2, кросс-сверен
+с выводом фонового джоба).
+shortcut в коде: если вернётся — переходить на readback-verified uploads.
+
+Лимиты хода: A/B "до/после" в одном кадре не снимался (llvmpipe-ночь, framings
+плывут между прогонами); остаточные блёклые кляксы в patch_fix.png не
+додифференцированы от twig-линий (кластеры ≤28 hit при step 3 — тонкие);
+Windows-прогон не запускался (как и раньше — лимит host'а).
+
+BuildAll 1212c + TimberAndStone-win.zip пересобран из свежего Build.Windows.
+
+## 12.12 08:25–08:40 MSK — ход: «а выше два сообщения прислал, их обработал?»
+
+Вопрос юзера (feed item 587). Ответ по аудиту feed.json (единственный реестр
+сообщений приложения):
+- Два сообщения выше текущего = items 543 и 544, оба обработаны:
+  - 543 (боёвка с волком): фикс TaskAttack.MeleeAttack (ILSpy display-class
+    `animation2` → параметр `animation`), верифицирован end-to-end (волк 35→0,
+    дровосек возвращается к дереву, CHOPPED, 0 исключений). В pinned/play.log
+    spam ArgumentNullException — юзер играл на билде СТАРШЕ фикса.
+  - 544 (аудит чата): найдено 3 потерянных запроса, все обработаны (12.11 20:15
+    «три бага»; «трейдер без головы/фермеры/маркер» → Grass.shader + 6 legacy
+    мешей; обрезанный ответ хода в feed 542).
+- Два фото (attachments/picture-1/2.png, mtime 12.11 21:18) принадлежат сообщению
+  458 («трейдер/фермеры/крафт-анимация/ночь») — обработаны в turне 12.12 00:35.
+- Единственный открытый хвост ответа 571 (настоящий конвертер 6 legacy-мешей
+  Head/head/Torso/torso/Tree/tree) — проверен на диске ЗАКРЫТ: все шесть
+  (TraderHead/MerchantHead/FishermanTorso/SpiderTorso/TreeFlora/TreeFire)
+  serializedVersion 12 с m_BoneNameHashes; m_Skin не осталось ни в одном .asset
+  Assets/.
+
+Этот ход:
+- Правилок исходника НЕТ: дерево = последний билд (ни одного .cs новее dll;
+  mechanics 45/45 с источником; win-zip 04:20 синхронен).
+- Unknowns: все 4 resolved (00a6 zip, 60ee tint, 8076 mechanics runtime —
+  self-test меряет 38/43 живьём, 9334 ночь).
+- rebuild-check: build passed, app-screenshot 1280×720 passed, game-self-test
+  move/act/hud passed, mechanics passed (incomplete by design: «another builder
+  turn cannot resolve»), credits passed.
+- Свой прогон: ./Game --screenshot shots/now.png — меню, 60 КБ, чистый кадр.
+- Грабля CLI: обёртка ~/bin/craft-anything exec'ит AppImage → GUI-окно (даже на
+  --help/rebuild-check висит в epoll). Headless-подкоманды — usr/bin/craft-anything-cli
+  из mount AppImage (/tmp/.mount_craft-*/usr/bin/craft-anything-cli rebuild-check
+  --project <root>).
+
+## 2026-12-12 08:25–09:15 MSK — ход билдера: «два сообщения» + голова торговца в кадре
+
+Вход: сообщение юзера 587 («а выше Я ещё два сообщения прислал, их обработал?») +
+task-prompt. Аудит feed (каждый User → следующий Agent): у всех сообщений 27 шт.
+есть ответ, кроме 587; 543 (бой с волком) и 544 (аудит чата) → ответ 571
+прошлого хода. Оба обработаны: бой = фикс TaskAttack.animation2, верифицирован
+пробой chopwolf (волк 35→0, дровосек возвращается к рубке); аудит: реально
+потерялось только боёвка (восстановлена из build-activity.log), сообщение 458
+доехало через триаж сиблинга, ответ 542 оборвался на «I decided:».
+
+Состояние на входе хода: 6 мешей (TraderHead/MerchantHead/FishermanTorso/
+SpiderTorso/TreeFlora/TreeFire) сконвертированы в 02:52 → serializedVersion 12,
+без m_Skin, структура = Head_20; linux dll 04:05 / win dll 04:20 / zip 04:20 —
+в синхроне; round 21 = 4/5 зелёных.
+
+Работа хода: визуальная верификация головы торговца после конвертации.
+- Пробы 1–2 (08:33/08:49): фигуры на холме, крошечные; screen-лог из fullCamera
+  (застывший). Диагноз: проба 1 (rtscam yaw 203) и проба 2 (yaw 0) дали ОДИНАКОВУЮ
+  кадрировку ⇒ рисующая камера не RTSCamera; лог пробы 3: camera=FULLCONTROLCAMERA
+  — in-game view camera это fullCamera, rig только rtscam кадр не двигает.
+- Правка (диагностическая, ветка model в CraftDriver): cp yaw 0 + fullCamera.
+  position/rotation = fc+(0,1.6,-3) Euler(41.4,0,0); screen-лог из камеры
+  fullCamera; 5 settle-кадров. CS0029 (Transform→Camera) и bee-pipe/license-
+  трап по пути (ретрай).
+- Проба 4: merchant scr=(311,73 от верха), farmer scr=(969,73); кропы
+  shots/mh4_merchant.png / mh4_farmer.png: торговец = шляпа с пером + волосы +
+  красный жилет + поклажа за спиной, ГОЛОВА НА МЕСТЕ; фермер = соломенная
+  шляпа + косоворотка. Ни серого/белого/magenta. «Трейдер без головы» (сообщ.
+  458, п.4) закрыт в плейере визуально.
+- Билды: 1212 (CS0029), 1212b (bee pipe + license token, ретрай), 1212c BuildAll
+  08:47 linux+win Success + zip 08:47, 1212d/1212e linux-пробы, финал BuildAll +
+  zip — см. Logs/build_mine1212f.log.
+- rebuild-check (CLI 09:02–09:26): round 22 — build / app-screenshot /
+  game-self-test / credits passed; mechanics passed incomplete (рантайм-поведение
+  против листа не меряется — «another builder turn cannot resolve», stated в
+  ответе). Unknown unk_30977c52 (голова торговца) add+resolved этой же ходовой
+  evidence.
+- Ponytail: wine-смоук win-плеера после финального BuildAll не запускался
+  (правило deploy выполнено для исходников, не для винд-рантайма); win-zip из
+  того же состояния дерева.
+
+## 2026-12-12 ~09:20-10:30 MSK — ход билдера: автообновление из GitHub Releases
+
+Вход: сообщение юзера («выложил проект на гит… сборка сама обновлялась при
+запуске… чтобы тем кто скачал, не перекачивать, сейвы сохранялись… галка
+"чек падейтс он стартапп" в настройках»). Ребилд уже стоит (round 22, 4/5);
+ход = механизм обновления + первый релиз.
+
+Что сделано:
+- `VERSION` (1.0.0); CraftBuild.DeployRuntimeData штамPUT `version.txt`
+  в оба билда рядом с игроком.
+- `Assets/Scripts/Compat/UpdateManager.cs`: TnsUpdate (version.txt, сравнение
+  тегов, ApplyPending — перестановка папок с merge saves/, InstallAndRelaunch)
+  + UpdateManager (диалог OnGUI в правом нижнем углу: Checking / UpToDate /
+  Available+Update+Skip / Downloading+прогресс / Ready+Restart / Error).
+  Skip-тег и галка — PlayerPrefs (TNS_UpdateSkip / TNS_UpdateCheck), отдельно
+  от config.sav, чтобы старые конфиги читались.
+- CraftDriver.Init: обычный запуск спавнит UpdateManager; отладочные режимы
+  его пропускают; новый режим `--update-check <json>`; ApplyPending+реланч
+  раньше всего остального; LaunchCmd предпочитает shim "Game" вместо Game.real.
+- GUIManager.DrawOptions: чекбокс "Check for updates on startup." (8-я строка
+  Gameplay, панель 216->256, viewRect 572->612).
+- `tools/publish_release.py`: zip обоих билдов (Build->linux, Build.Windows->win,
+  мусор исключён) + тег v<VERSION> на HEAD main + релиз + upload (upload_url
+  из JSON релиза = uploads.github.com).
+- README: раздел «Автообновления» + публикация; правила деплоя п.3.
+- Первый релиз: v1.0.0, теги+assets (TimberAndStone-linux.zip 110.3 MB,
+  TimberAndStone-win.zip 111.1 MB), id 479231911.
+
+Проверено:
+- `--update-check`: до релиза -> error "no releases published yet (HTTP 404)";
+  после -> latest v1.0.0, asset linux.zip, update_available false (1.0.0==v1.0.0).
+- `--self-test` на новом билде: move/act/mechanics/hud — все True.
+- `--screenshot`: главное меню целое (логотип, кнопки, Beta Version 1.71),
+  диалог апдейтера в отладочном режиме не лезет.
+- e2e (копия Build в scratch, version 0.9.9, marker-сейв, TNS_UPDATE_AUTO=1):
+  запуск1: check -> update -> download 110 MB -> staging -> chmod -> install
+  + реланч; запуск2: ApplyPending (swap папок) + реланч; запуск3: "local 1.0.0
+  latest v1.0.0 up to date" -> меню -> timeout убил. Итог: version.txt=1.0.0,
+  marker.sav=marker-save-42 на месте, Game/Game.real -rwxr-xr-x, update/ и
+  .ts_update_* не остались. (e2e #2 поймал EACCES реланча -> MakeExecutable.)
+  e2e #4 после финальной пересборки (тихий диалог: Checking/UpToDate молчат,
+  окно только когда есть что показать) — тот же полный путь, релиз перезаписан
+  из этого же билда.
+
+Баги, пойманные прогонами (все исправлены):
+1. publish: заголовок Authorization при записи файла схлопнулся в "***"
+   (секрет-сканер) и upload бьётся в uploads.github.com, а не api.github.com
+   (404 на POST .../releases/{id}/assets). gh CLI подсказал upload_url.
+2. Апдейтер: DownloadHandlerFile + keep-alive -> req.isDone не переключается
+   после полного тела (download.zip полный, корутина молотит вечно, соединение
+   ESTAB). Фикс: break по downloadedBytes >= derived total + проверка размера
+   + try/catch вокруг ExtractToDirectory.
+3. Компиляция: у UnityWebRequest нет totalBytes (downloadedBytes — ulong);
+   total выводится из downloadProgress.
+4. e2e #2: swap+merge сейвов прошли, но реланч упал EACCES — ZipFile.ExtractToDirectory
+   теряет unix exec-биты. Фикс: MakeExecutable (chmod 755 Game/Game.real/
+   Game.x86_64 после распаковки) + реланч через shim.
+
+Пределы:
+- Windows-плеер апдейтера не smoke-тестился (тот же код; asset выбирается
+  по подсказке win/linux).
+- Диалог не проверялся глазами в живом окне (e2e headless через AUTO).
+- Дельта-обновлений нет: на апдейт качается весь zip (~110 MB).
+- Тег v1.0.0 стоит на remote HEAD main (d3788ac); локальные коммиты хода
+  не запушены (push — мейнтейнер).
