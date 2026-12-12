@@ -1295,3 +1295,59 @@ Env `TNS_NIGHT=1` + `--screenshot`: старт Small-игры, камера в �
     1,000, Small 8x48x8, 8 поселенцев, камера 6,22 м, rendering=True),
     SELFTEST_EXIT=0 — закрывает неизменный ранее ChunkManager.cs (правка
     03:33 параллельной сессии).
+
+## Deep mode 2026-12-12 11:50 — свежий проход текущей сессии (open → strings → refs → bodies → сборка)
+
+- core_target_open: свежий `rea inspect-managed-artifact` (REA 6.8.0): SHA-256
+  c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd,
+  1 174 016 байт, PE x86 (machine 332), MVID `9d8884c3-f3e9-443b-a4e9-72363d50f6b9`,
+  метаданные complete (4886 MethodDef / 3893 Field / 675 TypeDef / 1957 #US) —
+  evidence `ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1`
+  (content-addressed — тот же ID, что у проходов 02:55/08:40/10:28).
+- native_strings_find + refs: `rea inspect-managed-members` заново ×22 типа
+  (13 голое имя + 8 животных с префиксом `Timber_and_Stone.` +
+  `Timber_and_Stone.Tasks.WorkChopTree`; ~1.2 с/тип) → `ts-deep-1212b/members3/`:
+  22/22 файла байт-в-байт идентичны `members2/` (четвёртая репликация;
+  830 user_strings). Свежие monodis-таблицы (4886 methods / 3893 fields /
+  1957 #US). Спот-чек литералов по свежему heap: «Spawned » 0x70014351,
+  « invasion!» 0x70014363, «Spawned random invasion!» 0x70014385,
+  «Game Speed: » 0x70013791, «Double» 0x700137AB, «Game Paused.» 0x70013777,
+  «Morning» 0x700136CF, «vanilla.timestamp» 0x70013689, «vanilla.timedata»
+  0x700136AD, «No Behavior Set» 0x7000968D, «Chopping Tree» 0x70012953,
+  « collects » 0x70012993 — 12/12 сошлись.
+  Метод-уровневые refs по свежим CIL-якорям: TimeManager.Start 0x06000DE6 →
+  «Morning»; pause 0x06000DE8 → «Game Paused.»; play 0x06000DEA → «Game Speed: » +
+  «Double»; OnTheHour 0x06000DEC → «Morning»; WorldManager.Update 0x06000F43 →
+  «Spawned » + « invasion!» + «Spawned random invasion!» (перед ldstr стоит
+  call 0x06000F51 — перегрузка SpawnInvasion); ALivingEntity.Update 0x060006C9
+  и interruptTaskIgnoreAlive 0x060006E7 → «No Behavior Set»; WorkChopTree..ctor
+  0x06000CC2 → «Chopping Tree» (« collects » собирается конкатенацией внутри
+  task 0x06000CC6 — известный случай).
+- Сверка цитат по свежим таблицам: 199 токенов = 4 специальных + 81 MethodDef +
+  20 Field + 83 #US on-line + 40 списочной формы (30 разрешились именем метода,
+  10 — field/#US-таблицей) + 11 TypeDef — TypeDef 11/11 OK (monodis --typedef,
+  675 строк); #US-значения 34/34; цитируемые #US 79/79 в heap, 76/79 в
+  inventory (3 известных исключения: names.txt 0x70000C12, Rename Settler
+  0x7000DA34, « collects » 0x70012993); 1 escape-расхождение формата
+  (0x7000A719).
+- native_function_pseudocode: свежий ilspycmd 8.2 дамп (441 .cs — diff с дампом
+  02:54 ПУСТ) + 41/41 проверок тел PASS (TimeManager Start/Update/play/
+  isDayTime/OnTheHour/FoodSpoilage; HumanEntity Awake/WalkSpeed/BaseDamage/
+  TakeDamage/isSafeToEat; ALivingEntity Update/UpdateUnit; 8 животных speed +
+  Wolf/Goblin/Skeleton damage + Skeleton Courage/Awake; WorldManager
+  CreateNewGame/GetEdgePosition; GUIManager StartMenuGUI; DesignManager
+  SelectingBuildArea; ResourceManager RegisterResources; Options Start;
+  ControlPlayer MoveToPosition/FullControlCamera; UnitManager SpawnMerchant/
+  CheckForGameOver; ChunkData..ctor; ChunkManager chunkSize/voxelSize).
+- Сборка (drift): 48 проб — 47 FOUND; единственный MISS — пробник carry
+  (переменная в сборке называется `num`; значения 12/15/10 и формула
+  0.65/(Pow(w/num,4)+1) подтверждены HumanEntity.cs:219-230). WAGON.prefab
+  storageAmount 40; ResourceManager craftingTime 94, uid 223 вхождения /
+  219 уникальных — множество uid ИДЕНТИЧНО REA-inventory (diff пуст в обе
+  стороны). Нулевого расхождения — сборка уже использует все 45 значений
+  mechanics.json; правки кода не потребовались.
+- Пересборка 11:53: `CraftBuild.BuildAll` (обе платформы): «Build Finished,
+  Result: Success» ×2 (PlayerBuildInfo success:true, 4287/3587 мс),
+  «CraftBuild: all builds ok», UNITY_EXIT=0, Logs/build_mine.log;
+  Build/ и Build.Windows/Game_Data свежие (12-12 11:53), нативный ELF
+  Game.real + retry-shim и Game.exe-обёртка сохранены (как 12-10).

@@ -15,9 +15,15 @@ using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
 //
 //   * every build stamps its version into <game>/version.txt (CraftBuild);
 //   * a normal launch checks the latest release tag and offers the update;
-//   * the download lands in <game>/update/staging, and the NEXT launch swaps
-//     the folders around it (renames survive a running process) and relaunches,
-//     copying <game>/saves over the fresh build's saves so nothing is lost;
+//   * the download lands in <game>/update/staging and the new build is swapped
+//     in and launched right away -- no second click, no wait for the next
+//     launch (renames keep the running process alive on its old inodes);
+//     saves/ are copied over the fresh build's saves so nothing is lost;
+//   * incremental: when the release carries a delta zip for the installed
+//     version (TimberAndStone-<plat>.delta.<baseTag>.zip -- changed files
+//     only, plus delta.json {baseTag, targetTag, deleted[]}), the delta is
+//     overlaid onto a copy of the running folder instead of downloading the
+//     whole build (TnsUpdate.StageDelta);
 //   * the checkbox "Check for updates on startup." in Options toggles it
 //     (PlayerPrefs, independent of saves/config.sav so old configs keep working).
 //
@@ -81,6 +87,7 @@ public static class TnsUpdate
 		public string assetUrl;
 		public string error;
 		public bool hasUpdate;
+		public bool delta; // true when a delta zip for the installed version was picked
 	}
 
 	// GET the latest release; pick the zip asset for this platform.
@@ -106,19 +113,30 @@ public static class TnsUpdate
 			info.tag = tag.Success ? tag.Groups[1].Value : null;
 			// Assets appear as {"name": "...", ... "browser_download_url": "..."};
 			// pair names with urls by order and keep the one for our platform.
+			// Prefer a delta zip whose base is exactly the installed version
+			// (only the diff downloads); else the platform's full zip; else any.
 			MatchCollection names = Regex.Matches(json, "\"name\"\\s*:\\s*\"([^\"]+)\"");
 			MatchCollection urls = Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"");
 			bool win = Application.platform == RuntimePlatform.WindowsPlayer;
 			string hint = win ? "win" : "linux";
+			string deltaSuffix = ".delta.v" + LocalVersion().TrimStart('v', 'V') + ".zip";
 			for (int i = 0; i < urls.Count && i < names.Count; i++)
 			{
 				string url = urls[i].Groups[1].Value;
 				if (!url.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
-				if (url.IndexOf(hint, StringComparison.OrdinalIgnoreCase) >= 0)
+				if (url.IndexOf(hint, StringComparison.OrdinalIgnoreCase) < 0) continue;
+				if (url.EndsWith(deltaSuffix, StringComparison.OrdinalIgnoreCase))
 				{
 					info.assetName = names[i].Groups[1].Value;
 					info.assetUrl = url;
+					info.delta = true;
 					break;
+				}
+				if (info.assetUrl == null
+					&& url.IndexOf(".delta.", StringComparison.OrdinalIgnoreCase) < 0)
+				{
+					info.assetName = names[i].Groups[1].Value;
+					info.assetUrl = url;
 				}
 			}
 			if (info.assetUrl == null)
@@ -319,13 +337,63 @@ public static class TnsUpdate
 			catch { }
 		}
 	}
+
+	// The delta half of a staged update: the delta zip holds only the files that
+	// changed since the base version, but the swap replaces the WHOLE game folder,
+	// so staging must end up complete. Copy the running folder into it (saves/ and
+	// update/ excluded -- ApplyPending merges the old saves back), overlay the
+	// delta, drop the files the new version no longer ships, remove the temp dir.
+	public static void StageDelta(string zip, string staging)
+	{
+		string deltaDir = Path.Combine(Path.GetDirectoryName(staging), "_delta");
+		if (Directory.Exists(deltaDir)) Directory.Delete(deltaDir, true);
+		ZipFile.ExtractToDirectory(zip, deltaDir);
+		DeltaMeta meta = JsonUtility.FromJson<DeltaMeta>(File.ReadAllText(Path.Combine(deltaDir, "delta.json")));
+		CopyFresh(GameDir, staging);
+		foreach (string f in Directory.GetFiles(deltaDir, "*", SearchOption.AllDirectories))
+		{
+			string rel = f.Substring(deltaDir.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+			if (rel == "delta.json") continue;
+			string dst = Path.Combine(staging, rel);
+			Directory.CreateDirectory(Path.GetDirectoryName(dst));
+			File.Copy(f, dst, true);
+		}
+		if (meta != null && meta.deleted != null)
+			foreach (string rel in meta.deleted)
+			{
+				string p = Path.Combine(staging, rel);
+				if (File.Exists(p)) File.Delete(p);
+			}
+		Directory.Delete(deltaDir, true);
+	}
+
+	public static void CopyFresh(string src, string dst)
+	{
+		Directory.CreateDirectory(dst);
+		foreach (string d in Directory.GetDirectories(src))
+		{
+			string name = Path.GetFileName(d);
+			if (name == "update" || name == "saves") continue;
+			CopyFresh(d, Path.Combine(dst, name));
+		}
+		foreach (string f in Directory.GetFiles(src))
+			File.Copy(f, Path.Combine(dst, Path.GetFileName(f)), true);
+	}
+
+	[Serializable]
+	public class DeltaMeta
+	{
+		public string baseTag;
+		public string targetTag;
+		public string[] deleted;
+	}
 }
 
 // Startup checker and dialog. Spawned by CraftRuntime on normal launches only
 // (debug modes --screenshot/--self-test/--full-test/--update-check skip it).
 public class UpdateManager : MonoBehaviour
 {
-	enum State { Checking, UpToDate, Available, Downloading, Ready, Error }
+	enum State { Checking, UpToDate, Available, Downloading, Error }
 
 	State state = State.Checking;
 	TnsUpdate.UpdateInfo info;
@@ -397,14 +465,24 @@ public class UpdateManager : MonoBehaviour
 			yield break;
 		}
 		if (Directory.Exists(staging)) Directory.Delete(staging, true);
-		try { ZipFile.ExtractToDirectory(zip, staging); }
+		try
+		{
+			if (info.delta) TnsUpdate.StageDelta(zip, staging);
+			else ZipFile.ExtractToDirectory(zip, staging);
+		}
 		catch (Exception e) { error = "extract: " + e.Message; state = State.Error; yield break; }
 		TnsUpdate.MakeExecutable(staging);
 		File.Delete(zip);
-		UnityEngine.Debug.Log("TnsUpdate: staged " + info.tag + " -> " + staging);
-		state = State.Ready;
-		if (Environment.GetEnvironmentVariable("TNS_UPDATE_AUTO") == "1")
-			TnsUpdate.InstallAndRelaunch();
+		UnityEngine.Debug.Log("TnsUpdate: staged " + info.tag
+			+ (info.delta ? " (delta)" : "") + " -> " + staging);
+		// The player asked for this update: install it and launch the new build
+		// right away -- swap the folders and relaunch (or hand the swap to the
+		// external helper and quit), no "restart to install" step.
+		if (!TnsUpdate.InstallAndRelaunch())
+		{
+			error = "install: no staged update found after download";
+			state = State.Error;
+		}
 	}
 
 	void EnsureStyles()
@@ -457,14 +535,6 @@ public class UpdateManager : MonoBehaviour
 				GUI.Box(new Rect(r.xMin + 16f, r.yMin + 72f, r.width - 32f, 24f), GUIContent.none);
 				GUI.Label(new Rect(r.xMin + 16f, r.yMin + 72f, (r.width - 32f) * progress, 24f),
 					(int)(progress * 100) + "%", labelStyle);
-				break;
-			case State.Ready:
-				GUI.Label(new Rect(r.xMin + 16f, r.yMin + 16f, r.width - 32f, 96f),
-					"Version " + info.tag + " is downloaded. Restart to install it\n(your saves are kept).", labelStyle);
-				if (GUI.Button(new Rect(r.xMin + 16f, r.yMax - 44f, 220f, 32f), "Restart and install", buttonStyle))
-					TnsUpdate.InstallAndRelaunch();
-				if (GUI.Button(new Rect(r.xMax - 116f, r.yMax - 44f, 100f, 32f), "Later", buttonStyle))
-					enabled = false;
 				break;
 			case State.Error:
 				GUI.Label(new Rect(r.xMin + 16f, r.yMin + 16f, r.width - 32f, 96f),

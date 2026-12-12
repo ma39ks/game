@@ -2162,6 +2162,7 @@ public class CraftDriver : MonoBehaviour
                 + "  \"local\": \"" + TnsUpdate.LocalVersion() + "\",\n"
                 + "  \"latest\": " + Q(info.tag) + ",\n"
                 + "  \"asset\": " + Q(info.assetUrl) + ",\n"
+                + "  \"delta\": " + (info.delta ? "true" : "false") + ",\n"
                 + "  \"update_available\": " + (info.hasUpdate ? "true" : "false") + ",\n"
                 + "  \"error\": " + Q(info.error) + "\n"
                 + "}\n";
