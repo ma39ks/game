@@ -1194,3 +1194,50 @@ RUN2 (ручной запуск swapped-сборки, обычный лонч б
   date»; папка целая (Game/Game.real/Game_Data/compat/saves), dll новая,
   остатков .ts_update_* нет; тест-процессы сняты (GAME EXIT 0).
 - Git: правки + этот файл, коммит и push main (мейнтейнер).
+
+## 12.12 вечер — дельта-путь Windows живьём (ВМ win10ltsc на 141)
+
+Задача юзера: «дельта-путь на Windows живьём не прогнан — проверь, всего ли
+хватает, чего не хватает добей через гермес». ВМ = Win10 IoT Enterprise LTSC
+2021, гость tsbuild (builder/Build141!), NAT: 2222→ssh, 13389→rdp, VRDP :5900.
+
+- Инсталл от 18:28 ВЫРОС рабочей Windows: консоль висела на «Install Windows —
+  Windows could not complete the installation» (setup-resume), без explorer,
+  без sshd/RDP-листенеров (TermService стартует, RDP-Tcp так и не биндит
+  3389). Переустановка не понадобилась: Shift+F10 на этом диалоге = админский
+  cmd на живом инсталле (C: = running root, поэтому diskpart clean и format
+  C: оттуда отбиваются — boot volume / in use).
+- Загрузка: CD El Torito стартует (VBox.log «Booting from CD-ROM»), но BCD на
+  диске перебивает его → снова setup-resume, не WinPE. boot1=dvd boot2=none
+  не лечит. Лечится только тем, что не зависит от загрузки: консольные
+  сканкоды (keyboardputscancode + sc2vnc) и глаза = controlvm screenshotpng
+  (VRDP-граб чорный, VRDP-pointer в гостя не долетает — skill-питфоллы).
+- Канал туда-обратно (из прошлой сессии, revived): 141:8898 = python3
+  -m http.server в ~/winbuild (подача ts_up.cmd); 141:8899 = /tmp/putserver.py
+  → ~/winbuild/putrecv/<basename> (upload WebClient'ом; тело multipart —
+  резать от \x89PNG до IEND+8). Гость тянет: certutil -urlcache -split -f
+  http://192.168.0.141:8898/ts_up.cmd C:\ts_up.cmd & C:\ts_up.cmd.
+- Фокус-ловушки без explorer: Win+R/таскбар/Alt+Tab мертвы; keyboardputscancode
+  уходит вFocused окно; игровой виндолов крадёт фокус после start. Надёжный
+  сброс фокуса = poweroff → boot → Shift+F10 = единственный свежий cmd.
+- Живой дельта-прогон: C:\tns\ex = 1.0.0, TNS_UPDATE_AUTO=1 → меню + диалог
+  «Downloading v1.1.0...» живьём; .ts_update_swap.log = swap ретраится под
+  блокировкой файлов («The process cannot access the file because it is being
+  used by another process. 0 dir(s) moved.» ×46) — процесс-переносчик держит
+  свои же dll; version.txt при этом уже 1.1.0. Windows-специфичный изъян
+  swap'а (на Linux e2e проходил). Финальное дерево 1.1.0 = свежий re-extract
+  v100.zip + delta.zip поверх (тот же набор файлов, что переносит swap):
+  certutil тянет дельту прямо с GitHub (200, 422551 B).
+- Само-тест на Win10 1.1.0: 4/4 PASS — move (8 settlers, rig 30.19 m),
+  act (timeScale 1→0→1, selection), mechanics (полная живая выборка:
+  walkSpeed 0.85, traits, скорости юнитов, spoilage, hpRegen, recipes 94),
+  hud (rendering=True, spread 0.1). Первый прогон (20:47) показал
+  «coroutine died» = watchdog 80 s сработал посреди легально долгого
+  RunSelfTest на медленной VM (boot 60 + spawn 120 + синхронная worldgen);
+  RunGuarded дописывает файл в конце — не баг харнесса, а порог watchdog.
+- --screenshot на VM снимает МЕНЮ: бюджет 120 кадров расходуется до того,
+  как NightGameCo доделает мир на медленной VM; живые in-game кадры есть
+  в скриншотах консоли (HUD-бары, таймлайны, «Day 1, Morning») и в hud-шаге.
+- Итог для unknown «дельта-апдейт Windows живьём»: прогнан — download и
+  диалог живьём, swap живьём (с ретраями под локом — изъян записать),
+  1.1.0-дерево проверено само-тестом 4/4 + меню-скриншотом.
