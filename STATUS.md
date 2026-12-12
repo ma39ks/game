@@ -1372,3 +1372,35 @@ open → strings → refs → bodies → сборка (подробности и
   молчании — она).
 - Промпт ВМ-хода отложен в сессию 141 через hermes --resume (gateway-mode:
   -z+--resume не работает, работает REPL со stdin-холдером).
+
+## 13.12 01:20 — «последний прогон завис»: два корня swap-багов, 1.1.2 и закрытие unknown (ход VM-proof)
+
+- Запрос юзера: «кажется последний прогон завис, проверь пожалуйста ещё раз».
+- След зависшего прогона (turn g): cmd-окно гостя, putrecv v2/v3/st3/shot3,
+  .ts_update_swap.log = лавина «used by another process» на каждом retry:
+  висящий Game.exe (coroutine died ~20:47) держал папку, бат её не убивал.
+- Прогон #1 этого хода (F8×3+Enter, certutil-канал): win111 → ex111, trick
+  1.1.0, LAUNCHED, меню, wait-loop → TIMEOUT, st4 4/4 PASS на Windows,
+  shot4 = живой in-game кадр (shots/win_delta_111_shot4.png), v111 = 1.1.0 →
+  swap не завершился.
+- Корень #1: бат не убивал процесс → taskkill /IM Game.exe /F (win) и
+  pkill -x Game/Game.real (sh) перед move'ами. Ушло в 1.1.1 (коммит bfeb5bb).
+- Корень #2 (swaplog 21:37 + голые prompt'ы): собственный cmd тестового
+  скрипта стоял cwd-ом внутри C:\tns\ex111 — handle каталога блокирует
+  `move ex111 → ex.old` на всех 90 retry; ручной ts_swap2 в 20:52 сработал
+  лишь потому, что промпт был в C:\tns. Фикс: `cd /d "<parent>"` в :main батa
+  + скрипт больше не cd-ит в папку игры (start /d задаёт cwd). Ушло в 1.1.2.
+- Попутно: батники с LF-переносами cmd.exe ломает (голые prompt'ы) — CRLF.
+- 1.1.2: BuildAll 2×Success, Linux self-test 4/4; релиз v1.1.2 с дельтами
+  .delta.v1.1.1.zip (422 КБ); гость: win112 → ex111, trick 1.1.1 → дельта →
+  swap → 1.1.2 (подтверждено sibling-ходом: putrecv/v2 = 1.1.2, st2 4/4, 00:16).
+- Консольный канал (этот же ход, после sibling-заметок): Shift+F10 = 2a 44 c4 aa
+  → WinPE-команда на live-инсталле; F8 (42 c2) = recall истории cmd — канал
+  без набора текста; certutil-тяга ts_up4/ts_up5 с 8899 переиспользована для
+  BCD resume-fix (deletevalue resumeobject + shutdown /r) — гость вышел из
+  resume-лупа в обычный десктоп-бут.
+- VM-итог: цепочка 1.1.0 → 1.1.1 → 1.1.2 живьём на Win10 LTSC + self-test 4/4
+  (st2/st4) + in-game кадр (shot4) + swaplog-разбор двух корней. Unknown
+  unk_1a4c2 закрыт (core-unknown-edit, resolved). Остаток без изменений:
+  поведение mechanics.json против рантайма не измеряется харнессом; shot.png
+  из гостя не выгружен; sshd в гостя не поднят.
