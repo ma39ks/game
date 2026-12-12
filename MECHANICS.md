@@ -1240,3 +1240,58 @@ Env `TNS_NIGHT=1` + `--screenshot`: старт Small-игры, камера в �
     Нулевого расхождения значений — сборка уже использует все оригинальные числа.
   - Пересборка: `CraftBuild.BuildAll` (обе платформы) — результат в
     Logs/build_mine.log (`CraftBuild: build ok`, UNITY_EXIT=0).
+
+  ## Deep mode 2026-12-12 10:28 — свежий полный проход (open → strings → refs → bodies → сборка)
+
+  - core_target_open: свежий `rea inspect-managed-artifact` (REA 6.8.0): SHA-256
+    c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd,
+    1 174 016 байт, PE x86 (machine 332), MVID
+    `9d8884c3-f3e9-443b-a4e9-72363d50f6b9`, метаданные complete (4886 MethodDef /
+    3893 Field / 675 TypeDef / 1957 #US) — evidence
+    `ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1`
+    (content-addressed — тот же ID, что у проходов 02:55 и 08:40).
+  - native_strings_find + refs: `rea inspect-managed-members` заново по всем 22
+    типам (13 без префикса + 8 животных с префиксом `Timber_and_Stone.` +
+    `Timber_and_Stone.Tasks.WorkChopTree`; ~1.2 с на тип) → `members3/`:
+    22/22 файла байт-в-байт идентичны `members2/` прохода 08:40 (третья
+    репликация инвентаря); из inventory собрано 830 user_strings.
+  - native_function_pseudocode: свежий ilspycmd-дамп (441 .cs — diff с дампом
+    02:54 ПУСТ) + свежие monodis-таблицы (methods/fields/us/typedef, RID =
+    номер строки). Тела функций: 41/41 PASS (правки скрипта: window-fallback
+    для field-деклараций без скобок — ChunkManager.cs 627/631 `Vector2i(32, 32)`
+    / `0.2f`; проверка «No Behavior Set» перенесена в Update 0x060006C9 — дока
+    цитирует пару Update/UpdateUnit верно). Адреса: 199 цитируемых токенов
+    файла = 4 специальных (0x06000000/0x04000000/0x70000000/0x70014355) +
+    81 MethodDef + 20 Field + 83 #US + 11 TypeDef — ВСЕ разрешились по свежим
+    таблицам; TypeDef 11/11 (0x020000B5 ChunkManager … 0x02000214 WorldManager);
+    43 токена в списочной форме (класс на строке не повторён) — разрешённые
+    имена совпали с описаниями доки (Options.ModifierKey + Get*Key
+    0x060009DC…F4, Skeleton.Awake 0x0600079A / CalculateCourage 0x0600079C,
+    Boar/Chicken/Sheep getBaseDamage 0x06000757/763/796, HumanEntity
+    getBaseDamage/isSafeToEat 0x06000779/77A, WorkChopTree.task 0x06000CC6,
+    TimeManager.isDayTime 0x06000DEB, WorldManager.SpawnInvasion 0x06000F50/F51
+    и т.д.). #US-значения: 34/34 строчных литералов сошлись; 79 цитируемых #US
+    — 79/79 в heap, 76/79 в members3-inventory (3 вне выбора 22 типов:
+    names.txt 0x70000C12, Rename Settler 0x7000DA34; « collects » 0x70012993 —
+    конкатенация в task, известный случай); 1 escape-расхождение формата
+    (0x7000A719 — JSON-инвентарь vs monodis, строка та же).
+  - Сборка (drift): 48 проб по `app/Assets/Scripts/Assembly-CSharp` +
+    Prefab/WAGON.prefab — 47 FOUND; единственный MISS — пробник carry
+    (переменная в сборке называется `num`; значения 12/15/10 подтверждены
+    HumanEntity.cs:219-227, формула 0.65/(Pow(w/num,4)+1) на :230); Necro
+    getWalkSpeed 0.5f подтверждён (Timber_and_Stone/NecromancerEntity.cs:190).
+    ResourceManager: craftingTime-назначений = 94 ✓; uid 219 уникальных /
+    223 вхождения, 4 дубля ×2 (vanilla.ore.silver, vanilla.tool.tongs.stone,
+    vanilla.tool.handsaw.solid, vanilla.tool.handsaw.solid.1); множество uid
+    ИДЕНТИЧНО свежему REA-inventory (build↔REA diff пуст в обе стороны).
+    Нулевого расхождения значений — правки кода не потребовались.
+  - Пересборка 10:28: `CraftBuild.BuildAll` (обе платформы): «Build Finished,
+    Result: Success» ×2 (PlayerBuildInfo success:true, 3123/1997 мс),
+    «CraftBuild: all builds ok», UNITY_EXIT=0, Logs/build_mine.log;
+    Build/ и Build.Windows/Game_Data свежие (12-12 10:28), нативный ELF
+    Game.real + retry-shim и Game.exe-обёртка сохранены (как 12-10).
+    Само-тест пересобранной сборки (`--self-test /tmp/selftest_deep_1212.json`,
+    DISPLAY=:0): move/act/mechanics/hud — 4/4 passed (timeIncrement ratio
+    1,000, Small 8x48x8, 8 поселенцев, камера 6,22 м, rendering=True),
+    SELFTEST_EXIT=0 — закрывает неизменный ранее ChunkManager.cs (правка
+    03:33 параллельной сессии).

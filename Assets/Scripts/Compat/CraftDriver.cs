@@ -52,15 +52,20 @@ public static class CraftRuntime
             string shim = Path.Combine(Path.GetDirectoryName(TnsUpdate.LaunchCmd), "Game");
             if (File.Exists(shim)) TnsUpdate.LaunchCmd = shim;
         }
-        if (TnsUpdate.ApplyPending())
+        TnsUpdate.Pending pending = TnsUpdate.ApplyPending();
+        if (pending != TnsUpdate.Pending.None)
         {
-            ProcessStartInfo psi = new ProcessStartInfo(TnsUpdate.LaunchCmd)
+            if (pending == TnsUpdate.Pending.Swapped)
             {
-                WorkingDirectory = TnsUpdate.GameDir,
-                UseShellExecute = false
-            };
-            for (int i = 1; i < args.Length; i++) psi.ArgumentList.Add(args[i]);
-            Process.Start(psi);
+                ProcessStartInfo psi = new ProcessStartInfo(TnsUpdate.LaunchCmd)
+                {
+                    WorkingDirectory = TnsUpdate.GameDir,
+                    UseShellExecute = false
+                };
+                for (int i = 1; i < args.Length; i++) psi.ArgumentList.Add(args[i]);
+                Process.Start(psi);
+            }
+            // External: the swap helper script relaunches us once we exit.
             Application.Quit();
             return;
         }

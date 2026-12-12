@@ -3,6 +3,7 @@ using System.Collections;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using UnityEngine;
@@ -137,53 +138,159 @@ public static class TnsUpdate
 		done(info);
 	}
 
-	// Swap a staged update (update/staging from a previous run) into the game
+	public enum Pending { None, Swapped, External }
+
+	// Swaps a staged update (update/staging from a previous run) into the game
 	// folder. Renames keep the running process alive on its old inodes; the caller
-	// relaunches. Returns false when there is nothing staged.
-	public static bool ApplyPending()
+	// relaunches. None when there is nothing staged. External when the in-process
+	// rename was blocked (a locked folder — Wine rejects directory renames while
+	// the process holds files inside; NTFS usually allows it): a helper script
+	// waits for our exit, finishes the moves and relaunches the game.
+	public static Pending ApplyPending()
 	{
 		string gd = GameDir;
 		string staging = Path.Combine(gd, "update", "staging");
-		if (!Directory.Exists(staging)) return false;
+		if (!Directory.Exists(staging)) return Pending.None;
 		string parent = Path.GetDirectoryName(gd.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-		if (string.IsNullOrEmpty(parent)) return false; // game at a drive root: skip
+		if (string.IsNullOrEmpty(parent)) return Pending.None; // game at a drive root: skip
 		string newName = Path.Combine(parent, ".ts_update_new");
 		string oldName = Path.Combine(parent, ".ts_update_old");
 		TryDelete(newName);
 		TryDelete(oldName);
-		Directory.Move(staging, newName);
-		Directory.Move(gd, oldName);
-		Directory.Move(newName, gd);
-		// Saves live in <game>/saves; the fresh build ships its own copy, so the
-		// player's files win per name.
-		string oldSaves = Path.Combine(oldName, "saves");
-		if (Directory.Exists(oldSaves))
+		try
 		{
-			string newSaves = Path.Combine(gd, "saves");
-			foreach (string f in Directory.GetFiles(oldSaves, "*", SearchOption.AllDirectories))
-			{
-				string dst = Path.Combine(newSaves, f.Substring(oldSaves.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-				Directory.CreateDirectory(Path.GetDirectoryName(dst));
-				File.Copy(f, dst, true);
-			}
+			Directory.Move(staging, newName);
+			Directory.Move(gd, oldName);
+			Directory.Move(newName, gd);
 		}
+		catch (IOException)
+		{
+			WriteSwapScript(parent, staging, newName, oldName, gd);
+			return Pending.External;
+		}
+		MergeSaves(oldName, gd);
 		try { Directory.Delete(oldName, true); }
 		catch { /* the old build stays beside the game; the next update clears it */ }
-		return true;
+		return Pending.Swapped;
 	}
 
-	// Apply + relaunch through the original entry point. True when swapped.
+	// Saves live in <game>/saves; the fresh build ships its own copy, so the
+	// player's files win per name.
+	static void MergeSaves(string oldName, string gd)
+	{
+		string oldSaves = Path.Combine(oldName, "saves");
+		if (!Directory.Exists(oldSaves)) return;
+		string newSaves = Path.Combine(gd, "saves");
+		foreach (string f in Directory.GetFiles(oldSaves, "*", SearchOption.AllDirectories))
+		{
+			string dst = Path.Combine(newSaves, f.Substring(oldSaves.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+			Directory.CreateDirectory(Path.GetDirectoryName(dst));
+			File.Copy(f, dst, true);
+		}
+	}
+
+	// The external half of ApplyPending: a shell script (beside the game folder)
+	// that resumes the moves from whatever state they left behind, merges saves
+	// and relaunches through LaunchCmd with our arguments. cmd is started with
+	// the script as a RELATIVE name and the parent as working directory: wine's
+	// cmd rejects quoted script paths, and a relative unquoted name is the one
+	// form both platforms parse (spaces in the path are safe: the directory
+	// comes from the create-process call, not the command line).
+	static void WriteSwapScript(string parent, string staging, string newName, string oldName, string gd)
+	{
+		string[] argv = Environment.GetCommandLineArgs();
+		int pid = Process.GetCurrentProcess().Id;
+		bool win = Application.platform == RuntimePlatform.WindowsPlayer;
+		if (win)
+		{
+			string bat = Path.Combine(parent, ".ts_update_swap.bat");
+			string log = Path.Combine(parent, ".ts_update_swap.log");
+			string args = string.Join(" ", argv.Skip(1).Select(a => "\"" + a.Replace("\"", "\\\"") + "\""));
+			// No pid wait: tasklist is unreliable under wine, and the move retry
+			// covers the still-shutting-down window (NTFS allows the rename anyway).
+			File.WriteAllText(bat,
+				"@echo off\r\n" +
+				// Re-spawn detached: the game exits right after Process.Start, and
+				// wine kills the just-spawned cmd with the dying console session.
+				// The inner cmd gets its own console and outlives the game.
+				"if defined TS_SWAP_DETACH goto main\r\n" +
+				"set TS_SWAP_DETACH=1\r\n" +
+				// The inner cmd must ALREADY run under its own prefix: the game's
+				// exit collapses its wineserver session and takes every process of
+				// that session with it, including one start.exe just spawned.
+				// Relative: wine resolves WINEPREFIX against the cwd (the game
+				// folder's parent), and %~dp0's Z:\ form is not a unix path.
+				// (wine-only; on Windows this variable is inert.)
+				"set WINEPREFIX=.ts_swap_prefix\r\n" +
+				"start \"ts-swap\" /min cmd /c call .ts_update_swap.bat\r\n" +
+				"exit /b\r\n" +
+				":main\r\n" +
+				"setlocal enabledelayedexpansion\r\n" +
+				$"echo [%TIME%] start > \"{log}\"\r\n" +
+				$"if exist \"{staging}\" if not exist \"{newName}\" move \"{staging}\" \"{newName}\" >> \"{log}\" 2>&1\r\n" +
+				$"if not exist \"{gd}\" goto postmove\r\n" +
+				"set /a n=0\r\n" +
+				":retry\r\n" +
+				$"move \"{gd}\" \"{oldName}\" >> \"{log}\" 2>&1\r\n" +
+				"if errorlevel 1 (\r\n" +
+				"  set /a n+=1\r\n" +
+				"  if !n! lss 90 (ping -n 2 127.0.0.1 >nul & goto retry)\r\n" +
+				")\r\n" +
+				":postmove\r\n" +
+				$"if exist \"{newName}\" if not exist \"{gd}\" move \"{newName}\" \"{gd}\" >> \"{log}\" 2>&1\r\n" +
+				$"if exist \"{oldName}\\saves\" xcopy \"{oldName}\\saves\\*\" \"{gd}\\saves\\\" /s /y /i /e /q >> \"{log}\" 2>&1\r\n" +
+				$"rmdir /s /q \"{oldName}\" >> \"{log}\" 2>&1\r\n" +
+				$"rmdir /s /q \"{gd}\\update\" >> \"{log}\" 2>&1\r\n" +
+				$"echo [%TIME%] relaunch >> \"{log}\"\r\n" +
+				$"start \"\" /d \"{gd}\" \"{LaunchCmd}\" {args} >> \"{log}\" 2>&1\r\n" +
+				$"echo [%TIME%] done >> \"{log}\"\r\n" +
+				$"del \"%~f0\" >nul 2>nul\r\n" +
+				$"del \"{log}\" >nul 2>nul\r\n");
+			Process.Start(new ProcessStartInfo("cmd.exe", "/c call .ts_update_swap.bat")
+			{ UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = parent });
+		}
+		else
+		{
+			string sh = Path.Combine(parent, ".ts_update_swap.sh");
+			string log = Path.Combine(parent, ".ts_update_swap.log");
+			string args = string.Join(" ", argv.Skip(1).Select(a => "'" + a.Replace("'", "'\\''") + "'"));
+			File.WriteAllText(sh,
+				"#!/bin/sh\n" +
+				$"echo \"$(date) start\" > '{log}'\n" +
+				$"n=0\n" +
+				$"while kill -0 {pid} 2>/dev/null; do\n" +
+				"  n=$((n+1)); [ $n -lt 120 ] && sleep 0.5\n" +
+				"done\n" +
+				$"[ -d '{staging}' ] && [ ! -e '{newName}' ] && mv '{staging}' '{newName}' >> '{log}' 2>&1\n" +
+				$"[ -d '{gd}' ] && [ ! -e '{oldName}' ] && mv '{gd}' '{oldName}' >> '{log}' 2>&1\n" +
+				$"[ -e '{newName}' ] && [ ! -e '{gd}' ] && mv '{newName}' '{gd}' >> '{log}' 2>&1\n" +
+				$"[ -d '{oldName}/saves' ] && cp -a '{oldName}/saves/.' '{gd}/saves/' 2>/dev/null\n" +
+				$"rm -rf '{oldName}' '{gd}/update' 2>/dev/null\n" +
+				$"echo \"$(date) relaunch\" >> '{log}'\n" +
+				$"cd '{gd}' && exec '{LaunchCmd}' {args}\n");
+			Process.Start(new ProcessStartInfo("/bin/sh", ".ts_update_swap.sh")
+			{ UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = parent });
+		}
+	}
+
+	// Apply + relaunch through the original entry point. True when swapped or
+	// handed to the external helper (which relaunches us).
 	public static bool InstallAndRelaunch()
 	{
-		if (!ApplyPending()) return false;
-		ProcessStartInfo psi = new ProcessStartInfo(LaunchCmd)
+		Pending r = ApplyPending();
+		if (r == Pending.None) return false;
+		if (r == Pending.Swapped)
 		{
-			WorkingDirectory = GameDir,
-			UseShellExecute = false
-		};
-		string[] args = Environment.GetCommandLineArgs();
-		for (int i = 1; i < args.Length; i++) psi.ArgumentList.Add(args[i]);
-		Process.Start(psi);
+			ProcessStartInfo psi = new ProcessStartInfo(LaunchCmd)
+			{
+				WorkingDirectory = GameDir,
+				UseShellExecute = false
+			};
+			string[] args = Environment.GetCommandLineArgs();
+			for (int i = 1; i < args.Length; i++) psi.ArgumentList.Add(args[i]);
+			Process.Start(psi);
+		}
+		// External: the helper script relaunches us once we exit.
 		Application.Quit();
 		return true;
 	}

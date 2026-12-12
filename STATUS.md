@@ -1066,3 +1066,82 @@ SpiderTorso/TreeFlora/TreeFire) сконвертированы в 02:52 → seri
 - Дельта-обновлений нет: на апдейт качается весь zip (~110 MB).
 - Тег v1.0.0 стоит на remote HEAD main (d3788ac); локальные коммиты хода
   не запушены (push — мейнтейнер).
+## 2026-12-12 ~10:45–11:40 MSK — ход билдера: «можно ли слать виндовый архив — и там само будет обновляться?»
+
+### Ответ человеку (цепочка evidence)
+Да. TimberAndStone-win.zip — игра 1.0.0 с апдейтером внутри: при каждом обычном запуске
+тихо проверяет GitHub Releases (ma39ks/game); при более свежем теге — диалог в правом нижнем
+углу (качалка в update/staging, подмена папок на следующем запуске, сейвы сохраняются);
+при «свежем» — ни одного окна, только строка в логе. Релиз v1.0.0 опубликован (id 479231911,
+12.12 06:46Z), оба архива на месте, размеры байт-в-байт == локальным zip.
+
+### Проверки до правки кода
+1. win zip: Assembly-CSharp.dll == Build.Windows (sha256 0b001e16…); апдейтер в dll
+   (#US UTF-16: api.github.com/…/releases/latest, TNS_UpdateCheck, чекбокс «Check for updates on startup.»).
+2. linux zip: dll == Build/ (sha256 121344a7…).
+3. Wine smoke винтового плеера (--update-check): local 1.0.0, latest v1.0.0,
+   asset = TimberAndStone-win.zip (винтовая подсказка выбралась), update_available false, error null.
+
+### Полный e2e #1 (wine, 0.9.9 + TNS_UPDATE_AUTO=1) — четыре бага, все найдены прогонами
+check → update → download 116 MB → staging → InstallAndRelaunch → ApplyPending:
+IOException на Directory.Move(игровая папка → .ts_update_old): wine отказывает в rename
+каталога, пока процесс держит файлы внутри (NTFS такое разрешает; updater молча умер
+в корутине, игра жила дальше на старой версии).
+
+Баг #1 (подмена под wine):
+- ApplyPending → Pending {None, Swapped, External}; move-ы под try/catch IOException.
+- External: WriteSwapScript кладёт рядом с игрой .ts_update_swap.bat (win) / .sh (linux):
+  доделывает move-ы от оставшегося состояния (идемпотентно), xcopy сейвов, rmdir old,
+  start/exec игры с LaunchCmd+args, удаляет себя; лог шагов в .ts_update_swap.log.
+- Init и InstallAndRelaunch обрабатывают External (реланч делает скрипт, игра просто quits).
+- retry-цикл move вместо tasklist (под wine ненадёжен) + goto postmove, если каталог уже переехал.
+
+Баг #2 (запуск bat): wine cmd не парсит ни /c ""path"", ни /c "path" («Can't recognize…»);
+probe-форензика нашла единственный формат для обеих систем — относительное имя +
+WorkingDirectory=родитель: cmd.exe /c call .ts_update_swap.bat (пробелы в пути безопасны:
+каталог приходит из create-process, не из командной строки). Probe подтвердил: bat стартует,
+move работает, start реланчит игру (json от перезапущенного плеера).
+
+Баг #3 (гонка консоли, e2e #3/#4): bat, порождённый игрой, умирал через ~0.3 с после первого
+echo — игра сразу Application.Quit, wine-консольная сессия схлопывается вместе со
+spawned cmd (на реальном Windows cmd — отдельное дерево, гонки нет). Доказательство:
+ручной догон того же bat после смерти игры — 5 секунд, полный swap; из-под живой игры — 0 строк.
+Фикс: первые строки bat — self-respawn «start /min cmd /c call .ts_update_swap.bat»
+(внутренний cmd со своей консолью живёт дольше игры; относительное имя — та же wine-совместимая форма).
+
+Баг #4 (внутренний cmd под префиксом игры, e2e #6–#8): inner cmd, порождённый через start,
+умирал за ~10–30 с под префиксом игры (в ps нет ни cmd, ни wineserver). ptest3/5 (wine,
+без игры): та же форма с родителем wine-cmd выживает даже при долгоживущем родителе — разница
+в родителе-Unity и его teardown. e2e #8: переключение префикса через %~dp0 (Z:\-форма)
+сломало wine-init cmd — Z:\tmp\... не unix-путь, каталога префикса нет.
+Фикс: до start inner cmd переключается на собственный относительный WINEPREFIX=.ts_swap_prefix
+(wine резолвит против cwd; на Windows переменная инертна).
+
+### Пересборки и e2e
+BuildAll ×5 (dll 1209344 → 1209405; внутри: WriteSwapScript/postmove/self-respawn/
+относительный префикс).
+Linux-регрессия: --update-check на новом Build/ → ok (linux asset, без ошибок).
+e2e #1 (wine): баг #1. e2e #2 (wine): баг #2 (bat не парсится). e2e #3 (wine): баг #3
+(swap-состояние подтверждено, реланч не досмотрен); ручной догон добил swap — 1.0.0 + marker.
+e2e #4/#5 (wine): гонка с моими же ручными тестами в одной папке — сброс.
+e2e #6 (wine): баг #4 (inner cmd под префиксом игры). e2e #7 (wine): то же.
+e2e #8 (wine): баг #4 + сломанный %~dp0-префикс.
+ptest3/4/5 (wine, без игры): self-respawn-форма выживает при долгом родителе; bat в одиночку
+довершил swap (move/xcopy «Скопировано 2 файл(ов)»/rmdir/relaunch/done).
+e2e #9 (wine, чисто, один процесс): полный цикл — 0.9.9 → check → 116 MB → staging →
+IOException → bat → inner cmd (свой префикс, медленный wine-init, но жив) → move/xcopy/
+rmdir/relaunch/done → wintest3 = 1.0.0 + marker-save-42.
+RUN2 (ручной запуск swapped-сборки, обычный лонч без флагов):
+"TnsUpdate: local 1.0.0 latest v1.0.0 up to date" — молчаливая проверка, без диалога.
+Полный цикл замкнут: 0.9.9 → апдейт → 1.0.0 → «up to date».
+
+### Остатки wine-прогонов (не баги игры)
+- rmdir .ts_update_old под wine не всегда дочищает каталог с wine-префиксом (остаток рядом;
+  на NTFS удаляется; дизайн допускает: «старая сборка остаётся рядом, чистится следующим обновлением»).
+- bat/лог могут остаться рядом с игрой (del %~f0 под wine) — безвредно, перезаписывается
+  следующим обновлением.
+- %TIME% в bat-логе под wine отстаёт от хостовых часов на минуты (косметика лога).
+- Релиз перепубликован из новых Build/Build.Windows: release 479231911 (v1.0.0),
+  assets обновлены 11:45–11:46 MSK; win 116522942 / linux 115608231 байт == локальным
+  zip; dll внутри — 1209405 (все фиксы хода). Коммит f63c1b1 (локально; push — мейнтейнер,
+  тег v1.0.0 уже на remote и указывает на старый коммит — ассеты важнее).
