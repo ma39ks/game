@@ -1145,3 +1145,20 @@ RUN2 (ручной запуск swapped-сборки, обычный лонч б
   assets обновлены 11:45–11:46 MSK; win 116522942 / linux 115608231 байт == локальным
   zip; dll внутри — 1209405 (все фиксы хода). Коммит f63c1b1 (локально; push — мейнтейнер,
   тег v1.0.0 уже на remote и указывает на старый коммит — ассеты важнее).
+
+### Подтверждение ретрая (11:43–12:05): хвост хода дописал STATUS сам
+
+Хвост предыдущего хода (субагент) успел дописать e2e #9/баг #4/RUN2/PUB в STATUS
+до 11:47:59 и сам сделал zip + републикацию. Ретрай ничего не пересобирал — только
+подтвердил цепочку от кода до GitHub:
+
+- GitHub release 479231911: assets == локальные zip по sha256-digest (win a3362ed2…,
+  linux 63b9c117…); top-level архивов == Build/ и Build.Windows/ (1347/1359 файлов,
+  мусора нет); dll внутри win-zip == dll Build.Windows (e1abe872, 1209405 B).
+- Wine-смок shipping-плеера wintest3 (--update-check, exit 0): local 1.0.0, latest
+  v1.0.0, asset TimberAndStone-win.zip, update_available false, error null — путь
+  получателя win-архива.
+- Регрессия Linux (Build/ 11:33): --update-check ok (linux asset, false, null);
+  --self-test move/act/mechanics/hud — все True (camera 6,50 м); --screenshot
+  1280×720 байт-в-байт == кадр round-23 (меню целое: логотип, 6 кнопок, Beta 1.71).
+- Git: HEAD f63c1b1, дерево чистое до этого файла.
