@@ -36,6 +36,19 @@ Timber and Stone — рассанблированный исходный код 
 - Папку `Build` (и `Build.Windows`) можно переносить на другие компьютеры ЦЕЛИКОМ:
   внутри лежат и сама игра, и её данные (`Game_Data`, `tiles`, `saves`, `compat`).
 
+## Как модифицировать
+- **Исходник игры** — `Assets/Scripts/Assembly-CSharp/`: рассеанблированный C# оригинала
+  (441 файл), разложен по namespaces самой игры (GUI, Blocks, Tasks, Invasion, Profession,
+  API…). Числа, правила и адреса функций-источников — в `MECHANICS.md`; машинально те же
+  значения — в `mechanics.json`.
+- **Пересборка после правок** (Linux + Windows одним проходом):
+  `"/home/ma39ks/Unity/Hub/Editor/6000.6.12f1/Editor/Unity" -batchmode -quit -nographics
+  -projectPath <app/> -executeMethod CraftBuild.BuildAll -logFile app/Logs/build_mine.log`.
+- **Плагин без перекомпиляции игры** — так же, как у оригинала: `PluginManager` при старте
+  мира подхватывает `saves/plugin.dll` (рядом с игроком) и вызывает
+  `IPlugin.OnLoad/OnEnable/OnDisable` из `Timber_and_Stone.API` (там же готовая база
+  `CSharpPlugin`). Мод можно собрать отдельной сборкой против API и положить в `saves/`.
+
 ## Режимы запуска
 - `--screenshot <файл.png>` — рисует кадр без перехвата фокуса и сохраняет картинку.
 - `--self-test <файл.json>` — самопроверка: движение / действие / интерфейс.

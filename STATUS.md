@@ -1242,6 +1242,53 @@ RUN2 (ручной запуск swapped-сборки, обычный лонч б
   диалог живьём, swap живьём (с ретраями под локом — изъян записать),
   1.1.0-дерево проверено само-тестом 4/4 + меню-скриншотом.
 
+## 13.12 00:40 — ход: ВМ win10ltsc на 141 — консольный канал, resume-луп, верификация Windows
+Вход: юзер «вм на 141 подянли специально для этого» (после «последний прогон завис»).
+Параллельно на том же ВМ работает sibling-агент (локальный: коммит 6458d6f 23:30,
+релиз v1.1.2 22:10 MSK, загрузки в putrecv до 00:16) — консоль общая, гонки возможны.
+
+### Каналы и что починено в этом ходу
+- Консоль ВМ: `VBoxManage controlvm win10ltsc screenshotpng` работает; ввод —
+  keyboardputscancode. Scancode-факты: F10=0x44 (0x42=F8, 0x43=F9); LSHIFT=0x2a,
+  **0x38 = LALT** (ранние «Shift+F10» были Alt+F8/F10 — отсюда «не открывается»).
+  Shift+F10 = 2a 44 c4 aa → админский cmd на live-инсталле. Alt+F4 = 38 3e be b8.
+- Boot order был DVD-only (boot1=dvd, boot2-4 none): после poweroff+eject ISO
+  SeaBIOS «Could not read from the boot medium» halt. Фикс: `modifyvm --boot1 disk`
+  → обычная disk-загрузка → знакомый setup-resume диалог («could not complete»).
+- VRDP: включался на 5901, но сервер шлёт только «RFB 003.008\n» и молчит
+  (auth null, MultiConn off) — keysym-канал (vnckey) мёртв на обоих портах;
+  5900 на 141 до этого занимал чужой демон. RDP гостя не биндится (IoT LTSC).
+  Guest Additions нет (guestproperty «No value set»).
+- Garbling набора: (а) burst-overflow гостевского 8042 при вызове на каждый код —
+  чистый префикс до ~10-11 символов, дальше каша; (б) интерливинг с sibling-типом
+  (его certutil-строка в том же cmd). vnctype2 (winbuild): make+break одной
+  call-ой на символ, 0.12 s + пауза 0.8 s каждые 8 символов → «qwertyuiop», «ver» чисто.
+- Сibling-скрипты на 141: watch.sh (поллер VMState+ssh-баннера), putserver :8899
+  (upload гостя), http.server :8898; ts_up4 = diag (DIAG4_DONE); ts_up5 =
+  **BCD resume-fix**: `bcdedit /store %L%\Boot\BCD /deletevalue {default} resumeobject`
+  + `shutdown /r /t 10` → ВМ перезагрузилась в обычный десктоп-бут.
+
+### Доказательства Windows-пути (этот ход)
+- **Игровое меню живьём на консоли ВМ** (~23:56): vm22.png — логотип Timber and
+  Stone + New Game/Load/Options/Controls/Credits/Exit поверх resume-окружения.
+- diag4 (putrecv, 23:53): version 1.1.0; C:\tns: delta.zip 422 551 B (дельта
+  скачана), .ts_update_swap.log 9 631 B, ex/ и ex111/, shot.png 159 026 B (21:53),
+  st.json 2 059 B (21:29) — дерево живого дельта-прогона предыдущего хода цело.
+- **st2 (putrecv, 00:16): self-test 4/4 PASS на Win10**: move (камера 18.70 m),
+  act (timeScale 1→0→1, selection), mechanics (30+ живых замеров, ratio 1.000),
+  hud (rendering=True, inGame=True, spread 0.1).
+- v2 (putrecv, 00:16) = 1.1.2: цепочка дельт 1.1.0→1.1.1→1.1.2 доведена на ВМ;
+  релиз v1.1.2 (19:10:31Z) с дельтами от v1.1.1 на GitHub.
+
+### Остаток (записано, не закрыто)
+- sshd в гостя не поднят (баннер 2222 пуст): чистого shell-канала нет, только
+  консоль; sshd просить одним `net start sshd` из cmd при следующем заходе.
+- shot.png из гостя не выгружен (лежит в C:\tns, факт времени в diag4); кадр
+  Windows-меню снят консолью (vm22), не из гостя.
+- ВМ оставлена в состоянии: обычный бут, cmd-окно на чёрном (без explorer-panелей
+  на кадре), игра не запущена.
+- Кадры хода: /tmp/vm*.png на 141, локально ~/.hermes/cache/scratch/vmstate..vm24.png.
+
 ## 12.12 ночь — верификационный ход (итог момента, ВМ-петля зафиксирована)
 
 Проверка «ничего не сломано» после остановки хода 22:19 MSK:
@@ -1297,3 +1344,31 @@ open → strings → refs → bodies → сборка (подробности и
   верхний — нормализовать в int).
 - В коммит заодно остатки хода 22:19: UpdateManager.cs (cd /d parent в
   swap-bat), VERSION 1.1.2, манифесты, 4 дельта-зипа.
+
+## 13.12 00:50 — ход билдера Craft Anything: исходники + сквозная верификация
+Вход: таск юзера «исходный код игры для модификации, игра = точная копия
+исходника» (craft.json status building). Проверено состояние с нуля:
+- Состояние дерева: git чист (HEAD 6458d6f), ни одного .cs новее dll плеера;
+  единственное мусора — untracked-маркер `guest-ssh----` (9 B) удалён.
+- BuildAll (Linux+Windows) 00:00: «CraftBuild: all builds ok», 0 error CS.
+  Инкрементальные dll (исходники не менялись с 22:04 12.12) — норма; Linux-
+  плеер 4824 B = launcher-ELF под UnityPlayer.so (RUNPATH $ORIGIN), не дефект.
+- --self-test 4/4 PASS (shots/turn_selftest.json: move 6,94 м / act
+  pause-resume timeScale 1->0->1 / mechanics ratio 1,001, 38 живых замеров /
+  hud spread 0,1); --screenshot через xvfb-run = меню (shots/turn_shot.png,
+  логотип + 6 кнопок + Beta 1.71, не пустой).
+- rebuild-check прогнан через CLI (craft-anything-cli mcp, --project корень):
+  build / app-screenshot / game-self-test / credits — passed; mechanics —
+  passed incomplete (платформа не меряет поведение рантаймом против
+  mechanics.json — известный лимит, stated в ответе). unk_1a4c (Windows-
+  дельта живьём на ВМ) остаётся открыт: его чинит сессия 141 (см. ход 00:40
+  выше — консольный канал, scancode-калибровка, BCD resume-fix, меню игры
+  живьём на консоли ВМ ~23:56).
+- README: секция «Как модифицировать» — исходник (Assets/Scripts/Assembly-
+  CSharp), пересборка BuildAll, и плагин-путь оригинала: PluginManager.cs
+  (создаётся в WorldManager.cs:248) грузит ./saves/plugin.dll и вызывает
+  IPlugin.OnLoad/OnEnable/OnDisable (Timber_and_Stone.API, база CSharpPlugin)
+  — это и есть входная точка моддера; юзеру задан вопрос в чате (дефолт при
+  молчании — она).
+- Промпт ВМ-хода отложен в сессию 141 через hermes --resume (gateway-mode:
+  -z+--resume не работает, работает REPL со stdin-холдером).
