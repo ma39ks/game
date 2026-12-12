@@ -242,10 +242,30 @@ public static class TnsUpdate
 				"set WINEPREFIX=.ts_swap_prefix\r\n" +
 				"start \"ts-swap\" /min cmd /c call .ts_update_swap.bat\r\n" +
 				"exit /b\r\n" +
-				":main\r\n" +
+				$":main\r\n" +
 				"setlocal enabledelayedexpansion\r\n" +
 				$"echo [%TIME%] start > \"{log}\"\r\n" +
+				// A hung player instance (e.g. a self-test whose coroutine died)
+				// holds the game folder for the whole swap and every move fails
+				// with "used by another process" (seen on real Windows 12.12:
+				// 90 retries, manual taskkill was the only way through). Kill
+				// every player before the moves; the relaunch step below brings
+				// the game back after the swap. taskkill under wine is inert-ish
+				// (no such process name) and fails silently.
+				$"taskkill /IM Game.exe /F >nul 2>&1\r\n" +
+				$"ping -n 3 127.0.0.1 >nul\r\n" +
+				// The updater exits right after spawning this bat; on Windows the
+				// dying game keeps its directory handles for a second or two, and a
+				// move that hits them fails with "used by another process". Give it
+				// a moment, then retry both moves while the source still exists.
+				$"ping -n 4 127.0.0.1 >nul\r\n" +
+				$"set /a n1=0\r\n" +
+				$":retry1\r\n" +
 				$"if exist \"{staging}\" if not exist \"{newName}\" move \"{staging}\" \"{newName}\" >> \"{log}\" 2>&1\r\n" +
+				$"if exist \"{staging}\" (\r\n" +
+				$"  set /a n1+=1\r\n" +
+				$"  if !n1! lss 90 (ping -n 2 127.0.0.1 >nul & goto retry1)\r\n" +
+				$")\r\n" +
 				$"if not exist \"{gd}\" goto postmove\r\n" +
 				"set /a n=0\r\n" +
 				":retry\r\n" +
@@ -275,10 +295,15 @@ public static class TnsUpdate
 			File.WriteAllText(sh,
 				"#!/bin/sh\n" +
 				$"echo \"$(date) start\" > '{log}'\n" +
-				$"n=0\n" +
+				"n=0\n" +
 				$"while kill -0 {pid} 2>/dev/null; do\n" +
 				"  n=$((n+1)); [ $n -lt 120 ] && sleep 0.5\n" +
 				"done\n" +
+				// Same story as the bat: a hung instance holds the game folder;
+				// kill every player left before the moves (we are already dead).
+				"pkill -x Game 2>/dev/null\n" +
+				"pkill -x Game.real 2>/dev/null\n" +
+				"sleep 1\n" +
 				$"[ -d '{staging}' ] && [ ! -e '{newName}' ] && mv '{staging}' '{newName}' >> '{log}' 2>&1\n" +
 				$"[ -d '{gd}' ] && [ ! -e '{oldName}' ] && mv '{gd}' '{oldName}' >> '{log}' 2>&1\n" +
 				$"[ -e '{newName}' ] && [ ! -e '{gd}' ] && mv '{newName}' '{gd}' >> '{log}' 2>&1\n" +
