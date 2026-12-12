@@ -1162,3 +1162,35 @@ RUN2 (ручной запуск swapped-сборки, обычный лонч б
   --self-test move/act/mechanics/hud — все True (camera 6,50 м); --screenshot
   1280×720 байт-в-байт == кадр round-23 (меню целое: логотип, 6 кнопок, Beta 1.71).
 - Git: HEAD f63c1b1, дерево чистое до этого файла.
+## Ход 12.12 (вечер) — апдейтер v2: мновенный инстал + инкрементальные дельты (v1.1.0)
+
+- Запрос юзера: (1) обновление ставится и сразу запускается (без «Restart and
+  install» и без ожидания следующего запуска); (2) только изменения вместо
+  полной перекачки 110 МБ; (3) Win10-VM на 141 — отдельная host-задача (вне app/).
+- UpdateManager.cs: FetchLatest выбирает дельту по суффиксу ".delta.v<local>.zip"
+  (иначе полный зип платформы); StageDelta: копия текущей папки в staging (без
+  saves/update) + наложение дельта-файлов + удаление deleted; состояние Ready
+  и кнопка «Restart and install» удалены — Download() сразу вызывает
+  InstallAndRelaunch(); --update-check пишет поле delta.
+- publish_release.py: пофайловый sha256-манифест Build/Build.Windows (без
+  saves/, update/, мусора); delta против манифеста прошлого релиза (ассет
+  manifest-<plat>.json; бутстрап tools/manifest-base-<plat>.json = v1.0.0,
+  1292/1284 файла); --manifests-only; регекс токена user:token@github.com;
+  Bearer *** upload().
+- Имя дельты «TimberAndStone-<plat>.zip.delta.<base>.zip»: сортируется ПОСЛЕ
+  полного зипа в алфавитном порядке ассетов GitHub, поэтому старый апдейтер
+  (v1.0.0, берёт первый платформенный .zip) схватит полный билд, а новый
+  клиент матчит суффикс. Баг первого прогона: старый апдейтер скачал дельту
+  как полный зип и поставил полурабочую папку (4 файла) — фикс на стороне
+  publisher, C# не менялся.
+- VERSION 1.1.0; BuildAll: dll 1210880 обе платформы, 0 ошибок CS; self-test
+  4/4 (move/act/mechanics/hud); screenshot == главное меню (логотип, 6 кнопок,
+  Beta 1.71); --update-check: local 1.1.0 / latest v1.0.0 / delta false.
+- Релиз 479330875 (v1.1.0): 2 полных зипа + 2 манифеста + 2 дельты по 0.4 МБ
+  (3 changed: Assembly-CSharp.dll, boot.config, version.txt; 0 deleted).
+- Живой тест дельты: /tmp/tns-v100/Build = полная 1.1.0-папка с
+  version.txt=1.0.0, TNS_UPDATE_AUTO=1 → «staged v1.1.0 (delta)» → swap
+  in-process → relaunch → новый процесс «local 1.1.0 latest v1.1.0 up to
+  date»; папка целая (Game/Game.real/Game_Data/compat/saves), dll новая,
+  остатков .ts_update_* нет; тест-процессы сняты (GAME EXIT 0).
+- Git: правки + этот файл, коммит и push main (мейнтейнер).

@@ -116,12 +116,17 @@ def zipdir(src, name):
 
 
 def delta_zip(build_dir, plat, new, base, base_tag):
-    """Delta zip (changed files + delta.json) or None when nothing differs."""
+    """Delta zip (changed files + delta.json) or None when nothing differs.
+
+    Name trick: "...-<plat>.zip.delta.<base>.zip" sorts AFTER the full zip
+    ("...-<plat>.zip") in GitHub's alphabetical asset order, so an old client
+    (pre-delta updater, takes the first platform zip) still picks the full
+    build; the new client matches the ".delta.<base>.zip" suffix instead."""
     changed = [p for p in new if p not in base or base[p]["sha256"] != new[p]["sha256"]]
     deleted = [p for p in base if p not in new]
     if not changed and not deleted:
         return None
-    name = "TimberAndStone-%s.delta.%s.zip" % (plat, base_tag)
+    name = "TimberAndStone-%s.zip.delta.%s.zip" % (plat, base_tag)
     out = os.path.join(APP, name)
     if os.path.exists(out):
         os.remove(out)
@@ -141,7 +146,7 @@ def upload(rel, name, path, ctype):
     req = urllib.request.Request(
         rel["upload_url"].split("{")[0] + "?name=" + name, method="POST",
         data=blob,
-        headers={"Authorization": "***" + TOK, "Content-Type": ctype,
+        headers={"Authorization": "Bearer " + TOK, "Content-Type": ctype,
                  "User-Agent": "publish-release"})
     with urllib.request.urlopen(req) as r:
         print("uploaded", json.loads(r.read())["name"])
