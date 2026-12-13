@@ -333,31 +333,31 @@ public class HumanSettlerWindow : MonoBehaviour
 			if (entity.weaponR != null)
 			{
 				GUI.DrawTexture(new Rect(154f, num7 - 2, 32f, 32f), entity.weaponR.icon);
-				GUI.Label(new Rect(194f, num7 + 2, 240f, 24f), new GUIContent(string.Empty, "mass/" + entity.weaponR.mass), guiMgr.textStyle);
+				guiMgr.TooltipLabel(new Rect(194f, num7 + 2, 240f, 24f), new GUIContent(string.Empty, "mass/" + entity.weaponR.mass));
 				guiMgr.DrawTextLeftWhite(new Rect(196f, num7 + 2, 240f, 24f), entity.weaponR.name);
 			}
 			if (entity.weaponL != null)
 			{
 				GUI.DrawTexture(new Rect(154f, num7 - 2 + num8, 32f, 32f), entity.weaponL.icon);
-				GUI.Label(new Rect(194f, num7 + 2 + num8, 240f, 24f), new GUIContent(string.Empty, "mass/" + entity.weaponL.mass), guiMgr.textStyle);
+				guiMgr.TooltipLabel(new Rect(194f, num7 + 2 + num8, 240f, 24f), new GUIContent(string.Empty, "mass/" + entity.weaponL.mass));
 				guiMgr.DrawTextLeftWhite(new Rect(196f, num7 + 2 + num8, 240f, 24f), entity.weaponL.name);
 			}
 			if (entity.armorHelm != null)
 			{
 				GUI.DrawTexture(new Rect(154f, num7 - 2 + num8 * 2, 32f, 32f), entity.armorHelm.icon);
-				GUI.Label(new Rect(194f, num7 + 2 + num8 * 2, 240f, 24f), new GUIContent(string.Empty, "mass/" + entity.armorHelm.mass), guiMgr.textStyle);
+				guiMgr.TooltipLabel(new Rect(194f, num7 + 2 + num8 * 2, 240f, 24f), new GUIContent(string.Empty, "mass/" + entity.armorHelm.mass));
 				guiMgr.DrawTextLeftWhite(new Rect(196f, num7 + 2 + num8 * 2, 240f, 24f), entity.armorHelm.name);
 			}
 			if (entity.armorChest != null)
 			{
 				GUI.DrawTexture(new Rect(154f, num7 - 2 + num8 * 3, 32f, 32f), entity.armorChest.icon);
-				GUI.Label(new Rect(194f, num7 + 2 + num8 * 3, 240f, 24f), new GUIContent(string.Empty, "mass/" + entity.armorChest.mass), guiMgr.textStyle);
+				guiMgr.TooltipLabel(new Rect(194f, num7 + 2 + num8 * 3, 240f, 24f), new GUIContent(string.Empty, "mass/" + entity.armorChest.mass));
 				guiMgr.DrawTextLeftWhite(new Rect(196f, num7 + 2 + num8 * 3, 240f, 24f), entity.armorChest.name);
 			}
 			if (entity.armorBoots != null)
 			{
 				GUI.DrawTexture(new Rect(154f, num7 - 2 + num8 * 4, 32f, 32f), entity.armorBoots.icon);
-				GUI.Label(new Rect(194f, num7 + 2 + num8 * 4, 240f, 24f), new GUIContent(string.Empty, "mass/" + entity.armorBoots.mass), guiMgr.textStyle);
+				guiMgr.TooltipLabel(new Rect(194f, num7 + 2 + num8 * 4, 240f, 24f), new GUIContent(string.Empty, "mass/" + entity.armorBoots.mass));
 				guiMgr.DrawTextLeftWhite(new Rect(196f, num7 + 2 + num8 * 4, 240f, 24f), entity.armorBoots.name);
 			}
 			num = 0;
@@ -381,7 +381,7 @@ public class HumanSettlerWindow : MonoBehaviour
 				{
 					text2 = text2 + " x" + item.Value;
 				}
-				GUI.Label(new Rect(48f, 4 + num * 32, 240f, 24f), new GUIContent(string.Empty, "mass/" + key.mass), guiMgr.textStyle);
+				guiMgr.TooltipLabel(new Rect(48f, 4 + num * 32, 240f, 24f), new GUIContent(string.Empty, "mass/" + key.mass));
 				guiMgr.DrawTextLeftWhite(new Rect(48f, 4 + num * 32, 240f, 24f), text2);
 				num++;
 			}

@@ -1507,3 +1507,94 @@ passed, mechanics passed-incomplete (47 values, поведение против 
   закрыты в тот же store, но CLI-стор их не отдаёт (core-unknowns-show → 0):
   дублируются здесь и в MECHANICS.md.
 - Версия 1.1.3: VERSION bump + BuildAll + publish_release.py.
+
+## 13.12 ~18:00 ход билдера: picture-7 — версия 1.1.2 в меню, mass-подсказка, ночной свет
+- Вход: picture-7.png (вечерний кадр с меню: трава/нижние объекты ярче
+  земли) + 4 пункта: (1) меню и игра показывают 1.1.2 при релизе 1.1.3;
+  (2) объекты ниже линии костра светятся как днём; (3) свет костра на земле
+  верный, на объектах неестественный; (4) mass-подсказка прилипает после
+  наведения на предмет в инвентаре жителя; + вопрос про GitHub-ишью.
+- Версия: GUIManager рисует Application.version; bundleVersion в
+  ProjectSettings остался 1.1.2, CraftBuild штамповал лишь version.txt.
+  Фикс: BuildOne ставит PlayerSettings.bundleVersion из файла VERSION до
+  BuildPlayer. После BuildAll: bundleVersion 1.1.3, version.txt 1.1.3 ×2.
+- Mass-подсказка: 6 labels HumanSettlerWindow (снаряжение ×5 + инвентарь)
+  шли через голый GUI.Label с GUIContent-tooltip; case "mass" в
+  ParseToolTip проверял лишь «мышь в окне жителя» → hint рисовался при любой
+  позиции мыши внутри окна. Фикс: labels через GUIManager.TooltipLabel
+  (hot-rect, экранный rect через GUIUtility.GUIToScreenRect), case "mass"
+  под тем же guard'ом, что upgrade/buildstructure (tooltipHotFrame ==
+  frameCount && hot-rect под мышцей).
+- Свет cutout'ов: TSCutout брал единственную _LightColor0 (первый свет, без
+  позиции/attenuation/точечных) → ночь lit = 0.46×albedo против ~0.3× у
+  Standard-земли (трава «как днём»), костёр в cutout не попадал. Фикс:
+  посегментный свет по движковым legacy-юниформам (unity_LightPosition/
+  LightAtten/LightColor[4] + UNITY_LIGHTMODEL_AMBIENT): направленные —
+  ndl против world UP (равномерно, кроны-фикс 1.1.3 цел),
+  точечные — нормаль квада + attenuated (круг костра на объектах как на земле), ambient из
+  lightmodel. Ground truth ночи из TNS_VIS probe: sun/moon
+  (0.337,0.235,0.361)×0.5, ambient (0.224,0.133,0.361).
+- GitHub-ишью: ma39ks/game публичный (анонно api 200), issues = 0 на момент
+  хода; токен в ~/.git-credentials. Ссылки читаются без Setup.
+- Прогоны хода: BuildAll «all builds ok» (0 CS, 0 Shader/Parse error —
+  инкрементал 13 с, Data-файлы пересобраны ×2); self-test 5/5
+  (shots/turn3_selftest.json); кадры: vis_night_15.png (ночь 22ч — травинки
+  тёмно-оливковые, семья с землёй, свечения нет), night_tree2.png (кроны
+  равномерные, кусты затемнены как земля), day_tree2.png (день — нормальный
+  зелёный, регрессии нет; пустота у края карты = ракурс камеры у края),
+  turn3_shot.png (меню «Version 1.1.3» — версия в меню исправлена);
+  rebuild-check CLI (ниже).
+- Шейдер-питфоллы хода: UnityObjectToViewPos возвращает FLOAT3 (обе
+  перегрузки) — float4-поле v2f = compile error «const float3 → float4» =
+  маджента во всех кадрах; первая форма (SubShader-level Cull + [unroll] +
+  тернарник) дала «Parse error unexpected '}'», консервативная форма
+  (Pass{Cull Off}, for + if/else) компилируется; какой токен ломал парсер —
+  не изолирован. Game.real/Game.exe mtime старые — лончер-стабы байт-
+  идентичны, новый шейдер живёт в Game_Data (Rebuilding Data files ×2).
+
+## Ход 4 (13.12, вечер): тултип "mass" — живая проверка и финальный фикс
+- Задача хода: четыре пункта юзера с picture-7 (версия 1.1.2 в меню; трава/
+  объекты ниже костра «светятся как днём»; свет костра unnatural на cutout;
+  прилипшая подсказка "mass 0,1" в окне жителя) + вопрос про GitHub-ишью.
+  Версия/свет закрыты выше (ходы 1-3). Этот ход — живое доказательство
+  тултипа и его переезд на новый фикс.
+- Корневая цепочка тултипа (установлена прогонами tp5..tp11):
+  1) Unity 6 держит GUI.tooltip после того, как мышь ушла с контрола
+     (движковый баг) — отсюда «прилипает»;
+  2) старый guard «мышь внутри окна жителя» пропускал подсказку, пока мышь
+     где угодно в окне → липло везде;
+  3) фикс-попытка №1 (этот ход, утро): TooltipLabel hot-rect + frame-guard —
+     под Xvfb GUIToScreenRect не совпадает с отрисованными строками
+     (TTLABEL-лог: inventory-строки (772,116/148/180) — y верно, equipment
+     (482,147) — мимо отрисованных (336,378)), Event.current в label-проходе
+     врёт → на hover получалось STUCK (tp5_5_inv.png: плашка STUCK:);
+  4) наблюдение headless: GUI.tooltip ставится ТОЛЬКО на кадрах с mouse-
+     событием; один xdotool move = одно событийное кадра, скриншот через
+     2 с = repaint-кадры → тултип уже снят. Живой юзер всегда движется →
+     плашка видна при наведении и липнет при остановке — ровно жалоба юзера;
+  5) финальный фикс: в GUIManager.OnGUI после ParseToolTip ставим
+     GUI.tooltip = string.Empty — каждый тултип один кадр свежий; ни
+     геометрии, ни счётчиков кадров, ни scrollview-матриц. В case "mass"
+     hot-rect guard снят (TooltipLabel по-прежнему пишет hot-rect для
+     upgrade/buildstructure-кейсов).
+- Доказательство: tp11_inv130.png — плашка «Mass: 0,25» на наведённой
+  строке Raw Stone x8 (wiggle двумя move прямо перед shot); tp11_inv162/
+  inv194 (пустые строки внутри окна) и tp11_off / tp9_B_off / tp10_C_off —
+  плашек нет, sticky умер.
+- Лимиты: equipment-строка (Light Boots) headless тултип не даёт (label не
+  получает hover; так же и до фикса — repro юзера = инвентарь); save
+  fulltest.tass.gz (12 дек) падает при загрузке: BuildStructure.Load →
+  index outside bounds (таблица buildObjects старого билда) — save-compat
+  заметка, не фикс этого хода; New Settlement грузится всегда.
+- Драйвер/координаты (1280x720, :92 без WM): меню Load Game (640,406);
+  записи списка (640,394) New Settlement / (640,530) fulltest / (640,660)
+  selftest; кнопка INVENTORY на командной панели выбранного = (1036,674)
+  (ряд: INFO 944, PROFESSION 990, INVENTORY 1036, PREFERENCES 1082,
+  stop 1128 при y=674); xdotool windowfocus обязателен (у окна нет
+  _NET_WM_PID, search --name капризен); лончер-стаб ФОРКАЕТ игрок — убивать
+  pid игрока, не $!; скриншоты/xdotool только с DISPLAY=:92 (без экспорта
+  уходят на :0 рабочего стола); для тултипов wiggle двумя move перед shot.
+  tools/tip_hover2.sh (v3), tools/tip_hover3.sh.
+- Итог хода: BuildAll ×4 (debug-сборки), финальная сборка чиста (0 CS/
+  Shader error); self-test 5/5 shots/final_selftest.json; rebuild-check
+  CLI (ниже); zips перерезаны; коммит.

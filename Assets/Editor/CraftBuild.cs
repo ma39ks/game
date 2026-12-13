@@ -71,6 +71,11 @@ public static class CraftBuild
     {
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        // The menu/in-game "Version X" label reads Application.version (bundleVersion),
+        // but the VERSION file was only stamped into version.txt for the updater — a
+        // 1.1.3 build displayed 1.1.2 (user report 13.12). VERSION is the single source.
+        string versionSrc = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "VERSION");
+        if (File.Exists(versionSrc)) PlayerSettings.bundleVersion = File.ReadAllText(versionSrc).Trim();
 
         BuildPlayerOptions options = new BuildPlayerOptions
         {

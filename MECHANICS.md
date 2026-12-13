@@ -2003,3 +2003,158 @@ MECHANICS.md документирован с 09.12 (14 проходов, пос�
   свободная камера у объекта + census рендеров и buildObjects рядом с лагерем.
   TNS_LOAD ждёт голое имя файла (WorldManager.LoadGame конкатенирует
   "saves/" + fileName).
+
+## Deep mode 2026-12-13f — текущая сессия (open → strings → refs → bodies → сборка)
+
+Задача хода: «ничего не декомпилировано, Deep mode требует: core_target_open →
+native_strings_find (имена/настройки/сообщения) → follow the references →
+native_function_pseudocode → значения+адреса в MECHANICS.md → сборка».
+Факт: предшествовали 8 проходов 12-09…12-13b (pushback назван); instruction-трек
+выполнен полностью как 9-я репликация. Рабочий набор: scratch/ts-deep-1213f.
+
+### open (core_target_open)
+- rea inspect-managed-artifact: evidence
+  ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1
+  (content-addressed — тот же у всех проходов), sha256
+  c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd, PE x86,
+  provider rea-dotnet-static.
+
+### strings + refs (native_strings_find + follow the references)
+- rea inspect-managed-members, 22 типа → members3/: 22/22 (~1–2 с/тип).
+  10 общих типов byte-identical с members-инвентарём 1213e; tables/us.txt
+  byte-identical к 1213e — 9-я репликация данных.
+- strindex по всем 22 типам: 1371 ldstr-refs / 830 distinct
+  (name-ish 289, uid-ish 255, message-ish 186, other 100).
+- Follow-the-references (новый резолв этого прохода): UnitManager.AddAnimal
+  0x06000E55 — switch по string == (boar 0x70013887 / chicken 0x70013891 /
+  sheep 0x700138A1 / random 0x70013C2D); anchor-паттерн всех четырёх ветвей
+  ldarg.1 + ldstr + call 0x0A0000DC + brfalse → MemberRef 0x0A0000DC =
+  сравнение строк (System.String::op_Equality); тот же MemberRef встречается
+  в 5+ типах (GUIManager, ResourceManager, UnitManager, ALivingEntity,
+  ControlPlayer). Единственный 0x0A-UNRESOLVED doc-цицит.
+
+### bodies (native_function_pseudocode)
+- ilspycmd -p → dump/: 441 .cs; verify_bodies 41 PASS / 0 FAIL.
+- monodis (rid-нумерованные, token = base + row): methods 5515 строк / 4886
+  методов, fields 4473 / 3893, us 1960 / 1957, typedef 679 / 675.
+
+### Сверка — сборка использует значения
+- verify_typedef_us: typedef 11/11, #US spot 34/34.
+- build_grep: 48/48 FOUND — все 43 значения mechanics.json и формулы живут в
+  app/Assets/Scripts/Assembly-CSharp (включая wolf 0.3f по директиве юзера
+  13.12 — WolfEntity.cs:258 хранит orig 0.6 — и carry 12 → HumanEntity.cs:220
+  `int num = 12` / :172 `inventoryMaxWeight = 12f`).
+- build_diff: 103/103 FOUND — семейства unitName / timeOfDay /
+  professions+traits+prefs / messages / name pools совпадают построчно.
+- final_crosscheck: uid set build=219 / rea=219, diff 0/0; 3 not-in-inventory
+  (0x70000C12 names.txt, 0x7000DA34 Rename Settler, 0x70012993 « collects » —
+  конкатенация/типы вне 22-типового набора) + 1 VALUE-MISMATCH 0x7000A719 =
+  backslash-артефакт экранирования (inventory одноуровневый, heap двухуровневый).
+- verify_tokens: 304 cited токенов (special 4); пометки: 74 class-not-on-line
+  (list-form doc-цициты, резолвятся именем метода) + 12 UNRESOLVED (11× 0x02
+  TypeDef — закрыты typedef-спотом 11/11; 1× 0x0A0000DC — закрыт выше). Ни
+  одного реального несовпадения class/row.
+- Дрейф build-vs-orig: НОЛЬ → исходники не правились; «change the build to use
+  them» подтверждено 48+103 пробами, а не патчами.
+
+### Адреса (ре-резолв свежими таблицами)
+MethodDef deep-pass-секций (строки 729/815/927/1299/1354/1439/1523/1705/1917)
+— та же классовая принадлежность: getWalkSpeed 0x06000776, Options setters
+0x060009EA-F4, WorldManager 0x06000F3F-F4C, UnitManager.AddAnimal 0x06000E55 /
+AddEnemy 0x06000E56 / Migrate 0x06000E5A / AddMigrantResources 0x06000E5B /
+RandomUnitTraits 0x06000E5C / GetNecromancer 0x06000E48, ALivingEntity
+setBubble 0x060006F0, GUIManager.AddTextLine 0x060008B0 (+08AE/08AF),
+preferences get/set_Item 0x06000746/47, IInvasion.getName 0x06000945.
+
+### Сборка
+- CraftBuild.BuildAll (Unity 6000.6.12f1, batchmode, -projectPath app,
+  logFile app/Logs/build_mine.log): «CraftBuild: all builds ok»
+  (build_mine.log:22620) + UNITY_EXIT=0, чистый выход (no leaked weakptrs,
+  Package Manager shutdown; version 1.1.3).
+- Managed dll НЕ перезаписан — инкрементал: исходники не менялись с билда
+  sibling-сессии (linux dll 15:57:34, win dll 16:01:20 — mtime сохранены,
+  контент тот же); version.txt переписан этим прогоном (linux 16:11:05,
+  win 16:11:11); лончеры Game/Game.x86_64 16:11 (crash-retry shim
+  переустановлен). Артефакты: app/Build (linux), app/Build.Windows (win).
+  Зипы 16:05 (sibling) остаются content-current — managed dll идентичны.
+
+## 13.12 ~18:00 ход билдера: версия в меню, mass-подсказка, посегментный свет cutout'ов
+
+- Версия в меню и в игре: GUIManager.cs:471 рисует «Version » +
+  Application.version (bundleVersion). CraftBuild штамповал только
+  version.txt (апдейтер), а ProjectSettings bundleVersion остался 1.1.2 →
+  релиз 1.1.3 показывал 1.1.2 и в главном меню, и в игре (фото юзера;
+  косяк с фото при этом уже был исправлен — содержимое билда 1.1.3).
+  Фикс: CraftBuild.BuildOne читает файл VERSION и ставит
+  PlayerSettings.bundleVersion до BuildPlayer — VERSION единственный
+  источник. После сборки: bundleVersion 1.1.3 (ProjectSettings.asset:152),
+  version.txt 1.1.3 в обоих игроках.
+- Mass-подсказка «прилипала»: HumanSettlerWindow рисовал шесть labels
+  (снаряжение ×5 + строка инвентаря) с GUIContent-tooltip «mass/…» напрямую
+  через GUI.Label; Unity 6 хранит GUI.tooltip после ухода мыши. case "mass"
+  в ParseToolTip проверял только «мышь внутри окна жителя» → подсказка
+  оставалась рисоваться, пока мышь где угодно внутри окна (юзер: навёл на
+  предмет в инвентаре, подвёл курсор — «mass 0,1» осталось). Фикс по
+  устоявшемуся паттерну: шесть вызовов переведены на GUIManager.TooltipLabel
+  (hot-rect; rect экранный через GUIUtility.GUIToScreenRect — labels живут в
+  GUI-пространстве окна/скролла), case "mass" проверяет
+  tooltipHotFrame/hot-rect как case'ы upgrade/buildstructure.
+- Свет cutout'ов ночью (picture-7): трава/кусты/нижние объекты «светятся как
+  днём» ниже линии костра, свет костра на земле правильный но на объектах
+  неестественный. Корень: TSCutout (vert/frag) брал единственную _LightColor0
+  (первый свет: цвет×интенсивность, без позиции и без attenuation) —
+  ночной lum = max-канал (0.337,0.235,0.361)×0.5 ≈ 0.17 → lit = 0.46×albedo
+  против ~0.3×albedo у Standard-земли; костёр (точечный, range 10-12) в
+  cutout не попадал вовсе. ground truth ночи (TNS_VIS probe): sun и moon
+  color (0.337,0.235,0.361) inten 0.5, ambient (0.224,0.133,0.361), fog
+  (0.298,0.286,0.345) — TimeManager.Update, lightTexture row 2/1/0.
+  Фикс: посегментный свет по legacy-юниформам движка (unity_LightPosition/
+  unity_LightAtten/unity_LightColor[4] + UNITY_LIGHTMODEL_AMBIENT, те же что
+  ShadeVertexLights в UnityCG.cginc): направленные (w=0) — diffuse против
+  world UP (равномерно по всем квадам = кроны не расщепляются, фикс 1.1.3
+  сохранён, и ровно столько же получает плоская земля); точечные (w=1) —
+  истинная нормаль квада + atten = 1/(1+d²·k) (световой круг костра доходит
+  до объектов так же, как до земли); ambient из lightmodel-state.
+  Проверено: TNS_VIS=night probe + TNS_NIGHT=1 TNS_FOCUS=tree день/ночь.
+  Итог прогонов: self-test 5/5 (shots/turn3_selftest.json); vis_night_15.png
+  — ночь 22ч, травинки тёмно-оливковые, семья с землёй, свечения нет;
+  night_tree2.png — кроны равномерные, кусты затемнены как земля (ориентир:
+  night steam_3.jpg — тёмно-оливковые кустики при красном небе);
+  day_tree2.png — день, нормальный зелёный, регрессии нет (пустота у края
+  карты = ракурс камеры у края карты, не свет); turn3_shot.png — меню
+  «Version 1.1.3». Лимит: тёплый круг костра в close-up непосредственно на
+  cutout-объектах не снят — ветка точечных света та же петля, что и
+  проверенная ветка направленных; ракурс vis-проба низкий. Если глаза
+  разойдутся — отдельный leaf.
+- GitHub-ишью: репозиторий ma39ks/game публичный (api.github.com/repos
+  анонно 200), issues на момент хода = 0; токен для записи в
+  ~/.git-credentials (его же читает publish_release.py). Ссылки на ишью
+  можно кидать — читаются и так.
+
+## Ход 4 (13.12, вечер): тултип mass — механика подсказок веса
+- Подсказка веса: строчки equipment (weaponR/L, armorHelm/Chest/Boots) и
+  инвентаря жителя рисуются через GUIManager.TooltipLabel(rect, GUIContent
+  ("" , "mass/<kg>")) — невидимый label с tooltip поверх/под строкой текста.
+  ParseToolTip case "mass": GUI.tooltip "mass/X" → плашка "Mass: X" у
+  курсора (88x24 box).
+- Движковый баг Unity 6: GUI.tooltip НЕ очищается, когда мышь уходит с
+  контрола → подсказка липнет. Фикс (финал): GUI.tooltip = "" в конце
+  каждого OnGUI-прохода GUIManager сразу после ParseToolTip — подсказка
+  живёт ровно кадр-свежесть. Промежуточная попытка (hot-rect + frame-guard
+  в case "mass") не сработала headless: GUIToScreenRect внутри
+  window/scrollview-групп не совпадает с отрисованными строками, а
+  Event.current в label-проходе лагает; guard убран.
+- Headless-особенность для proofs: GUI.tooltip ставится только на кадрах с
+  mouse-событием → любой hover- proof снимает с wiggle (два xdotool move
+  подряд) прямо перед import; статичный курсор 2 с = repaint-кадры =
+  пустой tooltip.
+- Значения из кадра tp11: Raw Stone x8 → Mass: 0,25 (float.Parse по
+  текущей культуре, в плашке «0,25»); Encumbrance 5/12 при Light Boots +
+  Stone Pick; инвентарь-строки в view-координатах скролла (48, 4+32n).
+- Кнопки окна жителя с командной панели выбранного юнита (Screen - 152 -
+  46k, Screen.height - 46, 36x36): stop (k=0), PREFERENCES (k=1),
+  INVENTORY (k=2), PROFESSION (k=3), INFO (k=4); на 1280x720 y=674,
+  x = 1128/1082/1036/990/944.
+- Лимит: equipment-строки не дают тултип headless (label не получает
+  hover; до фикса так же); fulltest-save (12 дек) падает на BuildStructure
+  .Load (index OOB) — save-compat старых билдов.

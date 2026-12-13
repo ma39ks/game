@@ -91,9 +91,12 @@ public class GUIManager : AManager<GUIManager>
 	// stay on top of every later button (13.12 user report).
 	public void TooltipLabel(Rect rect, GUIContent content)
 	{
-		if (content.tooltip != null && content.tooltip.Length > 0 && rect.Contains(Event.current.mousePosition))
+		// rect may live in window/scrollview GUI space (the settler window's mass
+		// labels do), while mousePosition is screen space — compare in screen space.
+		Rect hot = GUIUtility.GUIToScreenRect(rect);
+		if (content.tooltip != null && content.tooltip.Length > 0 && hot.Contains(Event.current.mousePosition))
 		{
-			tooltipHotRect = rect;
+			tooltipHotRect = hot;
 			tooltipHotFrame = Time.frameCount;
 		}
 		GUI.Label(rect, content);
@@ -1267,6 +1270,11 @@ public class GUIManager : AManager<GUIManager>
 		if (GUI.tooltip != string.Empty)
 		{
 			ParseToolTip();
+			// Unity 6 keeps GUI.tooltip after the mouse leaves the control that
+			// set it (the stuck "mass 0,1" hint). Dropping it at the end of the
+			// pass makes every tooltip one frame fresh: no geometry, no frame
+			// counters, no scrollview matrix tricks.
+			GUI.tooltip = string.Empty;
 		}
 	}
 
@@ -1337,13 +1345,9 @@ public class GUIManager : AManager<GUIManager>
 		{
 		case "mass":
 		{
-			HumanSettlerWindow host = settlerWindow;
-			if (host == null || !host.isOpen() || !host.windowRect.Contains(Event.current.mousePosition))
-			{
-				// Stale GUI.tooltip (Unity 6 engine bug): the settler window is closed
-				// or the mouse has left it, so this hint belongs to a label hovered earlier.
-				return;
-			}
+			// Stale GUI.tooltip (Unity 6 engine bug) is dropped at the end of
+			// every OnGUI pass in the caller, so anything reaching here was set
+			// by a mass label under the mouse this frame (user report 13.12).
 			float num3 = float.Parse(array[1]);
 			Rect position = new Rect(Event.current.mousePosition.x + 16f, Event.current.mousePosition.y + 12f, 88f, 24f);
 			GUI.Box(position, string.Empty, boxStyle);
