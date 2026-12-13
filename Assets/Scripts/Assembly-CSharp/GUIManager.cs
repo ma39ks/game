@@ -454,7 +454,7 @@ public class GUIManager : AManager<GUIManager>
 
 	private void Start()
 	{
-		version = "Beta Version 1.71";
+		version = "Version " + Application.version; // our build's version, not the orig's "Beta Version 1.71" (user 13.12); bundleVersion in ProjectSettings is the single source
 		inStartMenu = true;
 		inGame = false;
 		resPosIndex = -1;

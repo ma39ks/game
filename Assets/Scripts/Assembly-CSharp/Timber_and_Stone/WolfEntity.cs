@@ -255,7 +255,7 @@ internal class WolfEntity : ALivingEntity
 
 	public override float getWalkSpeed()
 	{
-		return 0.6f;
+		return 0.3f; // orig 0.6 (decompiled WolfEntity.cs:258); halved by user directive 13.12 so wolves move slower
 	}
 
 	public override int getBaseDamage()

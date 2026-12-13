@@ -1404,3 +1404,68 @@ open → strings → refs → bodies → сборка (подробности и
   unk_1a4c2 закрыт (core-unknown-edit, resolved). Остаток без изменений:
   поведение mechanics.json против рантайма не измеряется харнессом; shot.png
   из гостя не выгружен; sshd в гостя не поднят.
+
+## 13.12 (builder-ход, Craft Anything): исходник + 4 пункта юзера + контуры
+- Исходный код: закрыт earlier-ходом (README «Как модифицировать»,
+  PluginManager.cs); этот ход — фиксы по обратной связи юзера (picture-3.png).
+- Белые контуры в старом сейве: корень найден sibling-сменой (ночь) и
+  подтверждён здесь: BlockStone2.cs:13 звал GetTexture("Vanilla/stone1_d.png")
+  — тайл не существовал ни в одном тайлсете → miss → rect угла атласа (0,0) →
+  все грани id-2 «Stone» семплили угловой тексел (серые простыни; после
+  atlas-clear magenta). Грани id-2 живут в submesh 0, а corner-drop фикса
+  09.12 (BlockRenderCords.GenerateMesh) охраняет только submesh 2 → заплатки
+  пережили фикс. Правка: существующий тайл vanilla/stone/stoneA0_d.png
+  (в Build/tiles есть). Метрика sibling: magenta-семейство кадра 14,19% →
+  0,02% (shots/loadfix.png); «[Dev] Texture not found» = 0. Мой независимый
+  прогон TNS_LOAD + --self-test на ЗАГРУЖЕННОМ сейве юзера: DumpDiag
+  «cutout face uv census (chunks=207 tris=99012 uvZero=0 uvOutsideTiles=0)».
+  Пересоздание сейва НЕ нужно (дефект mesh-time): подтверждено разбором
+  terrainobjectdata — у всех 404 tree + 372 shrub flag=0 (очередь пуста),
+  т.е. сейв не хранит ни.mesh, ни очередь, дающую контуры.
+- Probe TNS_LOAD (CraftDriver): грузит сейв юзера поверх fresh world,
+  пер-ютная инвентаризация + census рендеров + принудительный полдень;
+  работает и в --self-test (RunSelfTest preLoaded ветка).
+- Версия: GUIManager.cs:457 «Beta Version 1.71» → "Version " +
+  Application.version; bundleVersion 1.1.2. Кадр load_repro/loadfix:
+  «Version 1.1.2» внизу слева.
+- Волки: WolfEntity.getWalkSpeed 0.6 → 0.3 (вдвое, указание юзера);
+  probe-ожидание wolfSpeed обновлено на 0.3 (иначе mechanics MISMATCH).
+- Сон: новый шаг self-test «sleep» — bed tag Bed + BuildStructure, hp 35%,
+  GetSleepTask+interruptTask, меряем hp 6 с: PASS на свежем мире (Alys/
+  Victor 35.02→35.76) И на загруженном сейве (James 35.02→35.77), task
+  TaskSleep, regen engaged. Итого self-test 5 шагов.
+- Прогоны: build ok (CraftBuild, 0 CS errors); self-test 5/5 (selftest_
+  1213b/1213c); self-test на сейве: move/act/sleep/hud PASS + mechanics
+  FALSE только на worldSize (16,48,16) vs ожидание Small — артефакт probe,
+  не игры.
+- Открытые лимиты (записаны, не молча опущены): (a) 2585 chunk-рендеров с
+  null mesh после LoadGame = тёмные прямоугольники-дыры в кадре repro —
+  отдельный leaf пути load (не контуры); (b) 26 ALivingEntity в сцене вне
+  cp.units (животные не отслеживаются фаCTION-списком); (c) белые
+  «простыни» на модельках (фургон/волк) из фото юзера не подтверждены
+  ни одним кадром — нужен кадр юзера с той же позиции.
+
+## 2026-12-13 09:10–09:40 MSK — ход билдера (check 28): self-test не уложился в 90 с
+Симптом платформы: «Game took longer than 90 s and was stopped» — отчёта нет,
+diag.txt есть (проход move+DumpDiag засвидетельствован), watchdog не успел:
+считал 80 с НАКОПЛЕННЫМИ кадрами от первого кадра, а холодный первый запуск
+нового билда (09:04:29, страта держит GPU 100%) тратит часть 90-секундного
+окна ещё до первого кадра + на шейдеры игровой сцены (меню-скриншот платформы их
+не греет). Тёплый прогон того же билда — 29.5 с, 5/5 (замер 09:08).
+Правки в CraftDriver.cs:
+- Watchdog: отсчёт по реальному времени от старта процесса (CraftRuntime.
+  WallSeconds, ставится в BeforeSceneLoad) вместо кадров, порог 65 с — отчёт
+  гарантированно пишется внутри 90-секундного окна проверяющего при любом исходе.
+- TMark: фазовые метки в player.log (boot/spawn/move/act/mechanics/hud/sleep,
+  wall-секунды) — следующий таймаут назовёт фазу-пожирателя.
+- Сон: наблюдение восстановления 6 с → 3 с (замер 35.00→35.37, порог 0.01 —
+  запас 37x); 15-с ожидание engage осталось (cap, выходит раньше).
+- Move: оседание рига 30 кадров → 15 (MoveToPosition снапует transform.position
+  мгновенно — ControlPlayer.cs:247; кадры нужны только на поправку рига).
+Прогоны: BuildAll x2 (linux+win, 0 CS errors); self-test вручную под 100% GPU:
+26.7 с, 5/5 (метки: boot 0, spawn 7, move 7, act 18, mechanics 18, hud 18,
+sleep 21); rebuild_check (CLI): build/app-screenshot/game-self-test/credits
+passed, mechanics passed-incomplete (47 values, поведение против оригинала не
+замерялось — платформа сама говорит, что билдер-тур это не закрывает).
+Не тронуто: DumpDiag (~11 с, но нужен qa_sweep и визуальной работе); пороги
+шагов; FullTest (watchdog 420 с теперь тоже по часам — семантика та же).

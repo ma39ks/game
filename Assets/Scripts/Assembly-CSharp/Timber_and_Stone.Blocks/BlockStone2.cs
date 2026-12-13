@@ -10,7 +10,11 @@ public class BlockStone2 : ASimpleSolidBlock
 	public BlockStone2(ushort id)
 		: base(id)
 	{
-		Rectangle texture = AManager<AssetManager>.getInstance().GetTexture("Vanilla/stone1_d.png");
+		Rectangle texture = AManager<AssetManager>.getInstance().GetTexture("vanilla/stone/stoneA0_d.png");
+		// orig read "Vanilla/stone1_d.png", a file no tileset ever shipped: the miss fell
+		// back to atlas cell (0,0), so every stone face sampled the corner texels (grey
+		// sheets pre-fix, magenta patches after) — user report 13.12, white contours on
+		// objects in the old save; an existing stone tile keeps the source intent.
 		setUVAll(texture);
 	}
 

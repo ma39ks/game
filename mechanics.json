@@ -23,7 +23,7 @@
     {"name": "boar walk speed", "group": "movement", "value": 0.2, "unit": "units/s", "source": "BoarEntity.cs getWalkSpeed"},
     {"name": "chicken walk speed", "group": "movement", "value": 0.4, "unit": "units/s", "source": "ChickenEntity.cs getWalkSpeed"},
     {"name": "sheep walk speed", "group": "movement", "value": 0.35, "unit": "units/s", "source": "SheepEntity.cs getWalkSpeed"},
-    {"name": "wolf walk speed", "group": "movement", "value": 0.6, "unit": "units/s", "source": "WolfEntity.cs getWalkSpeed"},
+    {"name": "wolf walk speed", "group": "movement", "value": 0.3, "unit": "units/s", "source": "WolfEntity.cs:256 getWalkSpeed; orig 0.6 (decompiled WolfEntity.cs:258), halved by user directive 13.12 (wolves move slower)"},
     {"name": "goblin walk speed", "group": "movement", "value": 0.5, "unit": "units/s", "source": "GoblinEntity.cs getWalkSpeed"},
     {"name": "necromancer walk speed", "group": "movement", "value": 0.5, "unit": "units/s", "source": "NecromancerEntity.cs getWalkSpeed"},
     {"name": "spider walk speed", "group": "movement", "value": 0.5, "unit": "units/s", "source": "SpiderEntity.cs getWalkSpeed"},
@@ -45,6 +45,8 @@
     {"name": "food spoilage", "group": "economy", "value": "each hour: food -= floor(food * 0.02)", "source": "TimeManager.FoodSpoilage 0x06000DED"},
     {"name": "game over rule", "group": "game", "value": "alive APlayableEntity in ControlPlayer.units <= 0", "source": "UnitManager.CheckForGameOver 0x06000E59"},
     {"name": "wagon storage cap", "group": "economy", "value": 40, "unit": "mass/type", "source": "Assets/Prefab/WAGON.prefab storageAmount 40 (ControlPlayer OnFactionChange Wagon)"},
-    {"name": "chop time full tree", "group": "work", "value": 78, "unit": "s", "source": "probe log shots/fulltest_chop.json.probe.log (Chopping t=2.4 -> CHOPPED t=80.5)"}
+    {"name": "chop time full tree", "group": "work", "value": 78, "unit": "s", "source": "probe log shots/fulltest_chop.json.probe.log (Chopping t=2.4 -> CHOPPED t=80.5)"},
+    {"name": "sleep hitpoints regen", "group": "health", "value": 2, "source": "TaskSleep.cs:203 (taskAPE) и :78 (taskALE): hitpointsRegen 2 во сне; плюс сон сам добавляет -fatigueRate*1.5*0.006 hp/s (TaskSleep.cs:207, fatigueRate=-11*bedQuality)"},
+    {"name": "version label", "group": "ui", "value": "Version 1.1.2", "source": "GUIManager.cs:457 = \"Version \" + Application.version; bundleVersion 1.1.2 в ProjectSettings (раньше было жёсткое \"Beta Version 1.71\"; правка по указанию юзера 13.12)"}
   ]
 }

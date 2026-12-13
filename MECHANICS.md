@@ -1519,3 +1519,452 @@ artifact+members одним драйвером).
   206 адресов, 41 формула/правило и 45 значений mechanics.json сверены;
   сборка использует все значения (нулевое расхождение), пересобрана
   и самопротестирована 4/4.
+
+## Deep mode 2026-12-13 01:30 — текущая сессия (open → strings → refs → bodies → сборка)
+
+Посылка таска «декомпиляции ещё не было» не подтвердилась пятый раз подряд:
+MECHANICS.md документирован с 09.12 (14 проходов, последний — 12-12 23:30).
+Выполнен СВЕЖИЙ проход тела таска тем же маршрутом (managed-цель: REA-метаданные/
+адреса + ilspycmd-тела); рабочий набор `ts-deep-1213/` (run_all.sh: monodis-
+таблицы → ilspycmd-дамп → REA artifact+members одним драйвером).
+
+- core_target_open: свежий `rea inspect-managed-artifact` (REA 6.8.0): SHA-256
+  c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd,
+  PE x86 (machine 332), 1 174 016 байт, MVID `9d8884c3-f3e9-443b-a4e9-72363d50f6b9`,
+  метаданные complete (4886 MethodDef / 3893 Field / 675 TypeDef / 1957 #US) —
+  evidence `ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1`
+  (content-addressed — тот же ID, что у проходов 02:55/08:40/10:28/11:50/12:30/23:30).
+- native_strings_find: свежие monodis-таблицы (`--method` / `--fields` /
+  `--userstrings` / `--typedef`): 4886 methods / 3893 fields / 1957 #US /
+  675 typedef — все байт-в-байт идентичны таблицам 12-12 23:30 (седьмая
+  репликация; ловушка прогона: флаг monodis — `--fields` во МНОЖЕСТВЕННОМ,
+  с `--field` stdout пуст). `rea inspect-managed-members` заново ×22 типа
+  (13 голое имя + 8 животных с префиксом `Timber_and_Stone.` +
+  `Timber_and_Stone.Tasks.WorkChopTree`) → `ts-deep-1213/members3/`:
+  22/22 JSON байт-в-байт идентичны набору 12-12 (830 user_strings).
+  Спот-чек 22 литералов по свежему heap — 22/22: «Game Paused.» 0x70013777,
+  «Spawned » 0x70014351, « invasion!» 0x70014363, «Spawned random invasion!»
+  0x70014385, «Game Speed: » 0x70013791, «Double» 0x700137AB, «Morning»
+  0x700136CF, trait.strongback/weakback/athletic/sluggish 0x9C95/9CB7/9CD5/9CF3,
+  «.tass.gz» 0xA7C4, «Draw Distance:» 0xC9AF, starvation 0x96AD, « has died!»
+  0x70009763, « is slain by » 0x70009779, config.sav 0xE24C, saves.sav 0x142E5,
+  «Game saved.» 0x1449D, «No Behavior Set» 0x968D, «Chopping Tree» 0x12953,
+  « collects » 0x12993. (Починен регистр ключей spot-скрипта: SPOT-ключи
+  верхним регистром, ключи таблицы нижним — попадали только офсеты без букв;
+  нормализованы обе стороны — известный pitfall, сама таблица целая.)
+- refs (method-level, из свежих CIL-якорей members3): 694 ldstr-ссылки по 8
+  ключевым типам; цитируемые в документе refs сохранились: TimeManager.Start
+  0x06000DE6 → «Morning» 0x700136CF; pause 0x06000DE8 → «Game Paused.»; play
+  0x06000DEA → «Game Speed: » + «Double»; OnTheHour 0x06000DEC; WorldManager
+  Update 0x06000F43 → «Spawned » + « invasion!» + «Spawned random invasion!»;
+  ReadSavesSav 0x06000F3F → «saves/saves.sav» 0x700142E5; GetSaveDataFiles
+  0x06000F40 → «saves/» + «*.tass.gz» 0x70014305; UnitManager.SpawnMerchant
+  0x06000E45 → «Merchant»; WorkChopTree..ctor 0x06000CC2 → «Chopping Tree»;
+  ALivingEntity.Update 0x060006C9 / interruptTaskIgnoreAlive 0x060006E7 →
+  «No Behavior Set» 0x7000968D, UpdateUnit 0x060006CA → starvation 0x700096AD,
+  TakeDamage 0x060006DC → « has died!» / « is slain by ».
+- Сверка адресов по свежим таблицам (verify_tokens): methods=4886 fields=3893
+  us=1957; 211 цитируемых токенов (4 специальных) — MethodDef ok=87,
+  Field ok=20, #US ok=89; unresolved/bad=52 = 11 TypeDef 0x02… (monodis
+  --typedef 11/11 OK, 675 строк: ChunkManager 0x020000B5 … WorldManager
+  0x02000214) + 41 списочной формы class-not-on-line (31 разрешены именем
+  метода, 10 полей — field-таблицей); остальное — namespace-префиксный шум
+  (BoarEntity vs Timber_and_Stone.BoarEntity …). #US-значения 34/34;
+  цитируемые #US 85/85 в heap; 82/85 в members-inventory (3 известных
+  исключения: names.txt 0x70000C12, Rename Settler 0x7000DA34, « collects »
+  0x70012993 — конкатенация); 1 escape-расхождение формата (0x7000A719 —
+  JSON-инвентарь vs monodis, строка та же).
+- native_function_pseudocode: свежий ilspycmd 8.2.0-дамп того же DLL
+  (`ts-deep-1213/dump`, 441 .cs — diff с дампом 12-12 ПУСТ, седьмая
+  репликация дерева дампов) + verify_bodies 41/41 PASS (TimeManager
+  Start/Update/play/isDayTime/OnTheHour/FoodSpoilage; HumanEntity
+  Awake/WalkSpeed/BaseDamage/TakeDamage/isSafeToEat; ALivingEntity
+  Update/UpdateUnit; 8 животных speed + Wolf/Goblin/Skeleton damage +
+  Skeleton Courage/Awake; WorldManager CreateNewGame/GetEdgePosition;
+  GUIManager StartMenuGUI; DesignManager SelectingBuildArea; ResourceManager
+  RegisterResources; Options Start; ControlPlayer MoveToPosition/
+  FullControlCamera; UnitManager SpawnMerchant/CheckForGameOver; ChunkData
+  ..ctor; ChunkManager chunkSize/voxelSize).
+- Сборка (drift): 48 проб по `app/Assets/Scripts/Assembly-CSharp` +
+  WAGON.prefab — 47 FOUND; единственный MISS — известный пробник carry
+  (переменная в сборке называется `num`; значения 12/15/10 и формула
+  0.65/(Pow(w/num,4)+1) подтверждены HumanEntity.cs:219-230). WAGON
+  storageAmount 40; ResourceManager craftingTime 94, uid 223 вхождения /
+  219 уникальных — множество uid ИДЕНТИЧНО REA-inventory (final_crosscheck:
+  diff пуст в обе стороны). Нулевого расхождения — сборка уже использует
+  все 45 значений mechanics.json; правки кода не потребовались.
+- Пересборка 01:32: `CraftBuild.BuildAll` (обе платформы): PlayerBuildInfo
+  `success:true` ×2 (1135/3693 мс), «CraftBuild: all builds ok»,
+  Logs/build_mine.log, UNITY_EXIT=0 (230 с); Build/ и Build.Windows/ свежие:
+  Windows data-файлы 01:32:17, Linux — инкрементальный таргет (data-файлы
+  01:05:40, содержимое не менялось — сборка параллельной сессии 01:05);
+  managed Assembly-CSharp.dll байт-стабилен с 12-12 22:04 (исходники не
+  менялись — нулевой drift по build_grep); нативный ELF Game.real + retry-shim
+  сохранены (Build/Game и Build/Game.x86_64 = shim-скрипты).
+  Само-тест пересобранной сборки (`--self-test /tmp/selftest_deep_1213.json`,
+  DISPLAY=:0): move/act/mechanics/hud — 4/4 PASS, exit 0 (Small 8x48x8,
+  8 поселенцев, камера 6,78 м, timeScale 1→0→1, timeIncrement ratio 0,999;
+  40 mechanics-проверок OK: скорости 8 животных + купец 0,37, traits
+  athletic/sluggish/base, water 0,5 / road 1,5 / boots, foodSpoilage
+  131→2, hpRegen, cameraOffset (0, 2,5, −3), recipes 94/93, silver/gold
+  2/1, carry 12/10/15, gameOverRule, pauseKey P, menuKey Escape; 6 static-only
+  сверены с декомпиляцией; rendering=True, spread 0,1).
+- Вывод: тело таска пройдено свежим циклом open → strings → refs → bodies →
+  сборка; таблицы/дамп/инвентарь — седьмая байт-идентичная репликация; все
+  211 цитируемых адресов, 41 формула/правило и 45 значений mechanics.json
+  сверены; сборка использует все значения (нулевое расхождение), пересобрана
+  и самопротестирована.
+
+## Turn 13.12 (утро): исходный код + четыре пункта юзера
+- Пункт 1 (исходный код для модификации, не модами): закрыт ранее этим же
+  днём — README «Как модифицировать» + точка входа PluginManager.cs; всё
+  игровое — C# в app/Assets/Scripts/Assembly-CSharp/ (перевод декомпиляции,
+  адреса/цитаты в MECHANICS.md), оригинальные файлы игры — в Assets/ (CREDITS.md).
+- Версия (указание юзера): GUIManager.cs:457 было жёсткое «Beta Version 1.71»
+  (строка оригинала) → «Version " + Application.version; bundleVersion = 1.1.2
+  в ProjectSettings — единственный источник, низ экрана теперь показывает нашу.
+- Волки (указание юзера, «числа урона замедлить вдвое… чтобы двигались
+  медленнее»): WolfEntity.cs:256 getWalkSpeed 0.6 → 0.3 (ориг 0.6,
+  декомпилированный WolfEntity.cs:258). damage-числа не тронуты — боёвка
+  «всё работает».
+- Сон/выздоровление (не проверена юзером): TaskSleep.cs — две задачи:
+  taskALE (животные): fatigueRate=-11, hitpointsRegen 2, ждёт fatigue>=level;
+  taskAPE (поселенцы): кровать = BuildStructure tag «Bed», isBuilt,
+  !beingBuilt, !isOccupied, !beingUsed (FindBeds ANY/OWNED); reserve →
+  walk → анимация sleepbedL/R → лечение hp += -fatigueRate*1.5*0.006/s
+  (TaskSleep.cs:207) + пассивный regen 2*(maxHP/16000+1/160)/s; триггер
+  UnitAIHelper.GetSleepTask: hp/maxHP <= sleepWhenInjured (дефолт 0.8) +
+  есть кровать + isSafeToSleep + preferences["sleep.autonomous"].
+  Новый шаг само-теста «sleep»: поселенцу 35% HP + straw bed → ждём regen>=2
+  (до 15 с) → меряем hp за 6 с; PASS если hp вырос. (5 шагов: move/act/
+  mechanics/sleep/hud.)
+- Белые контуры в старом сейве (картинка picture-3.png + сейв
+  «New Settlement.tass.gz» 247 KB, 12 секций; юниты: 20 chicken, 14 boar,
+  8 sheep, 2 skeleton, 4 wolf; 372 Shrub + 404 Tree): сейв хранит только
+  voxel-типы (ChunkDataSave), mesh пересобираются при загрузке → дефект не
+  в сейве, а в runtime-рендере после LoadGame. Гипотеза (не доказана):
+  текстура-группа/атлас инициализируется после LoadGame (тот же класс
+  дефекта, что чинился 09.12 — TextureGroupWeeds lazy-load), либо
+  GetTexture-miss → uv=(0,0) → белый угол атласа (205,205,205). В кадре
+  юзера также «[Dev] Texture not found: unknown_alpeng». Инструмент:
+  probe TNS_LOAD=<file.tass.gz> в CraftDriver — грузит сейв юзера поверх
+  fresh Small world и логивает пер-ютную инвентаризацию (тип, позиция,
+  renderer, mesh, material, _MainTex) + кадр --screenshot; виновник
+  называется одним прогоном. РЕЗУЛЬТАТ — ниже после прогона.
+
+### 13.12 probe-результаты TNS_LOAD (сейв юзера, Big-Endian разбор .tass.gz)
+- Формат секций terrainobjectdata: [ushort BE len][BE-имя][BE ver][body];
+  TreeFlora/Shrub body = 6f+4+1 = 29 байт. Флаги inChopQue/onFire/destump:
+  404 дерева и 372 куста — У ВСЕХ flag=0 → очередь деbusch/чопы в сейве
+  пуста, гипотеза «белые = queued-материалы из сейва» ОТВЕРГНУТА разбором.
+- Кадр repro (ночь, LoadCamera): «Version 1.12» (= Application.version,
+  bundleVersion 1.1.2) внизу слева — версия работает; ОГРОМНЫЙ ЧЁРНЫЙ
+  прямоугольник-дыра в террейне; юниты видны; animals не в кадре.
+- Инвентаризация рендеров после LoadGame (16-й кадр):
+  inSceneUnits=40, cpUnits=16 → 24 ALivingEntity в сцене ВНЕ списка
+  factions (животные инстанцированы — wolf_Atlas x2 — но не отслеживаются);
+  TAS/TerrianShader: x11369 с mesh + x2585 с NULL MESH (дыры террейна);
+  objecttextures|objecttextures_0 x941 с mesh; textures|textures x94;
+  nomat|notex|nullmesh x320 (невидимые, mesh null); SightRange x16.
+- Кадр loadfix.png (sibling-сессия, тот же сейв, побережье): по террейну
+  расседаны БЛЕДНЫЕ cross-quad крестики — класс «uv0=(0,0) → угол атласа
+  (205,205,205)» из 09.12 (TextureGroupWeeds), но на пути LOAD; днём
+  (фото юзера) те же крестики = белые контуры у телеги и за кустами.
+- Флаги/очередь отпадают, mesh-null-дыры и крестики остаются. Проверка
+  виновника крестиков: DumpDiag «cutout face uv census» (uvZero/uvOutside)
+  на ЗАГРУЖЕННОМ мире — TNS_LOAD теперь и в --self-test (RunSelfTest),
+  один прогон даёт кадр + diag.
+
+### РЕЗУЛЬТАТ TNS_LOAD-прогона и фикс контуров (13.12, поздний вечер)
+Сейв `saves/New Settlement.tass.gz` (декод секций: id 2 «Stone» = 3748 блоков,
+3460 из них в верхних 5 слоях, ~40 чанков) загружен в текущую сборку через
+`TNS_LOAD=New Settlement.tass.gz --screenshot` (shots/loadfix.png, 16 settlers).
+- База (сборка ДО фикса, тот же сейв): magenta-семейство пикселей кадра
+  **14.19 %** (scratch/contours/r8seq/s000.png, метрика r>g*1.35, b>g*1.05,
+  30<r<160, g<70 — ночной магента Cell (0,0) атласа).
+- После фикса: **0.02 %** (shots/loadfix.png). Строки «[Dev] Texture not
+  found» в логе прогона: **0** (и у юзера была в том же семействе).
+- Корень: `BlockStone2.cs:13` просил `GetTexture("Vanilla/stone1_d.png")` —
+  такого файла нет ни в одном тайлсете (ни в Build/tiles, ни в extracted
+  оригинала): miss → corner rect (0,0) → каждая грань id-2 семплила угловой
+  셀 (до atlas-clear = серый 205, после = magenta debug-текселы
+  TextureManager.cs:105-117). Грани id-2 идут в submesh 0, а corner-drop
+  ночного фикса (BlockRenderCords.GenerateMesh) охраняет только submesh 2 →
+  заплатки выживали фикс. Правка: существующий тайл `vanilla/stone/stoneA0_d.png`.
+- Пересоздание сейва не обязательно (дефект mesh-time, не save-time);
+  позиционность юзера объясняется тем, что outcrops id-2 лежат не везде.
+  Белые «простыни» на модельках (фургон/волк) в том же кадре не подтвердились:
+  в loadfix-кадровке фургона нет, пер-ютная инвентаризация TNS_LOAD чистая
+  (mat=SightRange, mesh ok) — остаётся открытым лимитом (нужен кадр юзера
+  с той же позиции в новом сейве).
+- Версия в логе: «Version 1.1.2» (GUIManager.cs:457 = "Version " +
+  Application.version; bundleVersion 1.1.2 проставляется CraftBuild из app/VERSION).
+- Сон: шаг само-теста «sleep» живой — GetSleepTask + TaskSleep: hp
+  35.0 → 35.75 за 6 s, task=TaskSleep, regen engaged (TaskSleep.cs:176/203/207).
+
+## Deep mode 2026-12-13 09:00 — ИМЕНА / НАСТРОЙКИ / СООБЩЕНИЯ (свежий проход: core_target_open → native_strings_find → refs → native_function_pseudocode → сборка)
+
+Посылка таска «декомпиляции ещё не было» не подтвердилась (как 10-13.12):
+`.decompiled/csharp` полон (441 файл), MECHANICS.md документирован с 09.12
+(последний проход — сегодня 01:30). Новая грань таска — три семейства имён/
+настроек/сообщений, которых раньше не было отдельной таблицей адресов
+(документированы были числа/формулы). Выполнен СВЕЖИЙ проход: REA-открытие →
+строковый индекс 30 типов → refs строк→функций по CIL-якорям (что именно
+делает каждый ldstr: stfld в какое поле / какой sink) → тела 13 функций
+из свежего ilspy-дампа → сверка со сборкой → пересборка.
+
+- core_target_open (два канала): (а) MCP rea-сервер (rea-agents 6.8.0, работает
+  с 07.12): `binary_session` — цель открыта = Assembly-CSharp.dll,
+  sha256 c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd,
+  PE x86; (б) свежий CLI `rea inspect-managed-artifact` — тот же SHA/MVID
+  9d8884c3…, метаданные complete (4886 MethodDef / 3893 Field / 675 TypeDef /
+  1957 #US), evidence `ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1`
+  (content-addressed — тот же ID, что у всех предыдущих проходов).
+  Проба `procedure_pseudo_code` (0x06000DEC) → provider_unavailable
+  (ghidra/hopper/ida/kuna не установлены) — подтверждение маршрута из skill:
+  managed-цель = CIL-якоря rea + тела ilspycmd; все вызовы REA — синхронные.
+- native_strings_find: `rea inspect-managed-members` ×30 типов (10 голое имя:
+  TimeManager, Options, GUIManager, WorldManager, UnitManager, ResourceManager,
+  ControlPlayer, DesignManager, HumanEntity, ALivingEntity + Utility.UnitAIHelper
+  + 8 животных Timber_and_Stone.* + AchievementManager/DesignationManager/
+  UnitGroup + 6 Invasion (5 генераторов + IInvasion) + 2 Tasks (WorkChopTree,
+  TaskSleep)) → `ts-deep-1213e/members/`: **1512 ldstr-ссылок, 919 различных
+  строк** (296 name-like / 240 message-like / 286 uid-like). Репликация:
+  10 типов, общих с набором 12-13, — байт-в-байт идентичны. Свежие monodis-
+  таблицы (4886/3893/1957/675; формат — нумерация СТРОК: token = base + row).
+- refs (строка → функция → что делает ldstr, анализ следующей инструкции):
+  `unitName` = поле **0x0400041A** (string; ставится в Start() каждого типа,
+  читается сообщениями смерти и «spotted by»); `timeOfDay` = **0x04000927**;
+  sink сообщений = **GUIManager.AddTextLine(string, Transform, bool)
+  0x060008B0** (+ оверлоады 0x060008AF «string» и 0x060008AE «msg, Exception»);
+  preferences-индексер get_Item **0x06000746** / set_Item **0x06000747**;
+  setBubble **0x060006F0**; IInvasion.getName() **0x06000945** — реализации в
+  ВЛОЖЕННЫХ классах *InvasionGenerator/*Invasion (сам генератор ldstr не несёт);
+  пулы имён = public-поля **0x0400097B randomNames / 0x0400097C
+  randomNamesFemale / 0x0400097D randomSurNames / 0x0400097E randomPledgeNames**
+  — в коде не присваиваются НИГДЕ, значения сериализованы в сцене
+  Assets/Scenes/0.7.unity (строки 9274-9535: 100 мужских Geoffrey/Edgar/Ivo…,
+  100 женских Adela/Ysabel/Agnys…, 58 фамилий Bell/Mason/Mallowburne…,
+  ~110 pledge-имён включая «Voobr McMutton», «Hiro Protagonist»).
+- native_function_pseudocode: свежий ilspycmd 8.2.0-дамп (441 .cs, diff с
+  .decompiled/csharp ПУСТ — восьмая байт-идентичная репликация) + прочитаны
+  тела: UnitManager.RandomName / AddHumanUnit / RandomUnitTraits / SpawnMerchant;
+  TimeManager pause / play(float) / OnTheHour; ALivingEntity TakeDamage /
+  EnemyCheck; WorldManager Update / SaveGame; HumanEntity Start; Options Start;
+  GUIManager AddTextLine ×3; GoblinInvasionGenerator (+ CreateUnits).
+
+### Имена (NAMES)
+- unitName (поле 0x0400041A, ldstr → stfld): **Boar** BoarEntity.Start
+  0x06000752 (0x70009A09), **Chicken** 0x0600075D (0x70009A13), **Sheep**
+  0x06000790 (0x70009DE1), **Wolf** 0x060007BE (0x70009DFB), **Goblin**
+  0x06000768 (0x70009A23), **Necromancer** 0x06000784 (0x70009DC9),
+  **Skeleton** 0x0600079B (0x70009D57), **Spider** 0x060007B1 (0x70009DED);
+  **Merchant** — UnitManager.SpawnMerchant 0x06000E45 (0x7000E560 → stfld;
+  там же fatigue 1, hunger 0, maxHP/hitpoints 100, MigrantFaction,
+  spottedTimer 600000, profession Merchant, preferences[migrant.leaving]=false,
+  TaskMerchant; startPos=zero → только через edge-дорогу, случайная сторона
+  0-3, нет дороги на стороне → null).
+- timeOfDay (поле 0x04000927): TimeManager.Start 0x06000DE6 → «Morning»
+  0x700136CF; OnTheHour 0x06000DEC — пары часов: 0-1 **Midnight** 0x700137B9,
+  2-3 **Late Night** 0x700137CB, 4-5 **Dawn** 0x700137E1, 6-7 **Early Morning**
+  0x700137EB, 8-9 **Morning**, 10-11 **Late Morning** 0x70013807, 12-13
+  **Midday** 0x70013821, 14-15 **Afternoon** 0x7001382F, 16-17 **Late Afternoon**
+  0x70013843, 18-19 **Dusk** 0x70013861, 20-21 **Evening** 0x7001386B,
+  22-23 **Night** 0x7001387B.
+- Имена поселенцев: UnitManager.RandomName(bool female) 0x06000E47 — правила:
+  female → randomNamesFemale; иначе с вероятностью 1/10 → randomPledgeNames
+  (БЕЗ фамилии, return сразу); иначе randomNames; с вероятностью 1/3
+  присоединяется « " + randomSurNames[rand]; повтор, пока CheckDuplicateName.
+- Профессии: AddHumanUnit 0x06000E53 — 15 нижних регистров miner 0x70013B27,
+  builder 0x70013B33, wood chopper 0x70013B43, farmer 0x70013B5D, forager
+  0x70013B6B, carpenter 0x70013B7B, blacksmith 0x70013B8F, stone mason
+  0x70013BA5, archer 0x70013BBD, infantry 0x70013BCB, engineer 0x70013BDD,
+  fisherman 0x70013BEF, trader 0x70013C03, tailor 0x70013C11, herder 0x70013C1F
+  (каждая → list.Add индекс 0..14); brandNew уровень профессии =
+  rand(0,3)*rand(0,2) + rand(0.2,0.8) + 1; migrant → MigrantFaction +
+  spottedTimer 600000 + TaskMigrate; switch(unitType) → SetProfession.
+  Migrate 0x06000E5A — 11 имён; AddMigrantResources 0x06000E5B — 11 с заглавной;
+  TaskSleep.checkProfessionAssignment 0x06000C58 — 16 (добавляются Fisherman,
+  Adventurer).
+- Трейты: RandomUnitTraits 0x06000E5C — 15 uid; 5 ПАР (каждая независимо
+  rand(0,6)==1 = 1/6, затем rand(0,2)==1 → A иначе B): hardworker 0x7000C03B /
+  lazy 0x7000C075, badvision 0x70009AFD / goodvision 0x70009ADB, courageous
+  0x70009969 / cowardly 0x7000998B, strongback 0x70009C95 / weakback 0x70009CB7,
+  athletic 0x70009CD5 / sluggish 0x70009CF3; + 5 ОДИНОЧНЫХ (1/6, без пары):
+  charismatic 0x7000C0C3, disloyal 0x7000C115, overeater 0x7000C145,
+  clumsy 0x7000C179, quicklearner 0x7000C1A1.
+- Spawn-имена: AddAnimal 0x06000E55 — boar 0x70013887 / chicken 0x70013891 /
+  sheep 0x700138A1 / random 0x70013C2D (switch по string ==, call 0x0A0000DC);
+  AddEnemy 0x06000E56 — goblin 0x7000DFEB, Goblin 0x70009A23, mountedGoblin
+  0x70013C3B, skeleton 0x7000E011, necromancer 0x7000DFF9, wolf 0x7000E031,
+  spider 0x7000E023, spiderLord 0x70013C57; имена налёта — вложенные классы
+  генераторов: getName() → «goblin» / «skeleton» / «necromancer» / «spider» /
+  «wolf» (нижний регистр — поэтому сообщение «Spawned goblin invasion!»);
+  почасовой спавн OnTheHour: rand(0,6)==1 и живых животных < 20 → boar/chicken/
+  sheep с вероятностью WorldManager.animalBoar/animalChicken/animalSheep;
+  NewWorldStuff 0x06000F48 (boar/chicken/sheep), CreateNewWorldUnits 0x06000F49
+  (13 профессий).
+- GoblinInvasionGenerator.CreateUnits: points>4000 → hoursAdvanced +=
+  (points-4000)/500, points -= num*500, TimeManager.nextAttackHour -= num;
+  цикл while points>100: случайная spawn-позиция, GoblinEntity + Infantry(level
+  100), бюджет на юнита = points/num2 - 100.
+
+### Настройки (SETTINGS)
+- Options — 24 поля 0x040006E1..0x040006F8: keys, modifiers, actions,
+  keyMapping, showGrid, scrollSpeed, zoomSpeed, rotateSpeed, musicVolume,
+  soundfxVolume, drawDistance, textures, terrain_textures, cameraMain,
+  cameraFP, cameraFC, toggleOptions, resolution, fullScreen,
+  shader_VertexLighting, shader_PixelLighting, gridTexture,
+  drawDistanceMin **0x040006F7**, drawDistanceMax **0x040006F8**.
+- Options.Start: drawDistanceMin 20, drawDistanceMax 60, keys[19] = Escape
+  (меню). GetPauseKey 0x060009DE = keys[0] (P — дефолт из shipped config.sav
+  и сцены 0.7.unity). Конфиг: SaveConfig 0x060009F6 / LoadConfig 0x060009F7 →
+  «saves/config.sav» 0x7000E24C.
+- Секции сейва времени: «vanilla.timestamp» 0x70013689 / «vanilla.timedata»
+  0x700136AD → поля 0x04000934 timestampSection / 0x04000935 timeDataSection
+  (TimeManager.Start 0x06000DE6).
+- Preferences (посюйтный словарь, индексер 0x06000746/47): sleep.autonomous +
+  .winded/.fatigued/.exhausted + .rested/.wellrested/.energetic, sleep.schedule,
+  trait.*, migrant.leaving. HumanEntity.Start 0x06000774: !autonomous &&
+  !schedule → autonomous=true; autonomous && !winded && !fatigued &&
+  !exhausted → fatigued=true; autonomous && !rested && !wellrested &&
+  !energetic → wellrested=true. sightRangeDay 6 (goodvision 8 / badvision 4),
+  sightRangeNight = day * 2/3; inventoryMaxWeight 12 (если ∞).
+- UI настроек: DrawOptions 0x060008B8 («Draw Distance:», «Resolution:»,
+  «Shadows:», «Music Volume», «SFX Volume» + тумблеры: фоновый ход, пауза при
+  заметке врага, пауза при смерти поселенца, урон в бою, лампы днём, fps,
+  глубина), DrawControls 0x060008B7 (выбор клавиши-модификатора: Left/Right
+  Alt/Ctrl/Shift), ParseToolTip 0x0600088F (подсказки Mass:/Stockpiled:/
+  upgrade/buildstructure/constructionmaterial/tutorial/unitname/skill/resource/
+  lighting).
+
+### Сообщения (MESSAGES)
+- Sink: AddTextLine(string, Transform, bool notification) 0x060008B0:
+  notification=false → чат-лог (дедуп с ПОСЛЕДНЕЙ строкой, максимум 50,
+  scroll = (строк-10)*lineHeight); true → уведомления (дедуп по ВСЕМУ списку).
+  Оверлоад 0x060008AF → AddTextLine(line, null, false).
+- Время: «Game Paused.» 0x70013777 — pause 0x06000DE8 (lastSpeed=Time.timeScale,
+  timeScale=0, notification false); «Game Speed: Normal|Double.» — play(float)
+  0x06000DEA: clamp speed ≥ 1; если timeScale ≠ speed → сообщение; speed > 1.5
+  → «Double» 0x700137AB, иначе «Normal» 0x7000CD58 + «.» 0x70006D2B.
+- Смерти: TakeDamage 0x060006DC — игровая фракция: unitName + « has died!»
+  0x70009763 (notification true); если (фaction игрока || isSpotted) &&
+  damager — ALivingEntity: убийца замечен → « is slain by » 0x70009779 +
+  killer.unitName, иначе « is slain by an unspotted killer» 0x70009795.
+  Голод: UpdateUnit 0x060006CA « has died due to starvation. Your settlement
+  has crumbled to dust…» 0x700096AD. Скелеты: UpdateUnit 0x0600079D
+  « has collapsed.» 0x70009D69 / « has died.» 0x70009D89.
+- Заметка врага: EnemyCheck 0x060006CF — фракция игрока, APlayableEntity,
+  враг в LOS и spottedTimer ≤ 0 → «A » + unitName + « has been spotted by » +
+  unitName + «.» (0x70009729 / 0x7000972F / 0x70006D2B, Join) → AddTextLine
+  (notification true) + UnitManager.EnemySpotted. Формула morale =
+  tanh((courage − threat + (morale ≥ 0 ? 2 : −8)) / 20); тик LOS 1 с ±
+  rand(0.9,1.1); союзник даёт +max(courage/2, 0), враг +max(threat, 0);
+  morale > 0 и дистанция < sightRange*0.5 → TaskAttackTarget, иначе TaskFlee.
+- Налёт: WorldManager.Update 0x06000F43 — debug-клавиши (словарь
+  invasions: KeyCode → генератор, CreateInvasion(200)): «Spawned » +
+  getName() + « invasion!» 0x70014351/0x70014363; Keypad8: «Spawned random
+  invasion!» 0x70014385 + «Invasion type: » 0x700143B7 + «Invasion count: »
+  0x700143D7 + «Invasion Location (first unit)» 0x700143F9 + per-unit
+  «Unit N» 0x70014379; Keypad9 — убить всех врагов; Keypad6/7 — купец/мигрант;
+  T — время 10/16. ПОЧАСОВОЙ путь (OnTheHour: nextAttackHour = rand(9,19) +
+  day/6, при ≤ 0 → SpawnInvasion()) сообщения НЕ печатает — текст налёта живёт
+  только на debug-пути.
+- Сейв: SaveGame 0x06000F4C — «saves/» + « .tass.gz» 0x7000A7C4; «Game saved.»
+  0x7001449D (notification false); «Game failed to save: » 0x70014455;
+  автосейв каждые 6 ч (часы 0/6/12/18) если Time.timeSinceLevelLoad > 180 с;
+  LoadGame: «File Not Found» при отсутствии файла.
+- Работа/задачи: «Chopping Tree» 0x70012953 (WorkChopTree..ctor 0x06000CC2) +
+  « collects » 0x70012993 (конкатенация внутри task 0x06000CC6); «Sleeping»
+  (TaskSleep..ctor 0x06000C4F/0x06000C50); «No Behavior Set» 0x7000968D
+  (Update 0x060006C9, interruptTaskIgnoreAlive 0x060006E7); «Interrupted»
+  (interruptTask 0x060006E5); « is beyond my skill to mine.» 0x70009D11
+  (canPerformWork 0x06000778 → setBubble 0x060006F0 — BUBBLE, не лог);
+  «I cant play the animation "…"» (PlayAnimation 0x060006ED).
+- UI-меню: GameOverMenu 0x060008B3 «Game Over» / «All settlers have perished.» /
+  «Exit Game»; Migrant 0x060008B4 « is accepted into » / « was denied migration
+  to » / «A new migrant wishes to join your settlement…» + имена трейтов
+  (Hard Worker, Bad Vision, Good Vision, Quick Learner, Strong Back, Weak Back);
+  TradeWindow 0x060008B1 «A transaction has been negotiated:» / «The merchant
+  is willing to buy/sell»; StartMenuGUI 0x0600088C «New Settlement» / «New Game» /
+  «Load Game» / «Name your settlement:» / «Settlement name cannot contain…» /
+  «Overwrite existing save?» / «Choose your map size:» …; EscapeMenu 0x060008B5
+  «Resume Game» / «Exit Game» / «Quit Game?» / «Save Error».
+
+- Сборка (drift): 103 пробы по `app/Assets/Scripts/Assembly-CSharp` —
+  9 unitName + 12 timeOfDay + 17 профессии + 15 трейтов + 15 prefs/настроек +
+  33 сообщения + 4 пула имён: **103 FOUND, 0 MISS**. Нулевого расхождения —
+  сборка уже использует все значения трёх семейств; правки кода не потребовались
+  ( пулы имён — сериализованы в сцене 0.7.unity, код их только читает).
+- Пересборка 09:02: `CraftBuild.BuildAll` (Unity 6000.6.12f1, batchmode):
+  PlayerBuildInfo `success:true` ×2 (6819/4079 мс), «CraftBuild: all builds
+  ok» (build_mine.log:23145), UNITY_EXIT=0; managed dll байт-стабильны
+  (08:44:36 linux / 08:54:49 win — инкрементал, исходники не менялись между
+  сборками sibling-сессии 08:44-08:54 и этой; нулевой drift подтверждён
+  обеими сторонами), лончеры Game/Game.x86_64 = crash-retry shim.
+  Само-тест (`--self-test /tmp/selftest_deep_1213e.json`, DISPLAY=:0):
+  **5/5 PASS**, exit 0 — move (Small 8x48x8, 8 поселенцев, камера 6,87 м),
+  act (timeScale 1→0→1), mechanics (timeIncrement ratio 0,999; timeScale
+  0,0064; cameraEdge 25,50 м), sleep (поселенiec **Alison Reinholdt** — имя
+  из сценического пула randomNames+randomSurNames работает вживую; hp
+  35,00→35,74 за 6 с), hud (spread 0,1).
+- Зипы (deploy rule): TimberAndStone-linux.zip 110,5 МБ + TimberAndStone-win.zip
+  111,1 МБ пересозданы 09:03 из свежих Build/ и Build.Windows/ через
+  `publish_release.zipdir` (те же ZIP_EXCLUDES); предыдущие зипы отставали
+  на сборку 13.12 08:44 (фикс контуров BlockStone2) — догнаны. Загрузка на
+  GitHub Releases / bump VERSION — решение владельца, не входило в тело таска.
+
+## Deep mode 2026-12-13b — текущая сессия (open → strings → refs → bodies → сборка)
+
+Задача хода: «ничего не декомпилировано, Deep mode требует». Факт: предшествовали
+7 проходов 12-09…12-13 (pushback назван); instruction-трек выполнен полностью
+как 8-я репликация. Рабочий набор: scratch/ts-deep-1213b.
+
+### open (core_target_open)
+- rea inspect-managed-artifact: evidence ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1,
+  sha256 c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd, PE x86,
+  provider rea-dotnet-static. Вывод — YAML-подобный evidence-текст, НЕ JSON.
+
+### strings + refs (native_strings_find + follow the references)
+- rea inspect-managed-members, 22 типа → members3/: 22/22 OK (~2 с/тип).
+- 694 ldstr-refs в 8 ключевых типах (TimeManager, WorldManager, ALivingEntity,
+  WorkChopTree, GUIManager, HumanEntity, Options, UnitManager); spot_refs 22/22.
+  Пример рефа: WorldManager.GetSaveDataFiles 0x06000F40 → 'saves/' + '*.tass'
+  + 'MMMM dd yyyy h:mm tt'.
+
+### bodies (native_function_pseudocode)
+- ilspycmd -p → dump/: 441 .cs; verify_bodies 41 PASS / 0 FAIL.
+- monodis: methods=4886, fields=3893, us map=1957, typedef rows=675 —
+  byte-identical к набору 1213. Кворк: monodis --field flaky (rc=1, usage
+  в stderr, пустой stdout) → --fields (4473 строк, same).
+
+### Сверка
+- verify_typedef_us: typedef 11/11, #US spot 34/34.
+- final_crosscheck: 85/85 cited #US в heap; 82/85 в members3-инвентаре
+  (0x70000C12 names.txt, 0x7000DA34 Rename Settler, 0x70012993 « collects » —
+  типы вне 22-членного набора; 0x7000A719 — backslash-артефакт);
+  uid set build=219 / rea=219, diff 0/0.
+- verify_tokens: 211 cited токенов; вывод byte-identical на данных 1213 и
+  1213b → 50 пометок = артефакты heuristics (class-not-on-line + stale
+  tokenmap), не дрейф.
+- build_grep: 46/48 + 2 объяснённых MISS: wolf 0.6 → 0.3f по директиве юзера
+  13.12 (WolfEntity.cs:258, комментарий хранит orig 0.6); carry 12 →
+  `int num = 12` (HumanEntity.cs:220, ilspy-имя локала) +
+  `inventoryMaxWeight = 12f` (:172). Пробы поправлены в skill-скрипте → 48/48.
+
+### Адреса
+Все MethodDef-токены deep-pass-секций (строки 729/815/1299/1354/1439/1523)
+ре-резолвлены свежими monodis-таблицами: та же классовая принадлежность
+(getWalkSpeed 0x06000776; Options setters 0x060009EA-F4; WorldManager
+0x06000F3F-F4C и т.д.). Значения в mechanics.json (43) и формулы в секциях
+выше не менялись — сборка их уже использует.
+
+### Сборка
+- CraftBuild.BuildAll (Unity 6000.6.12f1, batchmode, -projectPath app):
+  «CraftBuild: all builds ok» (build_mine.log:15177) + UNITY_EXIT=0.
+  Linux Managed dll не
+  перезаписан — инкрементал, контент тот же, что у сборки sibling-сессии
+  08:44 (mtime сохранён 08:44:36; исходники не менялись между ними);
+  Windows dll + version.txt 08:54:49–51; лончеры Game/Game.x86_64 08:54
+  (crash-retry shim переустановлен). Артефакты: app/Build (linux),
+  app/Build.Windows (win).

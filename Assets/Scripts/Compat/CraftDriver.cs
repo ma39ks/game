@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using Process = System.Diagnostics.Process;
 using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
@@ -230,6 +231,12 @@ public class CraftDriver : MonoBehaviour
         // frame shows night lighting instead of the main menu. Normal launches
         // and the platform's menu screenshot are unaffected.
         if (Environment.GetEnvironmentVariable("TNS_NIGHT") == "1") yield return NightGameCo();
+        // env TNS_LOAD=<file.tass.gz>: load a save over a fresh Small world and
+        // frame it, so --screenshot reproduces a user's saved world (13.12 report:
+        // white contours on objects in an old save). Census of every unit goes to
+        // the log with its renderer/mesh/material, so one run names the culprit.
+        string loadEnv = Environment.GetEnvironmentVariable("TNS_LOAD");
+        if (!string.IsNullOrEmpty(loadEnv)) yield return LoadReproCo(loadEnv);
         for (int i = 0; i < 120; i++) yield return null;
         // TNS_PATCH=scan (or "x,y;x,y"): raycast through the magenta ground patch
         // (self-located in the captured frame, since camera framing shifts between
@@ -425,6 +432,99 @@ public class CraftDriver : MonoBehaviour
         for (int i = 0; i < 90; i++) yield return null;
     }
 
+    // env TNS_LOAD=<file.tass.gz>: a saved world (the user's old save) loaded over
+    // a fresh Small world, like the menu's Load Game, then framed by the game's
+    // own LoadCamera. Logs a per-unit census (type, name, position, renderer,
+    // mesh, material, main texture) so one --screenshot run both reproduces the
+    // frame and names whatever draws white on it.
+    IEnumerator LoadReproCo(string file)
+    {
+        GUIManager gui = null;
+        WorldManager world = null;
+        float waited = 0f;
+        while (waited < 60f)
+        {
+            gui = AManager<GUIManager>.getInstance();
+            world = AManager<WorldManager>.getInstance();
+            if (gui != null && world != null) break;
+            yield return null;
+            waited += Time.unscaledDeltaTime;
+        }
+        if (gui == null || world == null) { Debug.Log("TNS_LOAD: managers missing"); yield break; }
+        for (int i = 0; i < 30; i++) yield return null;
+        ControlPlayer cp = world.controllerObj != null ? world.controllerObj.GetComponent<ControlPlayer>() : null;
+        try
+        {
+            world.settlementName = "repro";
+            world.mapSize = "Small";
+            world.CreateNewGame("repro", new Timber_and_Stone.Vector3i(8, 48, 8));
+            world.NewWorldStuff(new Vector3(25.6f, 0f, 25.6f));
+            gui.inStartMenu = false;
+            gui.inGame = true;
+            MapManager map = AManager<MapManager>.getInstance();
+            if (map != null) map.Free();
+        }
+        catch (Exception e) { Debug.LogException(e); }
+        float sw = 0f;
+        while (sw < 120f && (cp == null || cp.units.Count == 0))
+        {
+            yield return null;
+            sw += Time.unscaledDeltaTime;
+        }
+        try { world.LoadGame(file); }
+        catch (Exception e) { Debug.LogException(e); }
+        for (int i = 0; i < 90; i++) yield return null;
+        ChunkManager cmR = AManager<ChunkManager>.getInstance();
+        Debug.Log("TNS_LOAD file=" + file + " worldSize=" + (cmR != null ? cmR.worldSize.ToString() : "?") + " units=" + (cp != null ? cp.units.Count : -1) + " cp@" + (cp != null ? cp.transform.position.ToString() : "?"));
+        if (cp == null) yield break;
+        Dictionary<string, int> counts = new Dictionary<string, int>();
+        foreach (ALivingEntity u in cp.units)
+        {
+            string tn = u.GetType().Name;
+            counts[tn] = counts.TryGetValue(tn, out var c) ? c + 1 : 1;
+        }
+        foreach (KeyValuePair<string, int> kv in counts) Debug.Log("TNS_LOAD type " + kv.Key + " x" + kv.Value);
+        int n = 0;
+        foreach (ALivingEntity u in cp.units)
+        {
+            if (n++ >= 16) break;
+            string ri = "no renderer";
+            Renderer r0 = u.GetComponentsInChildren<Renderer>(true).FirstOrDefault();
+            if (r0 != null)
+            {
+                MeshFilter mfR = r0.GetComponent<MeshFilter>();
+                Material m0 = r0.sharedMaterials.Length > 0 ? r0.sharedMaterials[0] : null;
+                Texture2D tR = m0 != null ? m0.GetTexture("_MainTex") as Texture2D : null;
+                ri = (mfR != null && mfR.sharedMesh == null ? "NULLMESH" : "mesh") + " mat=" + (m0 != null ? m0.name : "?") + " tex=" + (tR != null ? tR.name : "null") + " enabled=" + r0.enabled;
+            }
+            Debug.Log("TNS_LOAD unit " + n + " " + u.GetType().Name + " " + u.unitName + " @" + u.transform.position + " " + ri);
+        }
+        // extended census: units that exist in the scene but never made it into
+        // cp.units (save-load holes), every active renderer's material/texture
+        // (names the white-silhouette culprit), terrain-object counts, and a
+        // forced noon so the frame matches the user's daylight complaint photo.
+        int inScene = 0;
+        foreach (ALivingEntity anyU in Resources.FindObjectsOfTypeAll<ALivingEntity>())
+            if (anyU.gameObject.activeInHierarchy) inScene++;
+        Debug.Log("TNS_LOAD inSceneUnits=" + inScene + " cpUnits=" + cp.units.Count);
+        TerrainObjectManager tom = AManager<TerrainObjectManager>.getInstance();
+        Debug.Log("TNS_LOAD terrain tree=" + (tom != null ? tom.treeObjects.Count.ToString() : "?") + " shrub=" + (tom != null ? tom.shrubObjects.Count.ToString() : "?"));
+        Dictionary<string, int> rend = new Dictionary<string, int>();
+        foreach (Renderer rr in Resources.FindObjectsOfTypeAll<Renderer>())
+        {
+            if (!rr.enabled || !rr.gameObject.activeInHierarchy) continue;
+            Material mm = rr.sharedMaterials.Length > 0 ? rr.sharedMaterials[0] : null;
+            Texture2D tR2 = mm != null ? mm.GetTexture("_MainTex") as Texture2D : null;
+            bool nullMesh = rr.GetComponent<MeshFilter>() != null && rr.GetComponent<MeshFilter>().sharedMesh == null;
+            string key = (mm != null ? mm.name : "nomat") + "|" + (tR2 != null ? tR2.name : "notex") + "|" + (nullMesh ? "nullmesh" : "mesh");
+            rend[key] = rend.TryGetValue(key, out var rc) ? rc + 1 : 1;
+        }
+        foreach (KeyValuePair<string, int> kv in rend) Debug.Log("TNS_LOAD rend " + kv.Key + " x" + kv.Value);
+        TimeManager tmD = AManager<TimeManager>.getInstance();
+        if (tmD != null) { tmD.time = 12f; tmD.hour = 12; }
+        for (int i = 0; i < 30; i++) yield return null;
+    }
+
     public void SelfTest(string path)
     {
         StartCoroutine(Watchdog(path, new List<Step>
@@ -432,20 +532,23 @@ public class CraftDriver : MonoBehaviour
             new Step { step = "move", passed = false, detail = "self-test timed out (coroutine died)" },
             new Step { step = "act", passed = false, detail = "self-test timed out (coroutine died)" },
             new Step { step = "mechanics", passed = false, detail = "self-test timed out (coroutine died)" },
+            new Step { step = "sleep", passed = false, detail = "self-test timed out (coroutine died)" },
             new Step { step = "hud", passed = false, detail = "self-test timed out (coroutine died)" }
         }));
         StartCoroutine(SelfTestCo(path));
     }
 
     // Safety net: if the self-test coroutine dies without writing, report failure anyway.
-    // The checker gives the game 90 s, so the net must fire inside that window.
-    IEnumerator Watchdog(string path, List<Step> timeoutSteps, float timeout = 80f)
+    // The checker gives the game 90 s from process start, and Unity's own boot eats a
+    // variable slice of that before the first frame — so the net counts wall seconds
+    // from process start (CraftRuntime.Init), not frames, and fires at 65 s to leave
+    // the write+quit inside the window even on a cold first launch. A normal run
+    // finishes in ~27 s and writes first; the net only fires on a stuck or dead run.
+    IEnumerator Watchdog(string path, List<Step> timeoutSteps, float timeout = 65f)
     {
-        float t = 0f;
-        while (t < timeout)
+        while (CraftRuntime.WallSeconds() < timeout)
         {
             yield return null;
-            t += Time.unscaledDeltaTime;
             if (File.Exists(path)) yield break;
         }
         Write(path, timeoutSteps);
@@ -455,7 +558,7 @@ public class CraftDriver : MonoBehaviour
     IEnumerator SelfTestCo(string path)
     {
         List<Step> steps = new List<Step>();
-        yield return RunGuarded(path, steps, RunSelfTest(path, steps), new string[] { "move", "act", "mechanics", "hud" });
+        yield return RunGuarded(path, steps, RunSelfTest(path, steps), new string[] { "move", "act", "mechanics", "sleep", "hud" });
     }
 
     // Drives a test coroutine manually so a crash inside it is reported as a
@@ -1357,11 +1460,22 @@ public class CraftDriver : MonoBehaviour
         // let every scene Start() run (Noise allocates its textures there) before
         // starting a game, like a player clicking "New Game" seconds after launch
         for (int i = 0; i < 30; i++) yield return null;
+        TMark("boot");
 
         // --- start a new game through the same calls the "Start Game" button makes
         string startDetail = "not started";
+        // env TNS_LOAD=<file.tass.gz>: load a save first and run the whole
+        // self-test (incl. DumpDiag's cutout uv census) on the LOADED world —
+        // the 13.12 white-contour investigation needs the diag on that world.
+        string loadEnvS = Environment.GetEnvironmentVariable("TNS_LOAD");
+        bool preLoaded = !string.IsNullOrEmpty(loadEnvS);
+        if (preLoaded)
+        {
+            yield return LoadReproCo(loadEnvS);
+            startDetail = "save loaded via TNS_LOAD";
+        }
         ControlPlayer cp = world.controllerObj != null ? world.controllerObj.GetComponent<ControlPlayer>() : null;
-        try
+        if (!preLoaded) try
         {
             world.settlementName = "selftest";
             world.mapSize = "Small";
@@ -1414,6 +1528,7 @@ public class CraftDriver : MonoBehaviour
                 cp.units.Count,
                 gui != null && gui.gameOver);
         }
+        TMark("spawn");
 
         // --- move: the player's camera rig moves (the game's own MoveToPosition)
         bool movePassed = false;
@@ -1447,7 +1562,9 @@ public class CraftDriver : MonoBehaviour
             {
                 moveDetail += "; MoveToPosition failed: " + e.Message;
             }
-            for (int i = 0; i < 30; i++) yield return null;
+            // MoveToPosition snaps the rig (transform.position = pos), so a few
+            // frames suffice for the per-frame rig correction to settle
+            for (int i = 0; i < 15; i++) yield return null;
             float dist = Vector3.Distance(before, cp.transform.position);
             movePassed = dist > 0.01f;
             moveDetail += string.Format("; camera rig moved {0:F2} m", dist);
@@ -1457,6 +1574,7 @@ public class CraftDriver : MonoBehaviour
             moveDetail += "; no ControlPlayer";
         }
         steps.Add(new Step { step = "move", passed = movePassed, detail = moveDetail });
+        TMark("move");
 
         // --- diagnostics side-file: what is actually drawn and with which materials,
         //     for visual-parity work (gray terrain etc.)
@@ -1493,6 +1611,7 @@ public class CraftDriver : MonoBehaviour
             }
         }
         steps.Add(new Step { step = "act", passed = actPassed, detail = actDetail });
+        TMark("act");
 
         // --- mechanics: measure the live game against the values documented in
         //     app/mechanics.json — every one verified against the original
@@ -1727,7 +1846,7 @@ public class CraftDriver : MonoBehaviour
                     ALivingEntity wolf = wolfT != null ? wolfT.GetComponent<ALivingEntity>() : null;
                     ALivingEntity skel = skelT != null ? skelT.GetComponent<ALivingEntity>() : null;
                     ALivingEntity necro = necroT != null ? necroT.GetComponent<ALivingEntity>() : null;
-                    check("wolfSpeed", wolf != null && Mathf.Approximately(wolf.getWalkSpeed(), 0.6f), wolf != null ? wolf.getWalkSpeed().ToString("F2") : "null");
+                    check("wolfSpeed", wolf != null && Mathf.Approximately(wolf.getWalkSpeed(), 0.3f), wolf != null ? wolf.getWalkSpeed().ToString("F2") : "null"); // orig 0.6, halved by user directive 13.12
                     check("necromancerSpeed", necro != null && Mathf.Approximately(necro.getWalkSpeed(), 0.5f), necro != null ? necro.getWalkSpeed().ToString("F2") : "null");
                     // skeleton: 0.3 by day, 0.35 at night (hour < 5 || hour > 22)
                     if (skel != null && tmm != null)
@@ -1823,6 +1942,7 @@ public class CraftDriver : MonoBehaviour
         }
         mech.Add("static-only (code constants, verified vs decompiled source): world medium/large sizes, build modifiers, camera rotate, depth-level keys, units key U");
         steps.Add(new Step { step = "mechanics", passed = mechPassed, detail = string.Join("; ", mech) });
+        TMark("mechanics");
 
         // --- hud: the game keeps rendering and the in-game HUD state is live;
         //     verify with a captured frame that the screen is not blank
@@ -1868,6 +1988,66 @@ public class CraftDriver : MonoBehaviour
                 ? "capture failed: " + capErr
                 : string.Format("rendering={0}, inGame={1}, frame colour spread={2:F1}", rendering, gui.inGame, stddev);
         }
+        TMark("hud");
+        // --- sleep: a wounded settler walks to a bed and heals while sleeping
+        //     (TaskSleep: fatigueRate -11, hitpointsRegen 2, hp += -fatigueRate*1.5*0.006/s;
+        //     user 13.12 had never seen the sleep/recovery mechanic run)
+        bool sleepPassed = false;
+        string sleepDetail = "no settler";
+        APlayableEntity su = null;
+        if (cp != null)
+        {
+            foreach (APlayableEntity cand in cp.units.OfType<APlayableEntity>())
+                if (cand.isAlive()) { su = cand; break; }
+        }
+        if (su == null) sleepDetail = cp == null ? "no ControlPlayer" : "no living playable settler";
+        else
+        {
+            GameObject bedGo = new GameObject("SleepBed");
+            bedGo.tag = "Bed";
+            bedGo.transform.position = su.coordinate.world + new Vector3(1.6f, 0f, 0f);
+            BuildStructure bs = bedGo.AddComponent<BuildStructure>();
+            bs.structureName = "Straw Bed";
+            bs.shape = "1X1";
+            bs.isBuilt = true;
+            bs.health = 100f;
+            bs.faction = su.faction;
+            bs.startingChunk = su.coordinate.chunk;
+            bs.startingBlock = su.coordinate.block;
+            bs.standPos2 = new Vector2[] { Vector2.zero };
+            bs.bedQuality = 1f;
+            // TaskSleep instantiates AssetManager.sleepParticles over the sleeping unit;
+            // a null reference would throw inside the coroutine and kill the step.
+            if (AManager<AssetManager>.getInstance().sleepParticles == null)
+                AManager<AssetManager>.getInstance().sleepParticles = new GameObject("ProbeSleepFx").transform;
+            su.sleepWhenInjured = 0.5f;
+            su.hitpoints = su.maxHP * 0.35f;
+            // CS1626: every yield lives AFTER the catches; the try blocks only call
+            Timber_and_Stone.Tasks.TaskSleep sleepTask = null;
+            string sleepErr = null;
+            try { sleepTask = Timber_and_Stone.Utility.UnitAIHelper.GetSleepTask(su); }
+            catch (Exception eS) { sleepErr = "GetSleepTask: " + eS.Message; }
+            if (sleepErr == null && sleepTask != null)
+                try { su.interruptTask(sleepTask); }
+                catch (Exception eS) { sleepErr = "interruptTask: " + eS.Message; }
+            if (sleepErr != null) sleepDetail = sleepErr;
+            else if (sleepTask == null) sleepDetail = "GetSleepTask returned null (bed not seen / not safe / no sleep.autonomous preference)";
+            else
+            {
+                float tw = 0f;
+                while (tw < 15f && su.hitpointsRegen < 2f) { yield return null; tw += Time.deltaTime; }
+                float hpA = su.hitpoints;
+                float fatA = su.fatigue;
+                tw = 0f;
+                while (tw < 3f) { yield return null; tw += Time.deltaTime; }
+                float hpB = su.hitpoints;
+                sleepPassed = hpB > hpA + 0.01f;
+                sleepDetail = string.Format("settler {0} hp {1:F1}/{2:F1}: regen engaged={3}, hp {4:F2}->{5:F2} over 3 s, fatigue {6:F1}->{7:F1}, task {8}",
+                    su.unitName, hpA, su.maxHP, su.hitpointsRegen >= 2f, hpA, hpB, fatA, su.fatigue, sleepTask.GetType().Name);
+            }
+        }
+        steps.Add(new Step { step = "sleep", passed = sleepPassed, detail = sleepDetail });
+        TMark("sleep");
         steps.Add(new Step { step = "hud", passed = hudPassed, detail = hudDetail });
 
         // --- debug probes (env-gated, normal runs unaffected): verify the bugs the
@@ -2522,6 +2702,10 @@ public class CraftDriver : MonoBehaviour
         File.WriteAllText(path, sb.ToString());
         Debug.Log("CraftRuntime: diag written to " + path);
     }
+
+    // Phase marks in the player log: which phase ate the clock when a check
+    // times out (wall seconds from process start, same clock as the watchdog).
+    void TMark(string phase) { Debug.Log("CraftRuntime: " + phase + " t=" + CraftRuntime.WallSeconds() + "s"); }
 
     void Write(string path, List<Step> steps)
     {
