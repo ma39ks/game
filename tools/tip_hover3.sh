@@ -8,9 +8,11 @@ S="/home/ma39ks/Документы/Craft Anything/game/app/shots"
 export DISPLAY=:92
 cd "/home/ma39ks/Документы/Craft Anything/game/app/Build"
 rm -f "$S"/tipdbg_*.png
+BEFORE=$(xwininfo -root -children -display :92 2>/dev/null | sed -n 's/^ *\(0x[0-9a-f]*\) .*/\1/p' | sort -u)
 ./Game.x86_64 > "$S/tipdbg.console.log" 2>&1 &
 for i in $(seq 1 60); do
-    W=$(xwininfo -root -children -display :92 2>/dev/null | sed -n 's/^ *\(0x[0-9a-f]*\) .*/\1/p' | head -1)
+    AFTER=$(xwininfo -root -children -display :92 2>/dev/null | sed -n 's/^ *\(0x[0-9a-f]*\) .*/\1/p' | sort -u)
+    W=$(comm -13 <(echo "$BEFORE") <(echo "$AFTER") | head -1)
     [ -n "$W" ] && break
     sleep 2
 done
