@@ -5053,7 +5053,7 @@ Light:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RenderingLayerMask: 1
-  m_Lightmapping: 1
+  m_Lightmapping: 4
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 0, y: 0}
   m_BounceIntensity: 0
@@ -5118,7 +5118,7 @@ Light:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RenderingLayerMask: 1
-  m_Lightmapping: 1
+  m_Lightmapping: 4
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 0, y: 0}
   m_BounceIntensity: 0
@@ -5523,6 +5523,7 @@ MonoBehaviour:
   musicVolume: 0.5
   soundfxVolume: 0.5
   drawDistance: 60
+  maxFps: 0
   textures: {fileID: 2100000, guid: ccff55a960f109541961b9e751e6fc3a, type: 2}
   terrain_textures: {fileID: 2100000, guid: cc0866401113cfd4cb234bc95d20a3ec, type: 2}
   cameraMain: {fileID: 121}

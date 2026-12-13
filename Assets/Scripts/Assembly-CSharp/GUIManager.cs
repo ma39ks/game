@@ -2828,7 +2828,7 @@ public class GUIManager : AManager<GUIManager>
 		{
 			mouseInGUI = true;
 		}
-		optionsScrollPosition = GUI.BeginScrollView(new Rect(location.xMin + 8f, location.yMin + 30f, 488f, 426f), viewRect: new Rect(0f, 0f, 200f, 612 + num * 32), scrollPosition: optionsScrollPosition);
+		optionsScrollPosition = GUI.BeginScrollView(new Rect(location.xMin + 8f, location.yMin + 30f, 488f, 426f), viewRect: new Rect(0f, 0f, 200f, 644 + num * 32), scrollPosition: optionsScrollPosition);
 		Rect location2 = new Rect(0f, 0f, 466f, 256f);
 		DrawWindow(location2, "Gameplay", hideBG: false);
 		bool toggle = AManager<Options>.getInstance().toggleOptions[4];
@@ -2857,7 +2857,7 @@ public class GUIManager : AManager<GUIManager>
 		bool checkUpdates = TnsUpdate.CheckOnStart;
 		DrawCheckBox(new Rect(location2.xMin + 8f, location2.yMin + 34f + 24f * 7, location2.width - 16f, 24f), "Check for updates on startup.", ref checkUpdates);
 		TnsUpdate.CheckOnStart = checkUpdates;
-		Rect location3 = new Rect(0f, location2.height + 8f, 466f, 250 + num * 32 - 50);
+		Rect location3 = new Rect(0f, location2.height + 8f, 466f, 282 + num * 32 - 50);
 		DrawWindow(location3, "Video", hideBG: false);
 		DrawTextLeftBlack(new Rect(location3.xMin + 8f, location3.yMin + 34f, location3.width - 16f, 24f), "Draw Distance:");
 		float minValue = AManager<Options>.getInstance().drawDistanceMin;
@@ -2906,6 +2906,21 @@ public class GUIManager : AManager<GUIManager>
 		}
 		AManager<Options>.getInstance().ChangeLighting();
 		AManager<Options>.getInstance().ChangeShadows();
+		// Max FPS cap (person's request 13.12): 0 = unlimited, else a ceiling
+		// applied every frame by Options.Update
+		DrawTextLeftBlack(new Rect(location3.xMin + 8f, location3.yMin + 192f + (float)(num2 * 32), location3.width - 16f, 24f), "Max FPS: ");
+		int[] fpsChoices = new int[] { 0, 60, 120, 144, 240 };
+		string[] fpsNames = new string[] { "Unlimited", "60", "120", "144", "240" };
+		for (int fps = 0; fps < fpsChoices.Length; fps++)
+		{
+			// "Unlimited" needs a wider button than the numbers (54px clipped it)
+			float bx = location3.xMin + 160f + (fps == 0 ? 0f : 80f + (float)((fps - 1) * 56));
+			float bw = fps == 0 ? 76f : 52f;
+			if (DrawButton(new Rect(bx, location3.yMin + 192f + (float)(num2 * 32), bw, 24f), fpsNames[fps], AManager<Options>.getInstance().maxFps == fpsChoices[fps]))
+			{
+				AManager<Options>.getInstance().maxFps = fpsChoices[fps];
+			}
+		}
 		Rect location4 = new Rect(0f, location2.height + location3.height + 16f, 466f, 90f);
 		DrawWindow(location4, "Audio", hideBG: false);
 		DrawTextLeftBlack(new Rect(location4.xMin + 8f, location4.yMin + 34f, location4.width - 16f, 24f), "Music Volume");

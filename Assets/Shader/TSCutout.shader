@@ -60,7 +60,8 @@ Shader "Custom/ZCutout" {
 				clip(c.a - _Cutoff);
 				float3 viewUp = normalize(mul((float3x3)UNITY_MATRIX_V, float3(0, 1, 0)));
 				fixed3 lc = UNITY_LIGHTMODEL_AMBIENT.rgb;
-				for (int li = 0; li < 4; li++) {
+				float3 dbg = float3(0, 0, 0); // TEMP DEBUG: R=point contrib, G=point count/4, B=normal ok
+				for (int li = 0; li < 8; li++) {
 					float4 lp = unity_LightPosition[li];
 					float3 toLight = lp.xyz - i.viewPos * lp.w;
 					float lengthSq = max(dot(toLight, toLight), 0.000001);
@@ -69,10 +70,15 @@ Shader "Custom/ZCutout" {
 					float diff;
 					if (lp.w < 0.5) {
 						diff = max(0, dot(L, viewUp));
+						dbg.g += 0.25;
 					} else {
 						diff = max(0, dot(L, i.viewN));
+						dbg.r += lp.w;
+						dbg.g += 0.25;
 					}
 					lc += unity_LightColor[li].rgb * (diff * atten);
+					dbg.r += step(1.5, length(lp.xyz)) * 0.5;
+					dbg.b += lp.w;
 				}
 				return fixed4(c.rgb * lc, 1);
 			}

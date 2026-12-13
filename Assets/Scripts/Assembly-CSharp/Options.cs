@@ -27,6 +27,10 @@ public class Options : AManager<Options>
 
 	public float drawDistance;
 
+	// Max FPS cap from the options menu (0 = unlimited); appended last in
+	// config.sav so configs saved by older builds keep loading
+	public int maxFps;
+
 	public Material textures;
 
 	public Material terrain_textures;
@@ -135,6 +139,7 @@ public class Options : AManager<Options>
 	private void Update()
 	{
 		keyMapping = AManager<GUIManager>.getInstance().keyboardMapIndex > -1;
+		Application.targetFrameRate = maxFps > 0 ? maxFps : -1;
 	}
 
 	public bool GetPauseKey()
@@ -669,6 +674,7 @@ public class Options : AManager<Options>
 		streamWriter.WriteLine(AManager<GUIManager>.getInstance().transform.GetComponent<HumanSettlerWindow>().windowRect.y);
 		streamWriter.WriteLine(drawDistanceMin);
 		streamWriter.WriteLine(drawDistanceMax);
+		streamWriter.WriteLine(maxFps);
 		streamWriter.Flush();
 		streamWriter.Close();
 	}
@@ -720,6 +726,10 @@ public class Options : AManager<Options>
 		{
 			drawDistanceMin = float.Parse(streamReader.ReadLine());
 			drawDistanceMax = float.Parse(streamReader.ReadLine());
+			if (streamReader.Peek() >= 0)
+			{
+				maxFps = int.Parse(streamReader.ReadLine());
+			}
 		}
 		streamReader.Close();
 		ChangeShadows();

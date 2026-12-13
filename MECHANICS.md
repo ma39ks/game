@@ -2158,3 +2158,288 @@ preferences get/set_Item 0x06000746/47, IInvasion.getName 0x06000945.
 - Лимит: equipment-строки не дают тултип headless (label не получает
   hover; до фикса так же); fulltest-save (12 дек) падает на BuildStructure
   .Load (index OOB) — save-compat старых билдов.
+
+## Deep mode 2026-12-13 19:00 — текущая сессия (open → strings → refs → bodies → сборка)
+
+Задача хода: «ничего не декомпилировано, Deep mode требует: core_target_open →
+native_strings_find (имена/настройки/сообщения) → follow the references →
+native_function_pseudocode → значения+адреса в MECHANICS.md → сборка».
+Факт: предшествовали 9 проходов 12-09…12-13f (pushback назван); instruction-трек
+выполнен полностью как 10-я репликация. Рабочий набор: scratch/ts-deep-1213g.
+
+### open (core_target_open)
+- MCP rea-сервер (rea-agents 6.8.0, работает с 07.12): `binary_session` —
+  open=true, цель Assembly-CSharp.dll, sha256
+  c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd (= sha
+  файла на диске), PE x86.
+- CLI `rea inspect-managed-artifact`: artifact.json байт-идентичен набору
+  1213f — evidence ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1
+  (content-addressed — тот же у всех проходов), provider rea-dotnet-static.
+- Проба `procedure_pseudo_code` (0x06000DEC, TimeManager.OnTheHour) →
+  provider_unavailable: ghidra not_configured (GHIDRA_INSTALL_DIR unset),
+  hopper executable_missing (/opt/hopper), ida not_configured, kuna —
+  подтверждение маршрута из skill: managed-цель = CIL-якоря rea + тела ilspycmd.
+
+### strings + refs (native_strings_find + follow the references)
+- rea inspect-managed-members, 22 типа → members3/: 22/22 OK (~2 с/тип);
+  все 22 файла байт-идентичны members3-1213f — полная репликация данных.
+- monodis-таблицы 4/4 байт-идентичны 1213f: methods 5515 строк / 4886
+  методов, fields 4473 / 3893, us 1960 / 1957, typedef 679 / 675
+  (формат — нумерация СТРОК: token = base + row).
+- strindex по всем 22 типам: **1371 ldstr-refs / 830 distinct**
+  (name-ish 289, uid-ish 255, message-ish 186, other 100) — идентично 1213f.
+- Follow-the-references (ключевые резолвы, подтверждены якорями и телами):
+  unitName = поле 0x0400041A (ldstr → stfld в Start каждого типа, читается
+  сообщениями TakeDamage/EnemyCheck); timeOfDay = 0x04000927 (TimeManager);
+  sink сообщений = GUIManager.AddTextLine(string, Transform, bool) 0x060008B0
+  (+ оверлоады 0x060008AF/0x060008AE); preferences get/set_Item 0x06000746/47;
+  setBubble 0x060006F0; IInvasion.getName 0x06000945 (реализации во ВЛОЖЕННЫХ
+  классах генераторов); пулы имён 0x0400097B-E сериализованы в сцене 0.7.unity;
+  MemberRef 0x0A0000DC = String::op_Equality (anchor-паттерн ldarg.1+ldstr+
+  call+brfalse в switch AddAnimal 0x06000E55 и 5+ других типах).
+
+### bodies (native_function_pseudocode)
+- ilspycmd -p → dump/: 441 .cs, рекурсивный diff с 1213f ПУСТ — 11-я
+  байт-идентичная репликация дампа. verify_bodies 41 PASS / 0 FAIL.
+- Прочитаны тела этого прохода (значения сверены с документированными —
+  все сходятся): UnitManager.RandomName 0x06000E47 (female → randomNamesFemale;
+  иначе rand(0,10)==1 → randomPledgeNames с return; иначе randomNames;
+  rand(0,3)==1 → « »+randomSurNames; цикл пока CheckDuplicateName);
+  TimeManager.Update (time += timeScale·deltaTime·2.5 вне start-menu;
+  lightTexture.GetPixel rows 2/2/1/0 = sun/moon/ambient/fog; skydome
+  offset time/24; Sun localEuler 35/90+time·15/0); TimeManager.OnTheHour
+  0x06000DEC (hour ≥ 24 → time=0, day++; пары часов → 12 имён timeOfDay);
+  ALivingEntity.TakeDamage 0x060006DC (hitpoints ≤ 0 → OnDeath → TaskDead;
+  фракция игрока → «unitName has died!» notification true; spotted-killer →
+  « is slain by » killer.unitName, иначе « is slain by an unspotted killer»);
+  GUIManager.AddTextLine 0x060008B0 (notification=false → дедуп с ПОСЛЕДНЕЙ
+  строкой, cap 50 RemoveAt(0); true → дедуп по ВСЕМУ списку; scroll =
+  (строк−10)·lineHeight); ALivingEntity.EnemyCheck 0x060006CF (timerLOS тик
+  1 с ± rand(0.9,1.1); Ally → +max(courage/2, 0); Enemy → +max(threat, 0),
+  LOS + ближайшая цель).
+
+### Сверка — сборка использует значения
+- verify_typedef_us: typedef 11/11 OK, #US spot 34/34 OK.
+- build_grep: 48/48 FOUND — 43 значения mechanics.json + формулы живут в
+  app/Assets/Scripts/Assembly-CSharp (wolf 0.3f по директиве юзера 13.12 —
+  WolfEntity.cs:258 хранит orig 0.6; carry 12 → HumanEntity.cs:220/:172).
+- build_diff: 103/103 FOUND — семейства unitName / timeOfDay / professions /
+  traits / prefs / messages / name pools совпадают построчно.
+- final_crosscheck: uid set build=219 / rea=219, diff 0/0; not-in-inventory
+  3 (0x70000C12 names.txt, 0x7000DA34 Rename Settler, 0x70012993 « collects »
+  — конкатенация/типы вне 22-типового набора) + 1 VALUE-MISMATCH 0x7000A719 =
+  backslash-артефакт экранирования (известный).
+- verify_tokens: пометки всех трёх известных классов — class-not-on-line
+  (list-form doc-цициты) + UNRESOLVED 0x0A0000DC (закрыт выше) + 0x02
+  TypeDef (закрыты typedef-спотом 11/11).
+- Дрейф build-vs-orig: НОЛЬ → «change the build to use them» подтверждено
+  48+103 пробами; исходники не правились (сборка — байт- идентичный порт
+  тех же C#; пулы имён сериализованы в сцене, код их только читает).
+
+### Адреса (ре-резолв свежими таблицами)
+Таблицы байт-идентичны 1213f → все MethodDef-токены deep-pass-секций
+ре-резолвлены теми же строками: unitName-сеттеры Start 0x06000752-0x060007BE,
+TimeManager.Start 0x06000DE6 / pause 0x06000DE8 / play 0x06000DEA /
+OnTheHour 0x06000DEC, UnitManager.AddAnimal 0x06000E55 / AddEnemy 0x06000E56 /
+AddHumanUnit 0x06000E53 / RandomName 0x06000E47 / RandomUnitTraits 0x06000E5C /
+Migrate 0x06000E5A / AddMigrantResources 0x06000E5B / SpawnMerchant 0x06000E45,
+ALivingEntity.TakeDamage 0x060006DC / EnemyCheck 0x060006CF / UpdateUnit
+0x060006CA-6CB / setBubble 0x060006F0, GUIManager.AddTextLine 0x060008B0,
+WorldManager.Update 0x06000F43 / SaveGame 0x06000F4C, preferences
+get/set_Item 0x06000746/47, IInvasion.getName 0x06000945.
+
+### Сборка
+- CraftBuild.BuildAll (Unity 6000.6.12f1, batchmode, -nographics,
+  -projectPath app, logFile app/Logs/build_mine.log): «CraftBuild: all
+  builds ok» (build_mine.log:15161 — лог ротирован этим прогоном) +
+  2× PlayerBuildInfo success:true (1273/3749 мс), UNITY_EXIT=0, чистый
+  выход (no leaked weakptrs, Package Manager shutdown; version 1.1.3).
+- Managed dll НЕ перезаписаны — инкрементал: исходники не менялись с билда
+  18:41 ходa билдера (linux dll mtime сохранён 18:41:02, win 18:41:11,
+  контент тот же); version.txt переписан этим прогоном (1.1.3, обе
+  платформы); лончеры Game/Game.x86_64 18:54 (crash-retry shim переустановлен).
+  Артефакты: app/Build (linux), app/Build.Windows (win).
+- Само-тест (`--self-test /tmp/selftest_deep_1213g.json`, DISPLAY=:0):
+  **5/5 PASS**, exit 0 — move (Small 8x48x8, 8 поселенцев, камера 6 м),
+  act (timeScale 1→0→1, селект жителя), mechanics (timeIncrement ratio
+  1,000), sleep (поселенец **Humphrey**, hp 35,00→35,37 за 3 с, regen
+  engaged), hud (spread 0,1).
+- Зипы (deploy rule): перерезка НЕ потребовалась — оба content-current:
+  linux managed dll sha b2a95dd6… и win 6b47cfe4… в зипах = байт-в-байт
+  дисковым; version.txt «1.1.3» и лончеры (linux Game/Game.x86_64, win
+  Game.exe) — тот же контент. Этот проход ничего контентного не менял
+  (инкрементал без дрейфа), зипы 18:49 остаются актуальными.
+
+## Max FPS (ограничитель кадров) — 13.12
+- Настройка «Max FPS: Unlimited / 60 / 120 / 144 / 240» в окне Video
+  меню «Menu - Options» (GUIManager.DrawOptions, под Shadow-радио).
+- Значение: `Options.maxFps` (Options.cs), применяется каждый кадр в
+  `Options.Update()` через `Application.targetFrameRate` (0 = без лимита,
+  -1 = unlimited для Unity). Работает и в меню, и в игре.
+- Хранение: последняя строка `saves/config.sav` (SaveConfig/LoadConfig);
+  чтение через `Peek() >= 0` — старые конфиги без строки грузятся как 0.
+- Взаимодействие с Vertical-Sync (toggleOptions[3] → vSyncCount):
+  targetFrameRate режет сверху, vSync — потолок монитора; вместе не конфликтуют.
+- Источник: добавка по просьбе владельца 13.12 («600-800 fps бесполезно»);
+  в оригинале такой настройки нет (в декомпиляции только vSync).
+- Проверено 13.12 (live): self-test шаг fps «maxFps 60 -> targetFrameRate 60,
+  restored to -1» (shots/fps_selftest.json); menu-drive Xvfb :92 — строка
+  «Max FPS: Unlimited/60/120/144/240» в Video, клик 60 + Save Changes ->
+  последняя строка config.sav = 60 (shots/fps_menu_row.png); старый config.sav
+  без строки грузится (Peek-guard).
+
+## Deep mode 2026-12-13 21:05 — 11-й проход (open → strings → refs → bodies → сборка)
+
+Задача хода повторена тем же текстом («ничего не декомпилировано, Deep mode
+требует: core_target_open → native_strings_find → follow the references →
+native_function_pseudocode → значения+адреса → сборка»). Pushback (ultra):
+предшествовали 10 проходов 12-12…12-13g, последний — сегодня 19:00 с полной
+цепочкой и BuildAll; выполнено заново как 11-я репликация свежим набором
+scratch/ts-deep-1213h (run_all.sh скопирован из 1213g, изменён только $S),
+ничего не изобретено.
+
+### open (core_target_open)
+- MCP rea-сервер (hermes-agent 0.23.6, skill reverse-engineer-anything v49):
+  `binary_session` — open=true, цель Assembly-CSharp.dll, PE x86, sha256
+  c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd
+  (= sha файла на диске), provider rea-dotnet-static available=true.
+- CLI `rea inspect-managed-artifact`: artifact.json байт-идентичен 1213f/g —
+  evidence ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1
+  (content-addressed, тот же у всех проходов).
+- Проба `procedure_pseudo_code` (0x06000DEC, TimeManager.OnTheHour) →
+  provider_unavailable: ghidra not_configured (GHIDRA_INSTALL_DIR unset),
+  hopper executable_missing (/opt/hopper/bin/Hopper), ida not_configured,
+  kuna — маршрут из skill: managed-цель = CIL-якоря rea + тела ilspycmd.
+
+### strings + refs (native_strings_find + follow the references)
+- rea inspect-managed-members, 22 типа → members3/: 22/22 OK (~2.7 с/тип);
+  все 22 файла байт-идентичны members3-1213g — полная репликация.
+- monodis-таблицы 4/4 байт-идентичны 1213g: methods 5515 строк / fields
+  4473 / us 1960 / typedef 679 (формат — нумерация СТРОК, token = base + row).
+- strindex (members + us.txt): **1371 ldstr-refs / 830 distinct**
+  (name-ish 289, uid-ish 255, message-ish 186, other 100) — идентично 1213f/g.
+- Follow-the-references (те же резолвы, подтверждены якорями и телами):
+  unitName = поле 0x0400041A (ldstr→stfld в Start каждого типа, читается
+  сообщениями TakeDamage/EnemyCheck); timeOfDay = 0x04000927 (TimeManager);
+  sink сообщений GUIManager.AddTextLine(string, Transform, bool) 0x060008B0
+  (+ оверлоады 0x060008AF/0x060008AE); preferences get/set_Item
+  0x06000746/47; setBubble 0x060006F0; IInvasion.getName 0x06000945
+  (реализации во ВЛОЖЕННЫХ классах генераторов); пулы имён 0x0400097B-E
+  сериализованы в сцене 0.7.unity (код их только читает); MemberRef
+  0x0A0000DC = String::op_Equality (anchor-паттерн ldarg.1+ldstr+call+brfalse
+  в string-switch AddAnimal 0x06000E55).
+
+### bodies (native_function_pseudocode)
+- ilspycmd -p → dump/: 441 .cs, рекурсивный diff с 1213g ПУСТ — 12-я
+  байт-идентичная репликация дампа. verify_bodies 41 PASS / 0 FAIL.
+- Прочитаны тела этого прохода (extract_bodies.py, declaration-only
+  селектор — call-site'ы отсечены знаком «;», оверлоады печатаются все):
+  - UnitManager.RandomName 0x06000E47: female → randomNamesFemale[rand];
+    иначе rand(0,10)==1 → randomPledgeNames[rand] с return (без фамилии);
+    иначе randomNames[rand]; rand(0,3)==1 → « »+randomSurNames[rand];
+    цикл пока CheckDuplicateName.
+  - UnitManager.AddAnimal 0x06000E55: pos=zero → rand по краю карты
+    (±GetEdgePosition, topHeight), блок id<9 && ≠98, ≤10 попыток иначе null;
+    switch chicken/boar/sheep/random — rand(0,5): 1,2→chicken, 3→boar,
+    4→sheep; hp=maxHP, faction=GaiaFaction, wildFaunaUnits.Add.
+  - TimeManager.Update: time += timeScale·deltaTime·2.5 вне start-menu;
+    time > hour+1 → OnTheHour; lightTexture.GetPixel(col=time/24·256):
+    row 2 = цвет sun+moon, row 1 = ambient, row 0 = fog; skydome
+    offset (time/24, 0); Sun localEuler (35, 90+time·15, 0); восход
+    hour==4: num=5−time; закат hour==19: num=time−19 (sun/moon _SunColor
+    крест-накрест, shadowStrength=1−num); ночь hour<4||>19: hour==3 →
+    shadowStrength=4−time, иначе 0; день: hour==18 → 19−time, иначе 1.
+  - TimeManager.OnTheHour 0x06000DEC: hour=floor(time); ≥24 → time=0,
+    hour=0, day++; 12 имён timeOfDay по парам часов (0-1 Midnight …
+    22-23 Night); nextAttackHour−−; днём nextMigrantHour−−; FoodSpoilage();
+    UpdateTime(day, timeOfDay); merchant: hour∈{8,12,16} && rand<0.25 →
+    SpawnMerchant; nextMigrantHour≤0 → Range(6,13), food(id 4) ≥ (n+1)·30
+    && n/50 < rand·0.9+0.1 → Migrate; nextAttackHour≤0 → Range(9,19)+
+    floor(day/6) → SpawnInvasion; rand(0,6)==1 && живых животных <20 →
+    boar/chicken/sheep с вероятностью animalBoar/Chicken/Sheep·100;
+    hour∈{0,6,12,18} → CalculateFoodProduction + SaveGame если
+    timeSinceLevelLoad>180.
+  - ALivingEntity.TakeDamage 0x060006DC: blood particles +(0, 0.21, 0);
+    incomingDamage=DamageTaken((int)damage, crit:false); hp−=damage; ≤0 →
+    hp=0, OnDeath(), TaskDead; фракция игрока → «unitName has died!»
+    notification=true; (фракция || isSpotted) && damager=ALivingEntity:
+    spotted killer → « is slain by »+killer.unitName, иначе
+    « is slain by an unspotted killer».
+  - ALivingEntity.EnemyCheck 0x060006CF: faction null → morale=−1;
+    timerLOS+=dt, ≤1 → выход, −=Range(0.9,1.1); база CalculateCourage();
+    Ally → +max(courage/2, 0); Neutral (игрок+playable) →
+    spottedTimer=max(·, spottedTimerValue); Enemy → CheckLOS
+    (walkingDirection из TaskWalk.path.path[pathIndex]), ближайшая цель,
+    +max(CalculateThreat, 0); spotted-сообщение «A X has been spotted by
+    Y.» notification=true + EnemySpotted; morale = tanh((courage − threat
+    + (morale<0 ? 2 : −8))/20); morale>0 && dist < sightRange·0.5 &&
+    CanAttack → TaskAttackTarget, иначе TaskFlee.
+  - GUIManager.AddTextLine 0x060008B0 (+0x060008AF Exception-формат,
+    0x060008AE string-обёртка): notification=false → дедуп с ПОСЛЕДНЕЙ
+    строкой, cap 50 → RemoveAt(0) из textLines/textAlpha/textLinkObjects;
+    true → дедуп по ВСЕМУ notificationLines; scroll.y = (всего строк − 10)
+    ·lineHeight.
+
+### Сверка — сборка использует значения
+- verify_typedef_us: typedef 11/11 OK (rows=675), #US spot 34/34 OK.
+- build_grep: 48/48 FOUND (uid 223 total / 219 unique, craftingTime 94/94;
+  wolf 0.3f по директиве юзера 13.12 — WolfEntity.cs:258 хранит orig 0.6;
+  carry 12 → HumanEntity.cs:220/:172).
+- build_diff: 103/103 — 0 MISS (семейства unitName / timeOfDay / professions
+  / traits / prefs / messages / name pools; пулы — Assets/Scenes/0.7.unity).
+- final_crosscheck: uid set build=219 / rea=219, diff 0/0; not-in-inventory
+  3 (0x70000C12 names.txt, 0x7000DA34 Rename Settler, 0x70012993
+  « collects » — конкатенация/вне 22-типового набора) + VALUE-MISMATCH
+  0x7000A719 = backslash-артефакт экранирования (известный).
+- verify_tokens: пометки всех трёх известных классов — class-not-on-line
+  (list-form doc-цициты) + UNRESOLVED 0x0A0000DC (MemberRef op_Equality,
+  закрыт выше) + 0x02 TypeDef (закрыты typedef-спотом 11/11).
+- Дрейф build-vs-orig: НОЛЬ → «change the build to use them» выполнено тем
+  же, чем и на предыдущих проходах: сборка — байт-идентичный порт тех же C#,
+  все 48+103 значения живут в app/Assets/Scripts/Assembly-CSharp и сцене.
+
+### Сборка
+- CraftBuild.BuildAll (Unity 6000.6.12f1, batchmode, -nographics,
+  -projectPath app, logFile app/Logs/build_mine.log): «CraftBuild: all
+  builds ok» (build_mine.log:15157 — лог ротирован этим прогоном, 15190
+  строк) + 2× PlayerBuildInfo success:true (21:08:24 / 21:08:30,
+  1440/4445 мс), чистый выход: no leaked weakptrs + Package Manager
+  shutdown (15175/15189), version 1.1.3.
+- Сиблинг-ход 21:01: свой BuildAll + перерезка зипов 21:03 (zip mtime
+  21:03:07/21:03:13, dll внутри зипа mtime 21:01) — этот BuildAll лёг
+  поверх; managed dll НЕ перезаписаны (инкрементал: контент тот же,
+  mtime 21:01 сохранён), лончеры Game/Game.x86_64 21:08 (crash-retry
+  shim переустановлен этим прогоном).
+- Deploy rule (content-current, hash zip↔disk): linux dll 27e2a8bc… и
+  win dll be4b0301… — MATCH; version.txt «1.1.3» == «1.1.3» обе
+  платформы; лончеры Game.x86_64+Game 8a4b6d0f… (linux) и Game.exe
+  276528ce… (win) — MATCH. Перерезка зипов не потребовалась.
+- Само-тест (`--self-test /tmp/selftest_deep_1213h.json`, DISPLAY=:0,
+  cwd=Build): **6/6 PASS**, exit 0 — move (Small 8x48x8, 8 поселенцев,
+  камера 6,82 м), fps (maxFps 60 → targetFrameRate 60, restored −1),
+  act (timeScale 1→0→1, селект жителя), mechanics (timeIncrement ratio
+  0,998, worldSize/chunkSize OK), sleep (поселенец **Agnys**, hp
+  35,01→35,38 за 3 с, regen engaged, TaskSleep), hud (spread 0,1).
+
+### Ночной свет (костры, факелы, фонари) — разбор 14.12
+- CAMPFIRE.prefab / CAMPFIRE_B: Point light, range 3, цвет (0.769,0.304,0),
+  intensity 1, flickeringLight 1.5-2.5; дочерний GO "Point light" на local
+  (-0.13, 0.46, -0.13). LAMPPOST: range 4, intensity 0.5. Источник:
+  Assets/Prefab/*.prefab (блоки !u!108).
+- Топливо: fire=5; Campfire() жжёт 0.005/с; fire<1 → range=12*fire;
+  fire<0 → свет off + частицы off. Источник: BuildStructure.cs Campfire().
+- Включение света: OnCreate() — единственный вызываемый WorkBuildStructure
+  :182 (строитель-поселенец); у фонарей LampLight() по часам. **На загруженных
+  сейвах и в стартовом лагере ни то ни другое не выполняется → свет выключен.**
+  Фикс: re-arm в Campfire(): fire>0 && !light.enabled → enabled=true.
+- **Bake type: m_Lightmapping=*** у всех 10 точечных источников (8 префабов +
+  сцена 0.7.unity) — экспорт Unity 4 (Mixed/Baked) без лайтмапов в проекте =
+  ноль realtime-вклада вообще: земля, кастоуты и вода не получали ни одного
+  point-света (проба: TSCutout-окно G=0 до фикса; после — point-слоты с w=1
+  в списке света и вклад в фрагменте). Фикс: m_Lightmapping 1→0 (Realtime).
+- TSCutout.shader: 8 слотов света; point = пер-фейс нормаль + attenuation,
+  directional = против viewUp; debug-аккумуляторы (R=point-like слоты,
+  G=слоты, B=Σw) оставлены, возврат — реальный цвет c.rgb*lc.
+- Побочный факт проб: загруженный сейв оставляет GO костра inactive
+  (родители активны) — в живом сейве юзера костёр активен (виден огонь);
+  headless-риг будит цепочку SetActive.

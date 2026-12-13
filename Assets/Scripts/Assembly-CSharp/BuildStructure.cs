@@ -89,6 +89,7 @@ public class BuildStructure : MonoBehaviour, IGUIWindow, IDamageable
 	public float health;
 
 	public float fire;
+	private int campfireDbg;
 
 	public float buildProgress;
 
@@ -1583,13 +1584,23 @@ public class BuildStructure : MonoBehaviour, IGUIWindow, IDamageable
 	public void Campfire()
 	{
 		fire -= 0.005f * Time.deltaTime;
+		Light lightC = base.transform.Find("Point light").GetComponent<Light>();
+		// OnCreate (the settler build task) is the only place that enables this
+		// light, so a campfire restored from a save or placed by the starting
+		// camp stays dark and nothing reaches it; Campfire() runs every frame,
+		// so re-arm it here while the fire burns.
+		if (fire > 0f && !lightC.enabled)
+		{
+			lightC.enabled = true;
+		}
+		if (campfireDbg++ % 300 == 0 && base.name.Contains("CAMPFIRE")) Debug.Log("TNS_CAMP " + base.name + " fire=" + fire + " en=" + lightC.enabled + " tag=" + base.tag);
 		if (fire < 1f)
 		{
-			base.transform.Find("Point light").GetComponent<Light>().range = 12f * fire;
+			lightC.range = 12f * fire;
 		}
 		if (fire < 0f)
 		{
-			base.transform.Find("Point light").GetComponent<Light>().enabled = false;
+			lightC.enabled = false;
 			base.transform.Find("FIRE").GetComponent<ParticleSystem>().Stop();
 			base.GetComponent<AudioSource>().Pause();
 		}

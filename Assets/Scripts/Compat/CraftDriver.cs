@@ -288,7 +288,65 @@ public class CraftDriver : MonoBehaviour
         }
         else if (what == "camp")
         {
-            if (cp.units != null && cp.units.Count > 0) { target = cp.units[0].transform.position; found = true; }
+            // prefer the placed campfire (non-origin template slots) so the
+            // census and the frame center on the fire pool, not a unit
+            ResourceManager rmC0 = AManager<ResourceManager>.getInstance();
+            if (rmC0 != null && rmC0.buildObjects != null)
+            {
+                foreach (Transform tbC in rmC0.buildObjects)
+                {
+                    if (tbC == null || tbC.position == Vector3.zero) continue;
+                    BuildStructure bsC = tbC.GetComponent<BuildStructure>();
+                    if (bsC != null && bsC.name.Contains("CAMPFIRE")) { target = tbC.position + Vector3.up * 0.5f; found = true; break; }
+                }
+            }
+            if (!found && cp.units != null && cp.units.Count > 0) { target = cp.units[0].transform.position; found = true; }
+        }
+        else if (what == "fire")
+        {
+            // the campfire, not a unit: night-light repros frame the fire pool
+            ResourceManager rmF = AManager<ResourceManager>.getInstance();
+            if (rmF != null && rmF.buildObjects != null)
+            {
+                foreach (Transform tbF in rmF.buildObjects)
+                {
+                    if (tbF == null) continue;
+                    BuildStructure bsF = tbF.GetComponent<BuildStructure>();
+                    if (bsF != null && bsF.name.Contains("CAMPFIRE")) { target = tbF.position + Vector3.up * 0.5f; found = true;
+                        // loaded saves can leave the campfire GO (or a chunk parent)
+                        // inactive, so Update/Campfire never runs: wake the chain
+                        Transform paF = tbF;
+                        while (paF != null) { if (!paF.gameObject.activeSelf) { paF.gameObject.SetActive(true); Debug.Log("TNS_FOCUS fire: woke " + paF.name); } paF = paF.parent; }
+                        break; }
+                }
+            }
+        }
+        else if (what == "lamp")
+        {
+            // an already-enabled point light (the lamp post at night): the clean
+            // test of whether the cutout legacy window picks point lights up
+            foreach (Light ltL in Resources.FindObjectsOfTypeAll<Light>())
+            {
+                if (ltL.enabled && ltL.gameObject.activeInHierarchy && ltL.type == LightType.Point)
+                {
+                    target = ltL.transform.position;
+                    found = true;
+                    ltL.range = 12f;
+                    System.Reflection.FieldInfo fiL = typeof(Light).GetField("lightmapBakeType");
+                    Debug.Log("TNS_FOCUS lamp: range 12 @ " + target + " bakeField=" + (fiL != null ? fiL.Name : "null"));
+                    if (fiL != null)
+                    {
+                        Debug.Log("TNS_FOCUS lamp: bake was " + fiL.GetValue(ltL));
+                        fiL.SetValue(ltL, System.Enum.ToObject(fiL.FieldType, 0));
+                        Debug.Log("TNS_FOCUS lamp: bake now " + fiL.GetValue(ltL));
+                    }
+                    RaycastHit hitL;
+                    if (Physics.Raycast(ltL.transform.position, Vector3.down, out hitL, 60f))
+                        Debug.Log("TNS_FOCUS lamp: ground below light y=" + hitL.point.y + " (light y=" + ltL.transform.position.y + ")");
+                    ltL.transform.position += Vector3.up * 3f;
+                    break;
+                }
+            }
         }
         if (!found) { Debug.Log("TNS_FOCUS: nothing found for " + what); yield break; }
         if (!cp.fullCameraControl) cp.SwitchCamera();
@@ -298,6 +356,97 @@ public class CraftDriver : MonoBehaviour
         cam.transform.position = target - dir * dist;
         cam.transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
         Debug.Log("TNS_FOCUS " + what + " target=" + target + " cam=" + cam.transform.position);
+        if (what == "fire" || what == "lamp")
+        {
+            // the drawn camera is the CP's RTSCamera (Update snaps a directly-set
+            // camera back to the CP) — rig the control player at the fire instead
+            cp.MoveToPosition(target);
+            cp.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            cp.RTScamera.localPosition = new Vector3(0f, 4f, -6f);
+            cp.RTScamera.localRotation = Quaternion.Euler(60f, 0f, 0f);
+            int ltN = 0;
+            foreach (Light ltA in Resources.FindObjectsOfTypeAll<Light>())
+            {
+                if (ltA != null && ltA.enabled && ltA.gameObject.activeInHierarchy && ltA.type == LightType.Point && ltN < 6)
+                {
+                    Debug.Log("TNS_FOCUS lit: " + ltA.transform.position + " r=" + ltA.range + " i=" + ltA.intensity);
+                    ltN++;
+                }
+            }
+            // what is on screen: raycast forward, +12 and +24 deg up
+            foreach (float upD in new float[] { 0f, 12f, 24f })
+            {
+                Ray rc = new Ray(cp.RTScamera.transform.position, (Quaternion.Euler(upD, 0f, 0f) * cp.RTScamera.transform.forward).normalized);
+                RaycastHit hitRc;
+                Debug.Log("TNS_FOCUS ray +" + upD + ": " + (Physics.Raycast(rc, out hitRc, 300f) ? hitRc.collider.gameObject.name + " @" + hitRc.distance : "miss"));
+            }
+            // every camera in the scene: who draws what
+            foreach (Camera camA in Resources.FindObjectsOfTypeAll<Camera>())
+            {
+                if (camA != null && camA.gameObject.activeInHierarchy)
+                    Debug.Log("TNS_FOCUS cam: " + camA.name + " depth=" + camA.depth + " mask=" + camA.cullingMask + " rt=" + (camA.targetTexture != null ? camA.targetTexture.name : "screen") + " clear=" + camA.clearFlags);
+            }
+            // nearest cutout renderer to the lamp: shader + probe usage
+            string renLname = "none";
+            float bestD = 999f;
+            foreach (Renderer renL in Resources.FindObjectsOfTypeAll<Renderer>())
+            {
+                if (renL == null || !renL.enabled || renL.gameObject.activeInHierarchy == false) continue;
+                Shader shL = null;
+                if (renL.sharedMaterial != null) shL = renL.sharedMaterial.shader;
+                if (shL == null || shL.name != "Custom/ZCutout") continue;
+                float dL = Vector3.Distance(renL.transform.position, target);
+                if (dL < bestD) { bestD = dL; renLname = renL.name + " mat=" + renL.sharedMaterial.name + " probe=" + renL.lightProbeUsage + " layer=" + renL.gameObject.layer + " d=" + dL.ToString("F2"); }
+            }
+            Debug.Log("TNS_FOCUS cutout near target: " + renLname);
+            Debug.Log("TNS_FOCUS fire rig: cp=" + cp.transform.position);
+            // light truth: every enabled light + the distance from the object-
+            // texture (cutout) renderers to the nearest enabled point light —
+            // settles "why no point light in the cutout legacy window"
+            Light near = null; float nearD = 1e9f;
+            foreach (Light lt in Resources.FindObjectsOfTypeAll<Light>())
+            {
+                if (!lt.enabled || !lt.gameObject.activeInHierarchy) continue;
+                Debug.Log("TNS_FOCUS fire light " + lt.name + " type=" + lt.type + " range=" + lt.range + " inten=" + lt.intensity + " @ " + lt.transform.position);
+                if (lt.type == LightType.Point)
+                {
+                    float d = Vector3.Distance(lt.transform.position, target);
+                    if (d < nearD) { nearD = d; near = lt; }
+                }
+            }
+            Debug.Log("TNS_FOCUS fire nearest point light dist to fire target: " + nearD);
+            // fork in the road: enable the campfire's light by hand and see
+            // whether the cutout legacy window picks it up (G>0 in the debug
+            // shader) or stays empty even with a live light in range
+            foreach (BuildStructure bsT in Resources.FindObjectsOfTypeAll<BuildStructure>())
+            {
+                if (bsT == null || !bsT.name.Contains("CAMPFIRE")) continue;
+                if (Vector3.Distance(bsT.transform.position, target) > 1.5f) continue;
+                Light ltT = bsT.transform.Find("Point light") != null ? bsT.transform.Find("Point light").GetComponent<Light>() : null;
+                if (ltT == null) { Debug.Log("TNS_FOCUS fire: no Point light child on " + bsT.name); continue; }
+                Debug.Log("TNS_FOCUS fire pre: " + bsT.name + " enabled=" + ltT.enabled + " range=" + ltT.range + " fire=" + bsT.fire + " tag=" + bsT.tag + " compEnabled=" + bsT.enabled + " goActive=" + bsT.gameObject.activeInHierarchy + " updatable=" + bsT.isActiveAndEnabled);
+                if (!bsT.gameObject.activeInHierarchy)
+                {
+                    bsT.gameObject.SetActive(true);
+                    Debug.Log("TNS_FOCUS fire: activated " + bsT.name);
+                }
+                ltT.enabled = true;
+                ltT.range = 12f;
+                Debug.Log("TNS_FOCUS fire post: enabled=" + ltT.enabled + " range=" + ltT.range);
+                break;
+            }
+            int cnt = 0;
+            foreach (Renderer rrF in Resources.FindObjectsOfTypeAll<Renderer>())
+            {
+                if (!rrF.enabled || !rrF.gameObject.activeInHierarchy || cnt >= 6) continue;
+                if (rrF.sharedMaterials.Length == 0 || rrF.sharedMaterials[0] == null) continue;
+                if (!rrF.sharedMaterials[0].name.Contains("objecttextures")) continue;
+                if (Vector3.Distance(rrF.bounds.center, target) > 15f) continue;
+                cnt++;
+                float dF = near != null ? Vector3.Distance(rrF.bounds.center, near.transform.position) : -1f;
+                Debug.Log("TNS_FOCUS fire obj " + rrF.name + " @ " + rrF.bounds.center + " distToFire=" + dF);
+            }
+        }
         if (what == "camp")
         {
             ResourceManager rmC = AManager<ResourceManager>.getInstance();
@@ -339,6 +488,13 @@ public class CraftDriver : MonoBehaviour
         // the log with its renderer/mesh/material, so one run names the culprit.
         string loadEnv = Environment.GetEnvironmentVariable("TNS_LOAD");
         if (!string.IsNullOrEmpty(loadEnv)) yield return LoadReproCo(loadEnv);
+        // TNS_NIGHT runs before TNS_LOAD, so the save's own clock wins the load;
+        // re-apply night after it or the repro frame shows the save's daytime.
+        if (Environment.GetEnvironmentVariable("TNS_NIGHT") == "1" && !string.IsNullOrEmpty(loadEnv))
+        {
+            TimeManager tmSh = AManager<TimeManager>.getInstance();
+            if (tmSh != null) { tmSh.time = 22f; tmSh.hour = 22; }
+        }
         string focusEnv = Environment.GetEnvironmentVariable("TNS_FOCUS");
         if (!string.IsNullOrEmpty(focusEnv)) yield return FocusCo(focusEnv);
         for (int i = 0; i < 120; i++) yield return null;
@@ -1679,6 +1835,25 @@ public class CraftDriver : MonoBehaviour
         }
         steps.Add(new Step { step = "move", passed = movePassed, detail = moveDetail });
         TMark("move");
+
+        // --- fps: the options menu's Max FPS cap reaches the engine (Options.Update
+        //     applies Options.maxFps via Application.targetFrameRate every frame)
+        bool fpsPassed = false;
+        string fpsDetail = "no Options";
+        Options opts = AManager<Options>.getInstance();
+        if (opts != null)
+        {
+            int savedFps = opts.maxFps;
+            opts.maxFps = 60;
+            for (int i = 0; i < 3; i++) yield return null;
+            int applied = Application.targetFrameRate;
+            opts.maxFps = savedFps;
+            for (int i = 0; i < 2; i++) yield return null;
+            fpsPassed = applied == 60;
+            fpsDetail = string.Format("maxFps 60 -> targetFrameRate {0}, restored to {1}", applied, Application.targetFrameRate);
+        }
+        steps.Add(new Step { step = "fps", passed = fpsPassed, detail = fpsDetail });
+        TMark("fps");
 
         // --- diagnostics side-file: what is actually drawn and with which materials,
         //     for visual-parity work (gray terrain etc.)
