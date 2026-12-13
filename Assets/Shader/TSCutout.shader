@@ -22,6 +22,7 @@ Shader "Custom/ZCutout" {
 			float4 _MainTex_ST;
 			float _Cutoff;
 			fixed4 _Color;
+			fixed4 _LightColor0; // main light colour x intensity (not auto-declared in CGPROGRAM)
 			struct appdata {
 				float4 vertex : POSITION;
 				float3 normal : NORMAL;
@@ -47,8 +48,16 @@ Shader "Custom/ZCutout" {
 				clip(dot(i.uv, i.uv) - 0.0000001);
 				fixed4 c = tex2D(_MainTex, i.uv) * _Color;
 				clip(c.a - _Cutoff);
-				fixed ndl = max(0, dot(normalize(i.normal), _WorldSpaceLightPos0.xyz));
-				fixed3 lit = c.rgb * (0.45 + 0.75 * ndl);
+				// Cutouts (tree canopies, tufts, bushes) read uniformly lit per time
+				// of day, like the terrain: the 13.12 user photos showed one bright
+				// and one dark face of the same canopy — a half-lambert term against
+				// the quads' horizontal normals lit only the side facing the sun,
+				// worst at a low sun and after the day/night flip. _LightColor0
+				// carries the main light colour x intensity, so the faces darken and
+				// brighten with sun/moon exactly like the Standard-lit terrain.
+				fixed3 lc = _LightColor0.rgb;
+				fixed lum = min(1.0, max(lc.r, max(lc.g, lc.b)));
+				fixed3 lit = c.rgb * (0.35 + 0.65 * lum);
 				return fixed4(lit, 1);
 			}
 			ENDCG

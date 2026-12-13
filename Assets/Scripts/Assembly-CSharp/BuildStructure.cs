@@ -1681,7 +1681,7 @@ public class BuildStructure : MonoBehaviour, IGUIWindow, IDamageable
 			{
 				Resource resource = Resource.FromID(resourceTypes[i]);
 				GUI.DrawTexture(new Rect(rect.x - 18f + num3 * (float)i + num3 / 2f, rect.y + 98f, 32f, 32f), resource.icon);
-				GUI.Label(new Rect(rect.x - 18f + num3 * (float)i + num3 / 2f, rect.y + 98f, 32f, 32f), new GUIContent(string.Empty, "resource tooltip/" + resource.index));
+				instance.TooltipLabel(new Rect(rect.x - 18f + num3 * (float)i + num3 / 2f, rect.y + 98f, 32f, 32f), new GUIContent(string.Empty, "resource tooltip/" + resource.index));
 				if (instance.storage[resource] < resourceAmounts[i])
 				{
 					GUI.color = Color.gray;
@@ -1691,7 +1691,7 @@ public class BuildStructure : MonoBehaviour, IGUIWindow, IDamageable
 			}
 			instance.DrawTextLeftWhite(new Rect(rect.xMax - 188f, rect.yMax - 30f, 168f, 24f), "Crafted by:");
 			GUI.DrawTexture(new Rect(rect.xMax - 66f, rect.yMax - 40f, 32f, 32f), AManager<AssetManager>.getInstance().GetSkillIconFromProfession(requiredCrafter));
-			GUI.Label(new Rect(rect.xMax - 66f, rect.yMax - 40f, 32f, 32f), new GUIContent(string.Empty, "skill tooltip/" + requiredCrafterLevel + "/" + requiredCrafter));
+			instance.TooltipLabel(new Rect(rect.xMax - 66f, rect.yMax - 40f, 32f, 32f), new GUIContent(string.Empty, "skill tooltip/" + requiredCrafterLevel + "/" + requiredCrafter));
 			instance.DrawTextLeftWhite(new Rect(rect.xMax - 66f + 18f, rect.yMax - 42f + 16f, 72f, 28f), "Lv." + requiredCrafterLevel);
 			return;
 		}
@@ -1787,7 +1787,7 @@ public class BuildStructure : MonoBehaviour, IGUIWindow, IDamageable
 						AManager<CraftingManager>.getInstance().CancelUpgrade(this);
 					}
 				}
-				GUI.Label(new Rect(rect.xMin + 64f, rect.y + 106f, 200f, 28f), new GUIContent(string.Empty, "upgrade tooltip/" + resourceObjIndex + "/" + upgradeObj.GetComponent<BuildStructure>().resourceObjIndex), instance.hiddenButtonStyle);
+				instance.TooltipLabel(new Rect(rect.xMin + 64f, rect.y + 106f, 200f, 28f), new GUIContent(string.Empty, "upgrade tooltip/" + resourceObjIndex + "/" + upgradeObj.GetComponent<BuildStructure>().resourceObjIndex));
 			}
 			else
 			{
@@ -1834,7 +1834,7 @@ public class BuildStructure : MonoBehaviour, IGUIWindow, IDamageable
 			for (int l = 0; l < workshopToolIndexes.Count; l++)
 			{
 				GUI.DrawTexture(new Rect(16f + rect.x + 152f + num4 * (float)l, rect.y + 34f, 32f, 32f), Resource.FromID(workshopToolIndexes[l]).icon);
-				GUI.Label(new Rect(16f + rect.x + 152f + num4 * (float)l, rect.y + 34f, 32f, 32f), new GUIContent(string.Empty, "resource tooltip/" + workshopToolIndexes[l]));
+				instance.TooltipLabel(new Rect(16f + rect.x + 152f + num4 * (float)l, rect.y + 34f, 32f, 32f), new GUIContent(string.Empty, "resource tooltip/" + workshopToolIndexes[l]));
 			}
 			if (instance.DrawButton(new Rect(rect.xMin + 20f, rect.yMax - 40f, rect.width - 40f, 28f), "Deconstruct"))
 			{
@@ -1948,7 +1948,13 @@ public class BuildStructure : MonoBehaviour, IGUIWindow, IDamageable
 					{
 						if (list[n].isAlive())
 						{
-							if (GUI.Button(new Rect(0f, num * 24, 200f, 24f), new GUIContent(string.Empty, "unitname tooltip/" + dictionary[list[n].unitName]), instance.blankButtonStyle))
+							Rect unitRect = new Rect(0f, num * 24, 200f, 24f);
+							if (unitRect.Contains(Event.current.mousePosition))
+							{
+								instance.tooltipHotRect = unitRect;
+								instance.tooltipHotFrame = Time.frameCount;
+							}
+							if (GUI.Button(unitRect, new GUIContent(string.Empty, "unitname tooltip/" + dictionary[list[n].unitName]), instance.blankButtonStyle))
 							{
 								listUnitsGUI = false;
 								ownerName = list[n].unitName;
@@ -2068,7 +2074,7 @@ public class BuildStructure : MonoBehaviour, IGUIWindow, IDamageable
 			for (int num7 = 0; num7 < workshopToolIndexes.Count; num7++)
 			{
 				GUI.DrawTexture(new Rect(41f + rect.x + 184f + num6 * (float)num7, rect.y + 182f, 32f, 32f), Resource.FromID(workshopToolIndexes[num7]).icon);
-				GUI.Label(new Rect(41f + rect.x + 184f + num6 * (float)num7, rect.y + 182f, 32f, 32f), new GUIContent(string.Empty, "resource tooltip/" + workshopToolIndexes[num7]));
+				instance.TooltipLabel(new Rect(41f + rect.x + 184f + num6 * (float)num7, rect.y + 182f, 32f, 32f), new GUIContent(string.Empty, "resource tooltip/" + workshopToolIndexes[num7]));
 			}
 			if (instance.DrawButton(new Rect(rect.xMin + 32f, rect.yMax - 40f, rect.width - 64f, 28f), "Deconstruct"))
 			{

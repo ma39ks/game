@@ -225,6 +225,108 @@ public class CraftDriver : MonoBehaviour
         }
     }
 
+    // env TNS_FOCUS=<wolf|tree>[:yaw:pitch:dist]: debug knob — switches to the
+    // free camera and parks it a few metres from the named thing (first wolf
+    // renderer / first tree), so --screenshot can reproduce the user's
+    // close-up angles (13.12 report: white sheets on animals, one-sided lit
+    // cutouts). canControl=false stops Update from driving the rig back.
+    IEnumerator FocusCo(string spec)
+    {
+        string[] parts = spec.Split(':');
+        string what = parts[0];
+        float yaw = parts.Length > 1 ? float.Parse(parts[1]) : 35f;
+        float pitch = parts.Length > 2 ? float.Parse(parts[2]) : 30f;
+        float dist = parts.Length > 3 ? float.Parse(parts[3]) : 8f;
+        for (int i = 0; i < 30; i++) yield return null;
+        ControlPlayer cp = AManager<WorldManager>.getInstance() != null && AManager<WorldManager>.getInstance().controllerObj != null ? AManager<WorldManager>.getInstance().controllerObj.GetComponent<ControlPlayer>() : null;
+        if (cp == null) { Debug.Log("TNS_FOCUS: no ControlPlayer"); yield break; }
+        Vector3 target = Vector3.zero;
+        bool found = false;
+        if (what == "wolf")
+        {
+            foreach (Renderer rr in Resources.FindObjectsOfTypeAll<Renderer>())
+            {
+                if (rr.enabled && rr.gameObject.activeInHierarchy && rr.sharedMaterials.Length > 0 && rr.sharedMaterials[0] != null && rr.sharedMaterials[0].name.Contains("wolf"))
+                {
+                    target = rr.bounds.center;
+                    found = true;
+                    MeshFilter mf = rr.GetComponent<MeshFilter>();
+                    Material mm = rr.sharedMaterials[0];
+                    Mesh wm = mf != null ? mf.sharedMesh : null;
+                    List<Vector2> wuvs = new List<Vector2>();
+                    if (wm != null) wm.GetUVs(0, wuvs);
+                    Debug.Log("TNS_FOCUS wolf mat=" + mm.name + " shader=" + (mm.shader != null ? mm.shader.name : "?")
+                        + " verts=" + (wm != null ? wm.vertices.Length : -1) + " uvs=" + wuvs.Count
+                        + " bounds=" + rr.bounds.size);
+                    for (int q = 0; q < Mathf.Min(6, wuvs.Count); q++) Debug.Log("TNS_FOCUS wolf uv" + q + "=" + wuvs[q]);
+                    Texture2D tt = mm.GetTexture("_MainTex") as Texture2D;
+                    if (tt != null)
+                    {
+                        Debug.Log("TNS_FOCUS wolf tex " + tt.name + " " + tt.width + "x" + tt.height);
+                        for (int qy = 0; qy < 4; qy++)
+                        {
+                            string row = "";
+                            for (int qx = 0; qx < 4; qx++)
+                            {
+                                Color cp2 = tt.GetPixel(qx * (tt.width / 4), qy * (tt.height / 4));
+                                row += " (" + cp2.r.ToString("0.##") + "," + cp2.g.ToString("0.##") + "," + cp2.b.ToString("0.##") + ")";
+                            }
+                            Debug.Log("TNS_FOCUS wolf tex row" + qy + row);
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        else if (what == "tree")
+        {
+            TerrainObjectManager tom = AManager<TerrainObjectManager>.getInstance();
+            if (tom != null)
+            {
+                foreach (TreeFlora tf in tom.treeObjects) { target = tf.transform.position + Vector3.up * 2f; found = true; break; }
+            }
+        }
+        else if (what == "camp")
+        {
+            if (cp.units != null && cp.units.Count > 0) { target = cp.units[0].transform.position; found = true; }
+        }
+        if (!found) { Debug.Log("TNS_FOCUS: nothing found for " + what); yield break; }
+        if (!cp.fullCameraControl) cp.SwitchCamera();
+        cp.canControl = false;
+        Camera cam = cp.fullCamera.GetComponent<Camera>();
+        Vector3 dir = Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward;
+        cam.transform.position = target - dir * dist;
+        cam.transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
+        Debug.Log("TNS_FOCUS " + what + " target=" + target + " cam=" + cam.transform.position);
+        if (what == "camp")
+        {
+            ResourceManager rmC = AManager<ResourceManager>.getInstance();
+            if (rmC != null && rmC.buildObjects != null)
+            {
+                foreach (Transform tb in rmC.buildObjects)
+                {
+                    if (tb == null) continue;
+                    BuildStructure bs = tb.GetComponent<BuildStructure>();
+                    if (bs != null) Debug.Log("TNS_FOCUS camp build " + bs.name + " @ " + tb.position);
+                }
+            }
+            // name every renderer near the camp centre: the user's photo shows
+            // white/black lumps there and the census alone does not say which
+            // material draws them (13.12 picture-4/5).
+            foreach (Renderer rr2 in Resources.FindObjectsOfTypeAll<Renderer>())
+            {
+                if (!rr2.enabled || !rr2.gameObject.activeInHierarchy) continue;
+                if (Vector3.Distance(rr2.bounds.center, target) > 25f) continue;
+                Material m2 = rr2.sharedMaterials.Length > 0 ? rr2.sharedMaterials[0] : null;
+                Texture2D t2 = m2 != null ? m2.GetTexture("_MainTex") as Texture2D : null;
+                SkinnedMeshRenderer sm2 = rr2.GetComponent<SkinnedMeshRenderer>();
+                Debug.Log("TNS_FOCUS camp near " + rr2.name + " mat=" + (m2 != null ? m2.name : "?") + " tex=" + (t2 != null ? t2.name : "null")
+                    + " skinned=" + (sm2 != null ? (sm2.sharedMesh != null ? sm2.sharedMesh.name : "nullmesh") : "-")
+                    + " sz=" + rr2.bounds.size + " @ " + rr2.bounds.center);
+            }
+        }
+    }
+
     IEnumerator ShootCo(string path)
     {
         // env TNS_NIGHT=1: start a game and jump to 22:30 first, so the captured
@@ -237,6 +339,8 @@ public class CraftDriver : MonoBehaviour
         // the log with its renderer/mesh/material, so one run names the culprit.
         string loadEnv = Environment.GetEnvironmentVariable("TNS_LOAD");
         if (!string.IsNullOrEmpty(loadEnv)) yield return LoadReproCo(loadEnv);
+        string focusEnv = Environment.GetEnvironmentVariable("TNS_FOCUS");
+        if (!string.IsNullOrEmpty(focusEnv)) yield return FocusCo(focusEnv);
         for (int i = 0; i < 120; i++) yield return null;
         // TNS_PATCH=scan (or "x,y;x,y"): raycast through the magenta ground patch
         // (self-located in the captured frame, since camera framing shifts between
@@ -1846,7 +1950,7 @@ public class CraftDriver : MonoBehaviour
                     ALivingEntity wolf = wolfT != null ? wolfT.GetComponent<ALivingEntity>() : null;
                     ALivingEntity skel = skelT != null ? skelT.GetComponent<ALivingEntity>() : null;
                     ALivingEntity necro = necroT != null ? necroT.GetComponent<ALivingEntity>() : null;
-                    check("wolfSpeed", wolf != null && Mathf.Approximately(wolf.getWalkSpeed(), 0.3f), wolf != null ? wolf.getWalkSpeed().ToString("F2") : "null"); // orig 0.6, halved by user directive 13.12
+                    check("wolfSpeed", wolf != null && Mathf.Approximately(wolf.getWalkSpeed(), 0.6f), wolf != null ? wolf.getWalkSpeed().ToString("F2") : "null");
                     check("necromancerSpeed", necro != null && Mathf.Approximately(necro.getWalkSpeed(), 0.5f), necro != null ? necro.getWalkSpeed().ToString("F2") : "null");
                     // skeleton: 0.3 by day, 0.35 at night (hour < 5 || hour > 22)
                     if (skel != null && tmm != null)

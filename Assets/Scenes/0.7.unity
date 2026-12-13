@@ -5577,6 +5577,7 @@ MonoBehaviour:
     y: 0
     width: 0
     height: 0
+  tooltipHotFrame: -1
   creditsScrollPosition: {x: 0, y: 0}
   migrant: {fileID: 0}
   unit: {fileID: 0}

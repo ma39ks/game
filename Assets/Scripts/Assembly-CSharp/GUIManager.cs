@@ -72,7 +72,7 @@ public class GUIManager : AManager<GUIManager>
 	// draws build/material hints while that rect is still under the mouse.
 	public Rect tooltipHotRect;
 
-	private int tooltipHotFrame = -1;
+	public int tooltipHotFrame = -1;
 
 	public bool DrawTooltipButton(Rect rect, string tooltip)
 	{
@@ -83,6 +83,20 @@ public class GUIManager : AManager<GUIManager>
 			tooltipHotFrame = Time.frameCount;
 		}
 		return clicked;
+	}
+
+	// Tooltip-bearing labels record their rect the way DrawTooltipButton does,
+	// so ParseToolTip can drop a stale GUI.tooltip (Unity 6 keeps the last one
+	// after the mouse leaves the control): one hovered skill tooltip used to
+	// stay on top of every later button (13.12 user report).
+	public void TooltipLabel(Rect rect, GUIContent content)
+	{
+		if (content.tooltip != null && content.tooltip.Length > 0 && rect.Contains(Event.current.mousePosition))
+		{
+			tooltipHotRect = rect;
+			tooltipHotFrame = Time.frameCount;
+		}
+		GUI.Label(rect, content);
 	}
 
 	public Vector2 creditsScrollPosition;
@@ -1352,9 +1366,10 @@ public class GUIManager : AManager<GUIManager>
 		}
 		case "upgrade tooltip":
 		{
-			if (!mouseInGUI)
+			if (tooltipHotFrame != Time.frameCount || !tooltipHotRect.Contains(Event.current.mousePosition))
 			{
-				// Stale GUI.tooltip (Unity 6 engine bug), same as buildstructure below.
+				// Stale GUI.tooltip (Unity 6 engine bug): only trust it while the
+				// mouse is still over the control that set it.
 				return;
 			}
 			BuildStructure component2 = AManager<ResourceManager>.getInstance().buildObjects[int.Parse(array[1])].GetComponent<BuildStructure>();
@@ -1471,9 +1486,10 @@ public class GUIManager : AManager<GUIManager>
 		}
 		case "unitname tooltip":
 		{
-			if (!mouseInGUI)
+			if (tooltipHotFrame != Time.frameCount || !tooltipHotRect.Contains(Event.current.mousePosition))
 			{
-				// Stale GUI.tooltip (Unity 6 engine bug), same as buildstructure below.
+				// Stale GUI.tooltip (Unity 6 engine bug): only trust it while the
+				// mouse is still over the control that set it.
 				return;
 			}
 			int index = int.Parse(array[1]);
@@ -1487,9 +1503,10 @@ public class GUIManager : AManager<GUIManager>
 		}
 		case "skill tooltip":
 		{
-			if (!mouseInGUI)
+			if (tooltipHotFrame != Time.frameCount || !tooltipHotRect.Contains(Event.current.mousePosition))
 			{
-				// Stale GUI.tooltip (Unity 6 engine bug), same as buildstructure below.
+				// Stale GUI.tooltip (Unity 6 engine bug): only trust it while the
+				// mouse is still over the control that set it.
 				return;
 			}
 			string text2 = "Lv. " + array[1] + " " + array[2];
@@ -1500,9 +1517,10 @@ public class GUIManager : AManager<GUIManager>
 		}
 		case "resource tooltip":
 		{
-			if (!mouseInGUI)
+			if (tooltipHotFrame != Time.frameCount || !tooltipHotRect.Contains(Event.current.mousePosition))
 			{
-				// Stale GUI.tooltip (Unity 6 engine bug), same as buildstructure below.
+				// Stale GUI.tooltip (Unity 6 engine bug): only trust it while the
+				// mouse is still over the control that set it.
 				return;
 			}
 			Resource resource = Resource.FromID(int.Parse(array[1]));
@@ -1597,7 +1615,7 @@ public class GUIManager : AManager<GUIManager>
 
 	public void DrawBattleDamage(DamageTaken damage, Transform entity, bool playerDelivered)
 	{
-		damage.counter -= 1.5f * Time.deltaTime;
+		damage.counter -= 0.5f * Time.deltaTime; // orig 1.5 (lifespan 2/1.5 = 1.3 s); slowed 3x so the number is readable; rise distance unchanged (35*counter)
 		if (AManager<Options>.getInstance().toggleOptions[10])
 		{
 			Vector3 vector = Camera.main.WorldToViewportPoint(entity.position + new Vector3(0f, 0.5f, 0f));
@@ -2327,10 +2345,10 @@ public class GUIManager : AManager<GUIManager>
 			GUI.DrawTexture(new Rect(location.xMin - 10f, location.yMin - 65f, 128f, 256f), merchantTexure);
 			GUI.DrawTexture(new Rect(location.xMax - 118f, location.yMin - 65f, 128f, 256f), traderTexture);
 			DrawTextCenteredBlack(new Rect(location.xMin + 110f, location.yMin + 32f, location.width - 220f, 48f), "The merchant is willing to buy " + merchantTrade.amount + " " + merchantTrade.resource.name + " for " + merchantTrade.value + " coin.");
-			GUI.Label(new Rect(location.x + 174f, location.yMin + 86f, 80f, 24f), new GUIContent(string.Empty, "trade tooltip/55"), boxStyle);
+			TooltipLabel(new Rect(location.x + 174f, location.yMin + 86f, 80f, 24f), new GUIContent(string.Empty, "trade tooltip/55"));
 			GUI.DrawTexture(new Rect(location.xMin + 174f, location.yMin + 82f, 32f, 32f), Resource.FromID(55).icon);
 			DrawTextLeftWhite(new Rect(location.xMin + 174f + 48f, location.yMin + 88f, 72f, 24f), "x " + Utility.FormatNumberPostfix(merchantTrade.value));
-			GUI.Label(new Rect(location.xMax - 164f - 32f - 44f, location.yMin + 86f, 80f, 24f), new GUIContent(string.Empty, "trade tooltip/" + merchantTrade.resource.index), boxStyle);
+			TooltipLabel(new Rect(location.xMax - 164f - 32f - 44f, location.yMin + 86f, 80f, 24f), new GUIContent(string.Empty, "trade tooltip/" + merchantTrade.resource.index));
 			GUI.DrawTexture(new Rect(location.xMax - 164f - 32f, location.yMin + 82f, 32f, 32f), merchantTrade.resource.icon);
 			DrawTextRightWhite(new Rect(location.xMax - 164f - 32f - 40f - 44f, location.yMin + 88f, 72f, 24f), Utility.FormatNumberPostfix(merchantTrade.amount) + " x");
 			if (DrawButton(new Rect(location.xMin + 124f, location.yMax - 38f, 154f, 28f), "Accept"))
@@ -2352,10 +2370,10 @@ public class GUIManager : AManager<GUIManager>
 			GUI.DrawTexture(new Rect(location.xMin - 10f, location.yMin - 65f, 128f, 256f), merchantTexure);
 			GUI.DrawTexture(new Rect(location.xMax - 118f, location.yMin - 65f, 128f, 256f), traderTexture);
 			DrawTextCenteredBlack(new Rect(location.xMin + 110f, location.yMin + 32f, location.width - 220f, 48f), "The merchant is willing to sell " + merchantTrade.amount + " " + merchantTrade.resource.name + " for " + merchantTrade.value + " coin.");
-			GUI.Label(new Rect(location.x + 174f, location.yMin + 86f, 80f, 24f), new GUIContent(string.Empty, "trade tooltip/" + merchantTrade.resource.index), boxStyle);
+			TooltipLabel(new Rect(location.x + 174f, location.yMin + 86f, 80f, 24f), new GUIContent(string.Empty, "trade tooltip/" + merchantTrade.resource.index));
 			GUI.DrawTexture(new Rect(location.xMin + 174f, location.yMin + 82f, 32f, 32f), merchantTrade.resource.icon);
 			DrawTextLeftWhite(new Rect(location.xMin + 174f + 48f, location.yMin + 88f, 72f, 24f), "x " + Utility.FormatNumberPostfix(merchantTrade.amount));
-			GUI.Label(new Rect(location.xMax - 164f - 32f - 44f, location.yMin + 86f, 80f, 24f), new GUIContent(string.Empty, "trade tooltip/55"), boxStyle);
+			TooltipLabel(new Rect(location.xMax - 164f - 32f - 44f, location.yMin + 86f, 80f, 24f), new GUIContent(string.Empty, "trade tooltip/55"));
 			GUI.DrawTexture(new Rect(location.xMax - 164f - 32f, location.yMin + 82f, 32f, 32f), Resource.FromID(55).icon);
 			DrawTextRightWhite(new Rect(location.xMax - 164f - 32f - 40f - 44f, location.yMin + 88f, 72f, 24f), Utility.FormatNumberPostfix(merchantTrade.value) + " x");
 			if (DrawButton(new Rect(location.xMin + 124f, location.yMax - 38f, 154f, 28f), "Accept"))

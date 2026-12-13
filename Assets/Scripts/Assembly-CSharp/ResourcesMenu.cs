@@ -649,12 +649,12 @@ public class ResourcesMenu : MonoBehaviour
 			}
 		}
 		GUI.DrawTexture(new Rect(rect2.x + 28f, rect2.y + 162f, 32f, 32f), AManager<AssetManager>.getInstance().GetSkillIconFromProfession(craftableResource.craftingRecipies[selectedRecipeIndex].requiredCrafter));
-		GUI.Label(new Rect(rect2.x + 28f, rect2.y + 162f, 32f, 32f), new GUIContent(string.Empty, "skill tooltip/" + craftableResource.craftingRecipies[selectedRecipeIndex].requiredLevel + "/" + craftableResource.craftingRecipies[selectedRecipeIndex].requiredCrafter));
+		guiMgr.TooltipLabel(new Rect(rect2.x + 28f, rect2.y + 162f, 32f, 32f), new GUIContent(string.Empty, "skill tooltip/" + craftableResource.craftingRecipies[selectedRecipeIndex].requiredLevel + "/" + craftableResource.craftingRecipies[selectedRecipeIndex].requiredCrafter));
 		guiMgr.DrawTextLeftWhite(new Rect(rect2.xMin + 28f + 16f, rect2.yMin + 180f, 72f, 28f), "Lv." + craftableResource.craftingRecipies[selectedRecipeIndex].requiredLevel);
 		for (int i = 0; i < craftableResource.craftingRecipies[selectedRecipeIndex].requiredResources.Count(); i++)
 		{
 			GUI.DrawTexture(new Rect(rect2.x + 292f - (float)(i * 48), rect2.y + 162f, 32f, 32f), Resource.FromID(craftableResource.craftingRecipies[selectedRecipeIndex].requiredResources[i].item1).icon);
-			GUI.Label(new Rect(rect2.x + 292f - (float)(i * 48), rect2.y + 162f, 32f, 32f), new GUIContent(string.Empty, "resource tooltip/" + craftableResource.craftingRecipies[selectedRecipeIndex].requiredResources[i].item1));
+			guiMgr.TooltipLabel(new Rect(rect2.x + 292f - (float)(i * 48), rect2.y + 162f, 32f, 32f), new GUIContent(string.Empty, "resource tooltip/" + craftableResource.craftingRecipies[selectedRecipeIndex].requiredResources[i].item1));
 			guiMgr.DrawTextLeftWhite(new Rect(rect2.x + 292f + 20f - (float)(i * 48), rect2.y + 180f, 32f, 32f), string.Empty + craftableResource.craftingRecipies[selectedRecipeIndex].requiredResources[i].item2);
 		}
 		string text3 = string.Empty;

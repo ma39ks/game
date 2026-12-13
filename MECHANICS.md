@@ -1968,3 +1968,38 @@ MECHANICS.md документирован с 09.12 (14 проходов, пос�
   Windows dll + version.txt 08:54:49–51; лончеры Game/Game.x86_64 08:54
   (crash-retry shim переустановлен). Артефакты: app/Build (linux),
   app/Build.Windows (win).
+
+## 13.12 ход билдера: односторонний свет cutout'ов и залипающие подсказки
+
+- TSCutout (Custom/ZCutout; кроны деревьев, кусты, травинки и кровати —
+  материал objecttextures.mat, guid шейдера 1538ed2b…): ранее светил
+  half-lambert'ом по нормали квада: ndl = max(0, dot(normal,
+  _WorldSpaceLightPos0.xyz)), lit = 0.45 + 0.75*ndl. Горизонтальные нормали
+  cross-квадов ловят свет только со стороны солнца: при низком солнце одна
+  сторона кроны ярко-жёлто-зелёная, другая тёмная (фото юзера picture-6), а
+  так как член не зависит от интенсивности света, после смены дня/ночи
+  контраст растёт. Оригинальная крона равномерная
+  (reference_orig_game/from_orig/04_gameplay_try.png).
+- Новая формула: равномерный множитель от цвета × интенсивности главного
+  света: lum = min(1, max(_LightColor0.rgb)); lit = c * (0.35 + 0.65*lum).
+  _LightColor0 объявляется вручную в CGPROGRAM (без объявления —
+  "undeclared identifier _LightColor0" и маджента-ошибочный шейдер).
+  Проверено: shots/focus_tree_day.png (кроны равномерные) и
+  focus_tree_night.png (ночь, равномерные, темнее).
+- Подсказки (GUIManager.cs, ParseToolTip): Unity 6 держит GUI.tooltip после
+  ухода мыши с контрола; case'ы skill/resource/unitname/upgrade верили ему
+  под голым guard'ом !mouseInGUI → один навод на «Lv. N Профессия» залипал
+  поверх всех последующих кнопок. Корень: GUIManager.TooltipLabel() —
+  записывает hot-rect контрола с тултипом (как DrawTooltipButton); четыре
+  case'а берут GUI.tooltip только если tooltipHotRect под мышцей в этом же
+  кадре. Вызовы: BuildStructure.cs (resource ×3, skill, upgrade, unitname),
+  ResourcesMenu.cs (skill, resource), GUIManager.cs (trade ×4).
+- Белые/чёрные бугры у лагеря (picture-4/5): кровати BED01/BED02 сейва юзера
+  (census TNS_FOCUS camp): prefab рисует два objecttextures (TSCutout)
+  рендерера — белый лист + тёмный каркас из атласа; под старым односторонним
+  светом читались как «без текстуры». Не волки (wolf_Atlas ×2 у края карты).
+  Вид оригинальной кровати не подтверждён: в референсных кадрах кроватей нет.
+- Debug-ручка TNS_FOCUS=<wolf|tree|camp>[:yaw:pitch:dist] в CraftDriver.cs:
+  свободная камера у объекта + census рендеров и buildObjects рядом с лагерем.
+  TNS_LOAD ждёт голое имя файла (WorldManager.LoadGame конкатенирует
+  "saves/" + fileName).

@@ -1469,3 +1469,41 @@ passed, mechanics passed-incomplete (47 values, поведение против 
 замерялось — платформа сама говорит, что билдер-тур это не закрывает).
 Не тронуто: DumpDiag (~11 с, но нужен qa_sweep и визуальной работе); пороги
 шагов; FullTest (watchdog 420 с теперь тоже по часам — семантика та же).
+
+## 13.12 ~16:10 MSK — ход билдера (Craft Anything): picture-4/5/6, подсказка, исходники
+- Вход: просьба юзера «исходный код для модификации, игра = точная копия
+  исходника» (закрыта earlier-ходом: README «Как модифицировать»,
+  PluginManager.cs) + обратная связь picture-4/5/6: объекты «как будто без
+  текстуры», односторонние кроны деревьев ярче/темнее, сильнее после смены
+  дня/ночи, «всё с одной стороны»; и залипающая подсказка профессии/уровня.
+- TSCutout: half-lambert ndl по горизонтальным нормавам cross-квадов →
+  односторонний свет (математика шейдера + picture-6 + равномерный оригинал
+  reference_orig_game/from_orig/04_gameplay_try.png). Фикс на равномерный
+  множитель _LightColor0: lit = c*(0.35+0.65*min(1,lum)). Питфолл: без
+  ручного объявления _LightColor0 в CGPROGRAM шейдер падает в
+  "undeclared identifier" → маджента-ошибочный шейдер во всех кадрах
+  (поймано прогоном focus_tree). Проверено днём и ночью через TNS_FOCUS=tree.
+- Залипание подсказки: Unity 6 хранит GUI.tooltip после ухода мыши; case'ы
+  skill/resource/unitname/upgrade в ParseToolTip доверяли ему под !mouseInGUI.
+  Корень: TooltipLabel() пишет hot-rect (как DrawTooltipButton); четыре
+  case'а под hot-rect guard'ом (как constructionmaterial/buildstructure).
+  Переведены вызовы с сырым GUIContent-tooltip: BuildStructure (6 мест),
+  ResourcesMenu (2), GUIManager trade (4).
+- Бугры у лагеря: census TNS_FOCUS camp → BED01/BED02 сейва (objecttextures
+  cutout: белый лист + тёмный каркас), не волки. Лимит: оригинальный вид
+  кровати не подтверждён кадром (в reference-кадрах кроватей нет).
+- CraftDriver: ручка TNS_FOCUS=<wolf|tree|camp>[:yaw:pitch:dist] + census
+  рендеров/structures у лагеря; питфоллы: TNS_LOAD = голое имя файла;
+  mesh.name/mesh.uv в CraftDriver давали method-group ошибки CS0019 —
+  заменено на GetUVs; buildObjects — Transform[].
+- Прогоны: BuildAll (2 прогона с CS-ошибками диагностики выше, финал чист);
+  self-test 5/5 (shots/turn_selftest.json: move 6,60 м / act pause-resume /
+  mechanics ratio 1,000 / sleep / hud spread 0,1); --screenshot меню
+  (shots/turn_shot.png); rebuild-check CLI: build / app-screenshot /
+  game-self-test / credits passed, mechanics passed-incomplete (известный
+  лимит платформы).
+- Unknowns: unk_ba4e22e7207ebb33 (кроны), unk_a8665793aa1f1da9 (бугры),
+  unk_571cf80dec692ced (подсказка) заведены через core-unknown-add и
+  закрыты в тот же store, но CLI-стор их не отдаёт (core-unknowns-show → 0):
+  дублируются здесь и в MECHANICS.md.
+- Версия 1.1.3: VERSION bump + BuildAll + publish_release.py.
