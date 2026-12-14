@@ -334,6 +334,14 @@ public class MapManager : AManager<MapManager>
 		texture2.filterMode = FilterMode.Point;
 		terrainHeightmap.Apply();
 		colorMaterial.mainTexture = texture2;
+		// GitHub issue #1: the 2D map runs with the sun disabled (ShowMap), and on
+		// the Windows D3D11 path a lightless Legacy/Diffuse draw comes out flat
+		// grey (the GL path falls back to full-bright like the orig's Unity 4.3).
+		// Draw it with the project's unlit vertex-colour x texture shader instead -
+		// same family the design overlays use, so it is guaranteed to be in the
+		// build - with white vertex colors (see CreateMapMesh) filling the mesh.
+		Shader mapUnlit = Shader.Find("Custom/Unlit Vertex Colored");
+		if (mapUnlit != null) colorMaterial.shader = mapUnlit;
 		CreateMapMesh();
 	}
 
@@ -442,6 +450,12 @@ public class MapManager : AManager<MapManager>
 			sharedMesh.vertices = newVertices.ToArray();
 			sharedMesh.triangles = newTriangles.ToArray();
 			sharedMesh.uv = newUVs.ToArray();
+			// GitHub issue #1: the map mesh ships without a vertex-color array; the
+			// GL path defaults missing colors to white but the D3D11 path (Windows /
+			// wine) renders the Legacy/Diffuse draw grey. Fill white so both match.
+			Color[] newColors = new Color[newVertices.Count];
+			for (int i = 0; i < newColors.Length; i++) newColors[i] = Color.white;
+			sharedMesh.colors = newColors;
 			sharedMesh.RecalculateNormals();
 			sharedMesh.RecalculateBounds();
 			newVertices.Clear();

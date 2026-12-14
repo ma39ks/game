@@ -2126,6 +2126,53 @@ preferences get/set_Item 0x06000746/47, IInvasion.getName 0x06000945.
   cutout-объектах не снят — ветка точечных света та же петля, что и
   проверенная ветка направленных; ракурс vis-проба низкий. Если глаза
   разойдутся — отдельный leaf.
+- Ход 14.12 (ночь, фото юзера picture-9/10 на сборке 1.1.3): (a) костёр —
+  световой пул на земле тёплый (188,140,104), небо бордо (18,14,2)→(36,25,31);
+  референс оригинала: fetched/steam_3.jpg (сумерки: лососевое небо, тёмный
+  оливковый грунт, силуэты леса, фиолетовая подсветка камней) и fetched/
+  steam_1.jpg (берег в сумерках: плоская вода серо-сливовая (73,35,58),
+  зелёная полоса на горизонте) — семья бордо/лосось совпадает, т.е. небо
+  наше НЕ баг; спорный пункт — объекты у костра (ветка точечного света
+  TSCutout, лимит из предыдущего пункта). (b) берег picture-9: верх
+  песок (73,68,27), вода royal-blue (28,70,166), боковики бирюзовые
+  (68,78,127); наша днём focus_camp вода (48,108,196). Механика боков
+  портовая идентичная (TextureManager.UpdateTexture: _s только у grass-
+  классов, у sand нет → side = own top), значит паттерн «песок сверху /
+  трава сбоку» возможен в оригинале так же; сверка по живому живому
+  Original под Wine (Xvfb :5, старт River): app/shots/orig_night/t8..t14
+  (сумерки→ночь, x2, Day 1).
+- Sheet lighting (добавлено 14.12): campfire light color (0.769,0.304,0)
+  = CAMPFIRE.prefab !u!108 m_Color (rip == app); flicker intensity
+  0.5+rand(0,0.1) = flickeringLight.cs:40-42,88.
+- Итог сверки 14.12 (unknowns unk_520ac97022a376dd / unk_65d5610e469bce0f):
+  ЖИВАЯ ЦЕПОЧКА НЕБА оригинала (кадры :5, sky row 0.13h, x300): 16.3-18.3h
+  LateMorning/Midday/LateAfternoon синий (109-115,179-182,247-253); 18.6-19.0h
+  Dusk лаванда (124-158,151-173,181-231); 19.2-19.9h Evening salmon
+  (199-222,90-124,70-119) = семья fetched/steam_3.jpg (166-176,73-85,68-100);
+  21.2-22.0h red (219,98,74)→(177,70,67); 22.5-23.1h бордо (154,55,67)→
+  (123,39,67) "Night"; 23.6-24.2h (85,19,69)→(67,12,66). Наш probe 22:30
+  (110,38,52) лежит между n36 и n37 → та же цепь. Небо picture-10
+  (16-45,14-34,5-39) = хвост цепи 23.5-24h → сцена юзера = Night оригинала,
+  небо НЕ баг (skybox.png + skyboxPSD.mat sha256 идентичны в rip и app:
+  882d1f13… / 27efd0fb…). Земля ночи одна семья: steam_3
+  (33,22,4)/(26,18,7)/(16,12,9) против pic10 (28,10,14)/(22,11,20)/(30,30,26).
+  Пул pic10: warm-bbox x600-912 y494-650, r50=76px r90=108px (range 12*fire
+  + atten 1/(1+d²k)); тёплая грань объекта у огня (95,49,39) против ambient
+  (15,8,20) → точечный свет достает до объектов (ветка TSCutout 1.1.3).
+  Берег pic9: боковик = текстурa своего класса (_s лишь у grass), зелёная
+  полоса = grass-блок со своим _s, бирюза = плоскость воды над уступом.
+  Лимиты: кадра оригинала с костром нет (живая сессия :5, камера у телеги,
+  pan-клавиши не двигают риг; костёр в Design-меню не строили); probe-камера
+  TNS_FOCUS=fire с 1.1.3 уже смотрела в угол карты (dbg_fire3.png — тот же
+  void, light post range=12 в логе) → проба годится на свет-лог, не на кадр.
+  Живые кадры оригинала сумерки/ночь: app/shots/orig_night/n1..n40
+  (Xvfb :5, Wine, старт River; скорость x1 — клик по ⏩ не landed, rate
+  0.016 h/с: 18h≈13:19:40, 20h≈13:22:56, 21h≈13:24:36, 22h≈13:26:16).
+  Вода: tiles/vanilla/water/water.png sha256 6e9ad565… идентичен в
+  extracted-копии оригинала и в app; water.mat b255d865… идентичен →
+  разница цвета воды (pic9 (28,70,166) / focus_camp (48,108,196) /
+  живой оригинал день (49,77,121)) = подложка (песок под мелкой водой),
+  зум и туман, не ассет.
 - GitHub-ишью: репозиторий ma39ks/game публичный (api.github.com/repos
   анонно 200), issues на момент хода = 0; токен для записи в
   ~/.git-credentials (его же читает publish_release.py). Ссылки на ишью
@@ -2443,3 +2490,353 @@ scratch/ts-deep-1213h (run_all.sh скопирован из 1213g, изменё�
 - Побочный факт проб: загруженный сейв оставляет GO костра inactive
   (родители активны) — в живом сейве юзера костёр активен (виден огонь);
   headless-риг будит цепочку SetActive.
+## Deep mode 2026-12-14 00:36 — 12-й проход (open → strings → refs → bodies → сборка)
+
+Задача хода повторена тем же текстом («ничего не декомпилировано, Deep mode
+требует: core_target_open → native_strings_find → follow the references →
+native_function_pseudocode → значения+адреса → сборка»). Pushback (ultra):
+предшествовали 11 проходов 12-12…12-13h (последний — 13.12 21:05, полная
+цепочка + BuildAll), плюс сиблинг-сборка «ночного света» 14.12 00:28–00:32
+с перерезкой зипов; выполнено заново как 12-я репликация свежим набором
+scratch/ts-deep-1214 (run_all.sh скопирован из 1213h, изменён только $S),
+ничего не изобретено.
+
+### open (core_target_open)
+- MCP rea-сервер (node rea mcp, аптайм 6д02ч): `binary_session` — open=true,
+  цель `/home/ma39ks/Загрузки/t/game/extracted/Timber and Stone/Timber and
+  Stone_Data/Managed/Assembly-CSharp.dll`, format=pe, kind=executable,
+  architecture=x86, sha256 c168730cab06ca6158354b188522f30fb3705e942e24c387979c3719007aa6cd
+  (= sha256 файла на диске, сверено терминалом).
+- CLI `rea inspect-managed-artifact`: artifact.json байт-идентичен 1213h —
+  evidence ev_024fa814f423548312ba57b2a0206f113064bfb766fce44ecd7264bc41f26af1
+  (content-addressed, тот же у всех проходов).
+- Проба `procedure_pseudo_code` ×3 (0x06000F43 WorldManager.Update,
+  0x060008B0 GUIManager.AddTextLine, 0x06000746 Options prefs get_Item) →
+  provider_unavailable (retryable): ghidra not_configured (GHIDRA_INSTALL_DIR
+  unset), hopper executable_missing (/opt/hopper/bin/Hopper), ida
+  not_configured, kuna not_configured — маршрут из skill: managed-цель =
+  CIL-якоря rea + тела ilspycmd.
+
+### strings + refs (native_strings_find + follow the references)
+- rea inspect-managed-members, 22 типа → members3/: 22/22 OK (~2.3 с/тип);
+  все 22 файла байт-идентичны members3-1213h — полная репликация.
+- monodis-таблицы 4/4 байт-идентичны 1213h (формат — нумерация СТРОК,
+  token = base + row): methods / fields / us / typedef.
+- strindex (members + us.txt): **1371 ldstr-refs / 830 distinct**
+  (name-ish 289, uid-ish 255, message-ish 186, other 100) — идентично
+  1213f/g/h.
+- Follow-the-references (те же резолвы, подтверждены якорями и телами):
+  unitName = поле 0x0400041A (ldstr→stfld в Start каждого типа, читается
+  сообщениями TakeDamage/EnemyCheck); timeOfDay = 0x04000927 (TimeManager);
+  sink сообщений GUIManager.AddTextLine(string, Transform, bool)
+  0x060008B0 (+ оверлоады 0x060008AF/0x060008AE); preferences get/set_Item
+  0x06000746/47; setBubble 0x060006F0; IInvasion.getName 0x06000945
+  (реализации во ВЛОЖЕННЫХ классах генераторов); пулы имён 0x0400097B-E
+  сериализованы в сцене 0.7.unity (код их только читает); MemberRef
+  0x0A0000DC = String::op_Equality (anchor-паттерн ldarg.1+ldstr+call+
+  brfalse в string-switch AddAnimal 0x06000E55).
+
+### bodies (native_function_pseudocode, managed-маршрут)
+- ilspycmd -p → dump/: 441 .cs (рекурсивно), recursive diff с 1213h ПУСТ —
+  12-я байт-идентичная репликация дампа. verify_bodies 41 PASS / 0 FAIL.
+- Прочитаны тела этого прохода (extract_bodies.py, declaration-only
+  селектор — call-site'ы отсечены знаком «;», оверлоады печатаются все);
+  значения и формулы идентичны секции «Deep mode 2026-12-13 21:05»:
+  - UnitManager.RandomName 0x06000E47: female → randomNamesFemale[rand];
+    иначе rand(0,10)==1 → randomPledgeNames[rand] с return (без фамилии);
+    иначе randomNames[rand]; rand(0,3)==1 → « »+randomSurNames[rand];
+    цикл пока CheckDuplicateName.
+  - UnitManager.AddAnimal 0x06000E55: pos=zero → rand по краю карты
+    (±GetEdgePosition, topHeight), блок id<9 && ≠98, ≤10 попыток иначе null;
+    switch chicken/boar/sheep/random — rand(0,5): 1,2→chicken, 3→boar,
+    4→sheep; hp=maxHP, faction=GaiaFaction, wildFaunaUnits.Add.
+  - TimeManager.Update 0x06000DE7: time += timeScale·deltaTime·2.5 вне
+    start-menu; time > hour+1 → OnTheHour; lightTexture.GetPixel
+    (col=time/24·256): row 2 = цвет sun+moon, row 1 = ambient, row 0 = fog;
+    skydome offset (time/24, 0); Sun localEuler (35, 90+time·15, 0);
+    восход hour==4: num=5−time; закат hour==19: num=time−19; ночь hour<4||
+    >19: hour==3 → shadowStrength=4−time, иначе 0; день: hour==18 →
+    19−time, иначе 1.
+  - TimeManager.OnTheHour 0x06000DEC: hour=floor(time); ≥24 → time=0,
+    hour=0, day++; 12 имён timeOfDay по парам часов (0-1 Midnight …
+    22-23 Night); nextAttackHour−−; днём nextMigrantHour−−; FoodSpoilage();
+    UpdateTime(day, timeOfDay); merchant: hour∈{8,12,16} && rand<0.25 →
+    SpawnMerchant; nextMigrantHour≤0 → Range(6,13), food(id 4) ≥ (n+1)·30
+    && n/50 < rand·0.9+0.1 → Migrate; nextAttackHour≤0 → Range(9,19)+
+    floor(day/6) → SpawnInvasion; rand(0,6)==1 && живых животных <20 →
+    boar/chicken/sheep с вероятностью animalBoar/Chicken/Sheep·100;
+    hour∈{0,6,12,18} → CalculateFoodProduction + SaveGame если
+    timeSinceLevelLoad>180.
+  - ALivingEntity.TakeDamage 0x060006DC: blood particles +(0, 0.21, 0);
+    incomingDamage=DamageTaken((int)damage, crit:false); hp−=damage; ≤0 →
+    hp=0, OnDeath(), TaskDead; фракция игрока → «unitName has died!»
+    notification=true; (фракция || isSpotted) && damager=ALivingEntity:
+    spotted killer → « is slain by »+killer.unitName, иначе
+    « is slain by an unspotted killer».
+  - ALivingEntity.EnemyCheck 0x060006CF: faction null → morale=−1;
+    timerLOS+=dt, ≤1 → выход, −=Range(0.9,1.1); база CalculateCourage();
+    Ally → +max(courage/2, 0); Neutral (игрок+playable) →
+    spottedTimer=max(·, spottedTimerValue); Enemy → CheckLOS
+    (walkingDirection из TaskWalk.path.path[pathIndex]), ближайшая цель,
+    +max(CalculateThreat, 0); spotted-сообщение «A X has been spotted by
+    Y.» notification=true + EnemySpotted; morale = tanh((courage − threat
+    + (morale<0 ? 2 : −8))/20); morale>0 && dist < sightRange·0.5 &&
+    CanAttack → TaskAttackTarget, иначе TaskFlee.
+  - GUIManager.AddTextLine 0x060008B0 (+0x060008AF Exception-формат,
+    0x060008AE string-обёртка): notification=false → дедуп с ПОСЛЕДНЕЙ
+    строкой, cap 50 → RemoveAt(0) из textLines/textAlpha/textLinkObjects;
+    true → дедуп по ВСЕМУ notificationLines; scroll.y = (всего строк − 10)
+    ·lineHeight.
+
+### Ключевые адреса и значения (таблица, унаследованная с 12-10 и сверенная этим pass'ом)
+- TimeManager.Start 0x06000DE6: timeScale=0.0064f, startTime=8f,
+  nextAttackHour=Range(8,13), nextMigrantHour=Range(6,13); play(float)
+  0x06000DEA: «Game Speed: » + Normal(≤1.5)/Double(>1.5).
+- Options.Start 0x060009D7: drawDistanceMin=20f, drawDistanceMax=60f,
+  keys[19]=KeyCode.Escape (пауза — не в коде DLL, а в saves/config.sav).
+- WorldManager.CreateNewGame 0x06000F44: silverChance=2, goldChance=1,
+  shownZLevel=48; LoadGame 0x06000F46: те же + спавн MoveToPosition
+  (203,−218,158); GUIManager.StartMenuGUI 0x0600088C: Small/Medium/Large →
+  Vector3i(8|12|16, 48, 8|12|16), revealMapCube.localScale 38.4/64/89.6;
+  ChunkManager: chunkSize 0x04000322=32u, voxelSize 0x04000324=0.2f,
+  worldSize=(num,48,num), 8→Small/12→Medium/16→Large.
+- HumanEntity.getWalkSpeed 0x06000776: Merchant → 0.37f; иначе
+  0.65f/(Mathf.Pow(inventoryWeight/carry, 4f)+1f); в воде ×0.5; далее
+  модификаторы armorBoots (carry-пробы: 12/15/10 @ HumanEntity.cs:219-227;
+  wolf 0.3f по директиве юзера 13.12, orig 0.6 — WolfEntity.cs:258).
+- ALivingEntity: Awake 0x060006C6 sightRangeDay=6f, maxHP по умолчанию 1f
+  (база); UpdateUnit 0x060006CA реген hitpoints += hitpointsRegen·dt·
+  (maxHP/16000f + 1f/160f) кламп [0,maxHP], голод hunger += dt/7500f,
+  hunger>1 → OnDeath() 0x060006CE; «No Behavior Set» — там же.
+- UnitManager: CheckForGameOver 0x06000E59 (живых APlayableEntity ≤0 →
+  gameOver), Migrate 0x06000E5A, SpawnMerchant/AddHumanUnit maxHP=hitpoints
+  =100f; ControlPlayer.OnUnitDeath 0x060005C6 (пауза при смерти своей
+  фракции и Options.toggleOptions[2]); ResourceManager.RegisterResources
+  0x06000B01 (каталог рецептов: 219 unique uid).
+
+### Сверка — сборка использует значения
+- verify_typedef_us: typedef 11/11 OK (rows=675), #US spot 34/34 OK.
+- build_grep: 48/48 FOUND (uid 223 total / 219 unique, craftingTime 94/94).
+- build_diff: 103/103 FOUND, 0 MISS (семейства unitName / timeOfDay /
+  professions / traits / prefs / messages / name pools; пулы —
+  Assets/Scenes/0.7.unity).
+- final_crosscheck: uid set build=219 / rea=219, diff 0/0; not-in-inventory
+  3 (0x70000C12 names.txt, 0x7000DA34 Rename Settler, 0x70012993
+  « collects » — конкатенация/вне 22-типового набора) + VALUE-MISMATCH
+  0x7000A719 = backslash-артефакт экранирования (известный).
+- verify_tokens: пометки всех трёх известных классов — class-not-on-line
+  (list-form doc-цициты) + UNRESOLVED 0x0A0000DC (MemberRef op_Equality,
+  закрыт выше) + 0x02 TypeDef (закрыты typedef-спотом 11/11).
+- Дрейф build-vs-orig: НОЛЬ → «change the build to use them» выполнено тем
+  же, чем и на предыдущих проходах: сборка — байт-идентичный порт тех же C#,
+  все 48+103 значения живут в app/Assets/Scripts/Assembly-CSharp и сцене.
+
+### Сборка
+- CraftBuild.BuildAll (Unity 6000.6.12f1, batchmode, -nographics,
+  -projectPath app, logFile app/Logs/build_mine.log, старт 00:36):
+  «CraftBuild: all builds ok» (build_mine.log:22606 — лог ротирован этим
+  прогоном, 22641 строк) + 2× PlayerBuildInfo success:true (00:36:28 /
+  00:36:33), UNITY_EXIT=0, version 1.1.4 (сиблинг-ход «ночного света»
+  поднял VERSION 1.1.3→1.1.4 в 00:31).
+- Deploy rule (hash zip↔disk): dll mtime 00:28/00:29 СОХРАНЕНЫ (инкрементальная
+  сборка, контент равен — мои dll не перезаписаны); linux dll 70773e64… и
+  win dll d653c5e4… — zip↔disk MATCH обе платформы; version.txt «1.1.4» ==
+  «1.1.4» обе. Перерезка зипов не потребовалась.
+- Само-тест (`--self-test /tmp/selftest_deep_1214.json`, DISPLAY=:0,
+  cwd=Build): **6/6 PASS**, exit 0 — move (Small 8x48x8, 8 поселенцев,
+  камера 6,76 м), fps (maxFps 60 → targetFrameRate 60, restored −1),
+  act (timeScale 1→0→1, селект жителя), mechanics (timeIncrement ratio
+  1,001, worldSize (8,48,8), chunkSize (32,32), voxelSize 0,20), sleep
+  (поселенец **Symond**, hp 35,01→35,38 за 3 с, regen engaged, TaskSleep),
+  hud (spread 0,1).
+
+## Deep mode 2026-12-14 13:30 — текущая сессия (open → strings → refs → pseudocode → bodies → сверка → сборка)
+
+Задача Deep-прохода: core_target_open оригинала, native_strings_find по
+семействам ИМЕНА / НАСТРОЙКИ / СООБЩЕНИЯ, follow the references до функций, чтение
+каждой через native_function_pseudocode, значения и формулы в MECHANICS.md
+с адресами, применение в сборке, пересборка. Рабочий набор
+`~/.hermes/cache/scratch/ts-deep-1214b/` (тринадцатый).
+
+### core_target_open
+- MCP `open_binary` → `/home/ma39ks/Загрузки/t/game/extracted/Timber and
+  Stone/Timber and Stone_Data/Managed/Assembly-CSharp.dll`: PE x86,
+  sha256 c168730c…79007aa6cd; `binary_session` open=true. Та же личность,
+  что у всех предыдущих двенадцати проходов (artifact.json байт-идентичен).
+
+### native_strings_find (имена / настройки / сообщения)
+- `rea inspect-managed-members` по 22 типам → members3/ (0 диффов vs 1214)
+  + свежие monodis-таблицы 4/4 IDENTICAL (methods/fields/us/typedef).
+- strindex.py (индекс string→method по ldstr-операндам CIL-якорей):
+  1371 ссылок / 830 различных по 22 типам; семейства: name-ish 289,
+  uid-ish 255, message-ish 186, other 100.
+- Ключи ссылок (follow the references):
+  - СООБЩЕНИЯ: сток GUIManager.AddTextLine 0x060008B0 (+ оверлоады
+    0x060008AE/0x060008AF); notification=false → чат-лог (дедуп против
+    последней строки, максимум 50, RemoveAt(0)), true → NotificationWindow;
+    поле unitName 0x0400041A (ставится в Start сущности, читают сообщения
+    смерти/spotted); WorldManager.Update 0x06000F43 грузит «Spawned »
+    0x70014351 после call SpawnInvasion 0x06000F51.
+  - НАСТРОЙКИ: preferences get_Item/set_Item 0x06000746/0x06000747,
+    setBubble 0x060006F0 (ALivingEntity), Options.Start 0x060009D7,
+    timeOfDay 0x04000927; ключи — Options.GetXxxKey 0x060009DE–0x060009F5.
+  - ИМЕНА: UnitManager.RandomName 0x06000E47 (пулы 0x0400097B–E,
+    сериализованы в Assets/Scenes/0.7.unity), AddAnimal 0x06000E55
+    (строковый switch инвазий), IInvasion.getName 0x06000945 (имена в
+    вложенных классах *InvasionGenerator — у топ-генератора 0 строковых
+    методов).
+
+### native_function_pseudocode
+- 4 свежих MCP-проба procedure_pseudo_code: 0x060008B0 (AddTextLine),
+  0x06000F43 (WorldManager.Update), 0x06000F44 (CreateNewGame),
+  0x06000E59 (CheckForGameOver) — каждая дождана; все → provider_unavailable
+  (ghidra not_configured / hopper missing / ida not_configured / kuna
+  rejected; loop-guard-пауза ~59 с после третьей). Детерминировано для Mono
+  DLL: native-декомпилятор не видит MethodDef-тела — документированный
+  маршрут: CIL-якоря из members-JSON + тела ilspycmd 8.2.
+- extract_bodies_ext.py по свежему дампу: 23 целевые функции → 24 тела
+  (AddTextLine ×3, play ×2), 0 NOT FOUND (bodies_ext.txt, 1223 строки).
+
+### Значения, формулы и правила (прочитаны из тел; адреса — свежие tokens)
+- TimeManager.Start 0x06000DE6: day=1, timeOfDay="Morning",
+  timeScale=0.0064f, startTime=8f; nextAttackHour=Range(8,13),
+  nextMigrantHour=Range(6,13); секции vanilla.timestamp/vanilla.timedata.
+- TimeManager.Update 0x06000DE7: time += timeScale·dt·2.5 (вне стартового
+  меню); time > hour+1 → OnTheHour 0x06000DEC; цвета солнца/луны и
+  ambient/fog = lightTexture.GetPixel((int)(time/24·256), строки 2/2/1/0);
+  skydome offset (time/24, 0).
+- TimeManager.play(float) 0x06000DEA (play() 0x06000DE9 → lastSpeed):
+  кламп speed≥1; при смене → timeScale, «Game Speed: Normal (≤1.5) /
+  Double (>1.5).», WorldManager.paused=false; pause 0x06000DE8.
+- TimeManager.OnTheHour 0x06000DEC: hour=floor(time); ≥24 → time=0, day++;
+  timeOfDay — двухчасовые окна (0–1 Midnight, 2–3 Late Night, 4–5 Early
+  Morning, … 22–23 Night).
+- Options.Start 0x060009D7: drawDistanceMin=20f, drawDistanceMax=60f,
+  keys[19]=KeyCode.Escape (клавиша паузы — в saves/config.sav).
+- WorldManager.CreateNewGame 0x06000F44: enableSaving=true,
+  silverChance=2, goldChance=1, canControl=true, shownZLevel=48;
+  saves/<file>.tass.gz; pickBox=(chunkSize·worldSize−1)·voxelSize;
+  bedRock=(…−1, 0, …−1)·voxelSize·0.1, y=−0.1·worldSize.y−0.1;
+  topHeight=0.1·worldSize.y−0.1. LoadGame 0x06000F46: то же + спавн
+  MoveToPosition(203,−218,158). GUIManager.StartMenuGUI 0x0600088C:
+  Small/Medium/Large → Vector3i(8|12|16, 48, 8|12|16), revealMapCube
+  localScale 38.4/64/89.6; ChunkManager: chunkSize 0x04000322=32,
+  voxelSize 0x04000324=0.2f, worldSize=(num,48,num).
+- HumanEntity.getWalkSpeed 0x06000776: Merchant → 0.37f; иначе carry=12
+  (trait.strongback→15, trait.weakback→10), speed=0.65f/(pow(weight/carry,
+  4f)+1f); в воде ×0.5; armorBoots.speedMod; дорога ×1.5; trait.athletic
+  +0.3f / trait.sluggish +0.1f / иначе +0.2f.
+- ALivingEntity.Awake 0x060006C6: hitpoints=maxHP; sightRangeDay=6f,
+  night=×2/3; hitpointsRegen=1f; fatigue=1f; sleepWhenInjured=0.8f.
+- ALivingEntity.UpdateUnit 0x060006CA: hitpoints += hitpointsRegen·dt·
+  (maxHP/16000f + 1f/160f), кламп [0,maxHP]; hunger += dt/7500f; hunger>1
+  → OnDeath 0x060006CE (EventEntityDeath pre/post; Deny → группа stays) +
+  TaskDead + «<unitName> has died due to starvation…» (notification=true),
+  hp=0, hunger=1; «No Behavior Set» — в Update 0x060006C9.
+- UnitManager.CheckForGameOver 0x06000E59: живых APlayableEntity ≤0 →
+  GUIManager.gameOver=true. ControlPlayer.OnUnitDeath 0x060005C6: смерть
+  своей фракции + Options.toggleOptions[2] → TimeManager.pause().
+- GUIManager.AddTextLine(string,Transform,bool) 0x060008B0: см. выше —
+  чат-лог дедуп-last/50 vs нотификации.
+- UnitManager.RandomName 0x06000E47: female → randomNamesFemale; male:
+  Range(0,10)==1 → randomPledgeNames (1/10 шанс), иначе randomNames;
+  Range(0,3)==1 → + « » + randomSurNames (1/3 шанс); цикл до
+  CheckDuplicateName 0x06000E54.
+- ResourceManager.RegisterResources 0x06000B01: каталог рецептов —
+  219 unique uid (223 вхождения, 4 дубля ×2: vanilla.ore.silver,
+  tool.tongs.stone, tool.handsaw.solid, tool.handsaw.solid.1);
+  craftingTime 94/94.
+
+### Сверка со сборкой (build-vs-orig)
+- Байт-идентичность vs ts-deep-1214: таблицы 4/4, artifact.json, members
+  22/22, дамп 441 .cs — всё IDENTICAL (тринадцатая репликация).
+- verify_bodies 41/41; verify_typedef_us 34/34 (typedef 11/11, rows=675);
+  build_grep 48/48 FOUND; build_diff 103/103 FOUND (семейства unitName /
+  timeOfDay / professions / traits / prefs / messages / name pools);
+  final_crosscheck uid build=219 / rea=219, diff 0/0 (+ известный
+  VALUE-MISMATCH 0x7000A719 = backslash-артефакт экранирования);
+  verify_tokens — только три известных класса (class-not-on-line list-form
+  + UNRESOLVED 0x0A0000DC = MemberRef op_Equality + 0x02 TypeDef, закрыты
+  typedef-спотом).
+- Дрейф build-vs-orig: НОЛЬ → «change the build to use them» выполнено тем
+  же, чем на предыдущих проходах: сборка — байт-идентичный порт тех же C#,
+  все 48+103 значения живут в app/Assets/Scripts/Assembly-CSharp и сцене
+  0.7.unity; пересборка ниже заново запакает их в dll.
+
+### Сборка
+- CraftBuild.BuildAll (Unity 6000.6.12f1, batchmode, -nographics,
+  -projectPath app, logFile app/Logs/build_mine.log, старт 13:32):
+  «CraftBuild: all builds ok» (build_mine.log:14634) + 2× PlayerBuildInfo
+  success:true (13:32:40 / 13:32:45), UNITY_EXIT=0, версия 1.1.4.
+- Deploy rule (hash zip↔disk): инкрементальная сборка с нулевым дрейфом —
+  dll mtime СОХРАНЕНЫ (linux 00:28 / win 00:29, контент равен, не
+  перезаписаны); linux dll 70773e64… и win dll d653c5e4… — zip↔disk MATCH
+  обе платформы; version.txt «1.1.4» == «1.1.4» обе (зипы 00:32).
+  Перерезка зипов не потребовалась.
+
+### Deploy + само-тест
+- (см. выше — deploy rule отработана на нулевом дрейфе)
+- Само-тест (`cd app/Build && DISPLAY=:0 ./Game.x86_64 --self-test
+  /tmp/selftest_deep_1214b.json`): **6/6 PASS**, exit 0 — move (Small
+  8x48x8, 8 поселенцев, камера 6,65 м), fps (maxFps 60 → targetFrameRate
+  60, restored −1), act (timeScale 1→0→1, селект жителя), mechanics
+  (timeIncrement ratio 0,999, worldSize (8,48,8), chunkSize (32,32),
+  voxelSize 0,20, walkSpeed formula 0,85 == live, все скорости животных,
+  hpRegen, silver/gold 2/1, 94 recipes), sleep (поселенец **Quentin**,
+  hp 35,01→35,38 за 3 с, regen engaged, TaskSleep), hud (spread 0,1).
+
+## GitHub issues 14.12.2026 — #1 «2d map problem», #2 «Double notification scrollbar»
+(автор Drakonik25000, win-сборка 1.1.4; repro-драйвер TNS_WMAP в CraftDriver.cs,
+wine D3D11 на :92, скрипт app/tools/wmap_matrix.sh; кадры /tmp/wv*.png)
+
+### Issue #2 — двойной скроллбар уведомлений (визуал, список не дублируется)
+Причина (код, NotificationWindow.cs RenderWindow, HEAD 691f212): два
+GUI.BeginScrollView подряд — slim-бар слева (skin=guiMgr.skin, rect
+(0-windowSize.x+26, H-228, 1100, 220)) и content-скроллвью на
+position=Rect(30, H-228, 1100, 220) со скином scrollBarRemoved. В Unity 4.3
+скин scrollBarRemoved скрывал второй бар; в Unity 6 скиновые scrollbar-стили
+без текстур фона всё равно рисуют трек → вторая (мёртвая) полоса у правого
+края текстового блока. Сам список уведомлений один и тот же → дублируются
+только полосы.
+Фикс: content-область клипается парой GUI.BeginGroup/End (обрезка как в
+scrollview) + ручной перенос ScrollWheel в chatScrollPosition; slim остаётся
+единственной живой полосой. (+14/-3 строк.)
+Пруф: reporter-скрин issue2 (две полосы: x≈75 слева и x≈1070 справа) vs
+наш win-кадр после фикса (одна полоса слева); свой pre-fix кадр — отдельная
+сборка с HEAD-версией NotificationWindow.cs.
+
+### Issue #1 — серый квадрат 2D-карты (win)
+Пиксель-факты: серый = (76,73,88) на всех win-кадрах; reporter-скрин тот же
+серый (76,74,88) + синее кольцо вокруг (clear mapCamera (49,77,121)); наш
+win-кадр: серый заполняет ВЕСЬ rect(0.15,0.15,0.7,0.7) без кольца;
+linux GL всегда рисовал цветную карту (mesh зелёный (142,209,46)) → дефект
+в D3D11-пути.
+Дискриминаторы (win, wine, одна и та же dll с guard'ом на mesh0-пробу;
+первый прогон батча всегда dying — wine cold start, поэтому каждый V x2):
+  v1 baseline: серый (76,73,88) весь rect
+  v2 mainTexture=256: серый | v3 texture2.Apply(): серый
+  v5 re-instance materials: серый | v7 instance+256: серый
+  v6 renderers off: синий clear (49,77,121) => рисует сам mesh
+  v4 mapCamera off: небо => рисует mapCamera
+  v8 GUIManager off: серый => не IMGUI
+  v9 PickPlane hidden: серый => не pick-куб
+  v10 clear=Nothing: мир (mesh depth-fail) => mesh виден только при
+      cleared depth
+  v14 depth=2: серый | v17 sun back on: серый | v19 depth=-1: мир
+  v21 census: uv настоящие (0.71,0.01), CPU-текстуры правильные
+      (t2=t256=вода), submesh=1 mats=1
+  v22 свежая RGBA32 nomip текстура + Apply: серый => не upload/format
+  v23 colorMaterial.shader = Custom/Unlit Vertex Colored: ЦВЕТНАЯ КАРТА
+      (140,201,51) => ЭТО ФИКС
+Вывод: mapCamera рисует map-mesh, но цвет draw = плоский серый независимо
+от текстуры (256/1024/свежая), инстанса материала, vertex colors и
+солнца: светящийся ноль + Legacy/Diffuse на D3D11-пути Unity 6 не даёт
+full-bright fallback, в отличие от GL-пути (и от orig Unity 4.3 на win).
+Mesh-off убирает серый (clear синий), camera-off убирает (небо),
+clear=Nothing убирает (depth) — всё сходится с «mesh рисует серым».
+Фикс (MapManager.CreateWorldMap): colorMaterial.shader =
+Shader.Find("Custom/Unlit Vertex Colored") (проектный unlit vertex-colour x
+texture, уже в билде через design-материалы) + белые vertex colors в
+CreateMapMesh (у orig mesh без color-массива; unlit-шейдер умножает vcol x
+tex, white = нейтрально). Проверено: win wine-кадр цветная карта;
+linux GL-кадр цветная (no-regression); self-test обе платформы.

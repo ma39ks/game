@@ -112,6 +112,14 @@ public static class CraftRuntime
 
 public class CraftDriver : MonoBehaviour
 {
+    // v14 probe: map camera rendered into this RT and blitted over the map rect
+    static RenderTexture s_mapRT;
+
+    void OnGUI()
+    {
+        if (s_mapRT != null)
+            GUI.DrawTexture(new Rect(Screen.width * 0.15f, Screen.height * 0.15f, Screen.width * 0.7f, Screen.height * 0.7f), s_mapRT);
+    }
     // debug-only knob (env TNS_NOFOG=1): scene fog off, to tell fog wash-out apart
     // from broken terrain materials in captured frames. Normal launches unaffected.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -488,6 +496,11 @@ public class CraftDriver : MonoBehaviour
         // the log with its renderer/mesh/material, so one run names the culprit.
         string loadEnv = Environment.GetEnvironmentVariable("TNS_LOAD");
         if (!string.IsNullOrEmpty(loadEnv)) yield return LoadReproCo(loadEnv);
+        // env TNS_WMAP=1: spawn a Small world and open the world map the way
+        // "Choose Starting Location" does (CreateWorldMap + ShowMap(starting) +
+        // View2D), plus 14 notification lines, so one --screenshot reproduces
+        // GitHub issues #1 (2D map) and #2 (double notification scrollbar).
+        if (Environment.GetEnvironmentVariable("TNS_WMAP") != null) yield return WorldMapCo();
         // TNS_NIGHT runs before TNS_LOAD, so the save's own clock wins the load;
         // re-apply night after it or the repro frame shows the save's daytime.
         if (Environment.GetEnvironmentVariable("TNS_NIGHT") == "1" && !string.IsNullOrEmpty(loadEnv))
@@ -690,6 +703,310 @@ public class CraftDriver : MonoBehaviour
         TimeManager tmm = AManager<TimeManager>.getInstance();
         if (tmm != null) { tmm.time = 22.5f; tmm.hour = 22; }
         for (int i = 0; i < 90; i++) yield return null;
+    }
+
+    IEnumerator WorldMapCo()
+    {
+        GUIManager gui = null;
+        WorldManager world = null;
+        float waited = 0f;
+        while (waited < 60f)
+        {
+            gui = AManager<GUIManager>.getInstance();
+            world = AManager<WorldManager>.getInstance();
+            if (gui != null && world != null) break;
+            yield return null;
+            waited += Time.unscaledDeltaTime;
+        }
+        if (gui == null || world == null) yield break;
+        for (int i = 0; i < 30; i++) yield return null;
+        try
+        {
+            world.settlementName = "wmap";
+            world.mapSize = "Small";
+            world.CreateNewGame("wmap", new Timber_and_Stone.Vector3i(8, 48, 8));
+            world.NewWorldStuff(new Vector3(25.6f, 0f, 25.6f));
+            gui.inStartMenu = false;
+            gui.inGame = true;
+            MapManager map = AManager<MapManager>.getInstance();
+            map.CreateWorldMap();
+            map.ShowMap(0.15f, 0.15f, 0.7f, 0.7f, true);
+            map.View2D();
+            for (int i = 0; i < 14; i++) gui.AddTextLine("Notification line " + i, null, notification: false);
+            MapManager mmD = AManager<MapManager>.getInstance();
+            Camera camD = mmD.mapCamera.GetComponent<Camera>();
+            Debug.Log("TNS_WMAP cam ortho=" + camD.orthographic + " size=" + camD.orthographicSize + " pos=" + mmD.mapCamera.transform.position + " rot=" + mmD.mapCamera.transform.eulerAngles);
+            Material cmD = mmD.colorMaterial;
+            Texture2D t2D = cmD != null ? cmD.mainTexture as Texture2D : null;
+            Debug.Log("TNS_WMAP mat=" + (cmD != null ? cmD.name : "null") + " shader=" + (cmD != null && cmD.shader != null ? cmD.shader.name : "?")
+                + " tex=" + (t2D != null ? t2D.name + " " + t2D.width + "x" + t2D.height : "null")
+                + " px128=" + (t2D != null && t2D.isReadable ? t2D.GetPixel(128, 128).ToString() : "?")
+                + " sameAsMat=" + (cmD != null ? cmD.GetTexture("_MainTex") == t2D : false));
+            Texture2D tD = mmD.texture;
+            Debug.Log("TNS_WMAP tex256 px128=" + (tD != null && tD.isReadable ? tD.GetPixel(128, 128).ToString() : "?"));
+            Camera mainD = Camera.main;
+            Debug.Log("TNS_WMAP camrect=" + camD.rect + " depth=" + camD.depth + " cull=" + camD.cullingMask + " clear=" + camD.clearFlags + " bg=" + camD.backgroundColor
+                + " | main en=" + (mainD != null) + " depth=" + (mainD != null ? mainD.depth : -1) + " ortho=" + (mainD != null ? mainD.orthographic.ToString() : "?")
+                + " size=" + (mainD != null ? mainD.orthographicSize.ToString() : "?") + " cull=" + (mainD != null ? mainD.cullingMask.ToString() : "?"));
+            Debug.Log("TNS_WMAP layers mapMesh0=" + mmD.mapMesh[0].gameObject.layer + " mapCamGO=" + mmD.mapCamera.gameObject.layer);
+            Debug.Log("TNS_WMAP mapCam children=" + mmD.mapCamera.transform.childCount + " parent=" + mmD.mapCamera.transform.parent);
+            GUIManager guiD = AManager<GUIManager>.getInstance();
+            Texture2D wbgD = guiD.windowStyle != null && guiD.windowStyle.normal.background != null ? guiD.windowStyle.normal.background as Texture2D : null;
+            Debug.Log("TNS_WMAP gui startMenu=" + guiD.startMenu + " windowStyleBG=" + (wbgD != null ? wbgD.name + " " + wbgD.width + "x" + wbgD.height : "null") + " windowBG=" + (guiD.windowBG != null ? guiD.windowBG.name + " " + guiD.windowBG.width + "x" + guiD.windowBG.height : "null"));
+            Renderer[] allD = FindObjectsOfType<Renderer>();
+            int nearD = 0;
+            for (int a = 0; a < allD.Length && nearD < 40; a++)
+            {
+                if (allD[a].bounds.Contains(new Vector3(1000f, 0f, 0f)))
+                {
+                    Debug.Log("TNS_WMAP near " + allD[a].gameObject.name + " layer=" + allD[a].gameObject.layer + " en=" + allD[a].enabled
+                        + " mat=" + (allD[a].sharedMaterial != null ? allD[a].sharedMaterial.name : "?")
+                        + " bsize=" + allD[a].bounds.size + " bctr=" + allD[a].bounds.center);
+                    nearD++;
+                }
+            }
+            MeshFilter mf0 = mmD.mapMesh[0].GetComponent<MeshFilter>();
+            if (mf0.sharedMesh != null && mf0.sharedMesh.vertexCount > 4 && mf0.sharedMesh.uv != null && mf0.sharedMesh.uv.Length > 1 && mf0.sharedMesh.colors != null && mf0.sharedMesh.colors.Length > 0)
+            {
+                Debug.Log("TNS_WMAP mesh0 uv0=" + mf0.sharedMesh.uv[0] + " uv1=" + mf0.sharedMesh.uv[1] + " col0=" + mf0.sharedMesh.colors[0] + " vert0=" + mf0.sharedMesh.vertices[0]);
+            }
+            // issue #1 discriminators: "2" = sample the filled 256 texture directly
+            // (skips ScaleTexture), "3" = re-Apply texture2 (GPU-upload desync check).
+            string wmapV = Environment.GetEnvironmentVariable("TNS_WMAP");
+            if (wmapV == "2") { mmD.colorMaterial.mainTexture = mmD.texture; Debug.Log("TNS_WMAP variant 2: mainTexture=texture256"); }
+            if (wmapV == "3") { mmD.texture2.Apply(); mmD.colorMaterial.mainTexture = mmD.texture2; Debug.Log("TNS_WMAP variant 3: texture2 re-Apply"); }
+            if (wmapV == "4") { camD.enabled = false; Debug.Log("TNS_WMAP variant 4: mapCamera off"); }
+            // #1 discriminators round 2: gray survives a texture swap, so split
+            // the draw path: 5 = re-instance the renderer materials, 7 = instance
+            // + the 256 source texture, 6 = mapMesh renderers off (gray stays =>
+            // it is the camera clear, gray goes => the mesh draws the gray).
+            if (wmapV == "5" || wmapV == "7")
+            {
+                for (int q = 0; q < mmD.mapMesh.Length; q++)
+                    mmD.mapMesh[q].GetComponent<Renderer>().material = mmD.colorMaterial;
+                Debug.Log("TNS_WMAP variant 5: renderer materials re-instanced");
+            }
+            if (wmapV == "7") { mmD.colorMaterial.mainTexture = mmD.texture; Debug.Log("TNS_WMAP variant 7: instance + 256 tex"); }
+            if (wmapV == "6")
+            {
+                for (int q = 0; q < mmD.mapMesh.Length; q++)
+                    mmD.mapMesh[q].GetComponent<Renderer>().enabled = false;
+                Debug.Log("TNS_WMAP variant 6: mapMesh renderers off");
+            }
+            // #1 discriminators round 3: gray survives mesh-off AND camera-off,
+            // so it is neither the map mesh nor the map camera: 8 = GUIManager
+            // off (gray goes => an IMGUI draw), 9 = every PickPlane cube hidden
+            // (gray goes => a stray 3D cube drawn by the main camera).
+            if (wmapV == "8") { gui.enabled = false; Debug.Log("TNS_WMAP variant 8: GUIManager off"); }
+            if (wmapV == "9")
+            {
+                foreach (var t in GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                    if (t.tag == "PickPlane") { t.gameObject.SetActive(false); Debug.Log("TNS_WMAP variant 9: hid " + t.name); }
+            }
+            if (wmapV == "10") { camD.clearFlags = CameraClearFlags.Nothing; Debug.Log("TNS_WMAP variant 10: mapCamera clear=Nothing"); }
+            if (wmapV == "13") { camD.backgroundColor = Color.green; Debug.Log("TNS_WMAP variant 13: clear bg=green"); }
+            if (wmapV == "14") { camD.depth = 2; Debug.Log("TNS_WMAP variant 14: mapCamera depth=2"); }
+            if (wmapV == "15" || wmapV == "16")
+            {
+                Shader sD = wmapV == "15" ? Shader.Find("Unlit/Color") : null;
+                Debug.Log("TNS_WMAP variant 15: unlit shader=" + (sD != null ? sD.name : "NULL"));
+                if (sD != null)
+                    for (int q = 0; q < mmD.mapMesh.Length; q++)
+                    {
+                        Material mD = new Material(sD); mD.color = Color.red;
+                        mmD.mapMesh[q].GetComponent<Renderer>().material = mD;
+                    }
+            }
+            if (wmapV == "16" || wmapV == "17")
+            {
+                foreach (var lD in FindObjectsOfType<Light>())
+                    if (lD.type == LightType.Directional) { lD.enabled = true; Debug.Log("TNS_WMAP variant 17: sun " + lD.name + " back on"); }
+            }
+            if (wmapV == "21")
+            {
+                MeshFilter mfP = mmD.mapMesh[3].GetComponent<MeshFilter>();
+                Renderer rP = mmD.mapMesh[3].GetComponent<Renderer>();
+                Mesh mshP = mfP.sharedMesh;
+                Debug.Log("TNS_WMAP v21 submesh=" + mshP.subMeshCount + " mats=" + rP.materials.Length + " vc=" + mshP.vertexCount);
+                for (int i2 = 0; i2 < 3; i2++)
+                {
+                    int idx2 = (int)(mshP.vertexCount / 2) + i2 * 17;
+                    Vector2 uvP = mshP.uv[idx2];
+                    Debug.Log("TNS_WMAP v21 uv[" + idx2 + "]=" + uvP + " t2=" + (t2D != null ? t2D.GetPixel(Mathf.Clamp((int)(uvP.x * t2D.width), 0, t2D.width - 1), Mathf.Clamp((int)(uvP.y * t2D.height), 0, t2D.height - 1)).ToString() : "?")
+                        + " t256=" + (tD != null ? tD.GetPixel(Mathf.Clamp((int)(uvP.x * tD.width), 0, tD.width - 1), Mathf.Clamp((int)(uvP.y * tD.height), 0, tD.height - 1)).ToString() : "?"));
+                }
+            }
+            if (wmapV == "22")
+            {
+                Texture2D tN = new Texture2D(t2D.width, t2D.height, TextureFormat.RGBA32, false);
+                tN.SetPixels(t2D.GetPixels());
+                tN.Apply();
+                mmD.colorMaterial.mainTexture = tN;
+                Debug.Log("TNS_WMAP v22: fresh RGBA32 nomip texture assigned, fmt=" + t2D.format);
+            }
+            if (wmapV == "23")
+            {
+                Shader uD = Shader.Find("Custom/Unlit Vertex Colored");
+                Debug.Log("TNS_WMAP v23: unlit shader=" + (uD != null ? uD.name : "NULL"));
+                if (uD != null) { mmD.colorMaterial.shader = uD; mmD.colorMaterial.mainTexture = t2D; }
+            }
+            // #1 discriminators round 4 (gray survives mesh-off, clear-Nothing):
+            // it is an IMGUI window box at the map rect: 11 = leave the New5 menu
+            // state, 12 = drop the windowStyle background texture.
+            if (wmapV == "11") { guiD.startMenu = ""; Debug.Log("TNS_WMAP variant 11: startMenu cleared"); }
+            if (wmapV == "12") { guiD.windowStyle.normal.background = null; Debug.Log("TNS_WMAP variant 12: windowStyle bg null"); }
+            // #1 discriminators round 5: gray survives mesh-off, GUIManager-off,
+            // PickPlane-hide and clear-Nothing => suspect the sub-rect viewport
+            // itself under D3D11. 13 = mapCamera full-screen rect, 14 = render the
+            // map camera into a RenderTexture and blit it with GUI.DrawTexture.
+            if (wmapV == "13") { camD.rect = new Rect(0f, 0f, 1f, 1f); Debug.Log("TNS_WMAP variant 13: mapCamera rect full"); }
+            if (wmapV == "14")
+            {
+                int rwD = (int)(Screen.width * 0.7f), rhD = (int)(Screen.height * 0.7f);
+                RenderTexture rtD = new RenderTexture(rwD, rhD, 16, RenderTextureFormat.ARGB32);
+                camD.targetTexture = rtD;
+                camD.rect = new Rect(0f, 0f, 1f, 1f);
+                s_mapRT = rtD;
+                Debug.Log("TNS_WMAP variant 14: mapRT " + rwD + "x" + rhD);
+            }
+            // #1 discriminators round 6: the grey survives every draw-path toggle,
+            // so test the camera STACK: 18 = main camera off, 19 = map camera
+            // renders before main (depth -1), 20 = after main (depth +2).
+            if (wmapV == "18") { mainD.enabled = false; Debug.Log("TNS_WMAP variant 18: main camera off"); }
+            if (wmapV == "19") { camD.depth = -1f; Debug.Log("TNS_WMAP variant 19: mapCamera depth -1"); }
+            if (wmapV == "20") { camD.depth = 2f; Debug.Log("TNS_WMAP variant 20: mapCamera depth 2"); }
+            // #1 discriminators round 7: v19 proved the grey tile (a) and v14's
+            // grey RT content proved mesh shading (b); 21 = RT blit + lightmap
+            // off on the map renderers, 22 = RT blit + directional light back on.
+            if (wmapV == "21" || wmapV == "22")
+            {
+                int rwE = (int)(Screen.width * 0.7f), rhE = (int)(Screen.height * 0.7f);
+                RenderTexture rtE = new RenderTexture(rwE, rhE, 16, RenderTextureFormat.ARGB32);
+                camD.targetTexture = rtE;
+                camD.rect = new Rect(0f, 0f, 1f, 1f);
+                s_mapRT = rtE;
+                Debug.Log("TNS_WMAP variant " + wmapV + ": mapRT " + rwE + "x" + rhE);
+            }
+            if (wmapV == "21")
+            {
+                for (int q = 0; q < mmD.mapMesh.Length; q++)
+                {
+                    Renderer rE = mmD.mapMesh[q].GetComponent<Renderer>();
+                    rE.lightmapIndex = -1;
+                    rE.lightmapScaleOffset = Vector4.zero;
+                    rE.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                    rE.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                }
+                Debug.Log("TNS_WMAP variant 21: lightmap off on mapMesh");
+            }
+            if (wmapV == "22")
+            {
+                foreach (var lE in FindObjectsOfType<Light>())
+                    if (lE.type == LightType.Directional) { lE.enabled = true; Debug.Log("TNS_WMAP variant 22: sun " + lE.name + " back on"); }
+            }
+            // #1 discriminators round 8: is the grey inside the RT (mesh shading)
+            // or is the blit never drawn? 24 = RT + mapMesh off + ReadPixels
+            // center, 25 = same with mesh on.
+            if (wmapV == "25")
+            {
+                int rwF = (int)(Screen.width * 0.7f), rhF = (int)(Screen.height * 0.7f);
+                RenderTexture rtF = new RenderTexture(rwF, rhF, 16, RenderTextureFormat.ARGB32);
+                camD.targetTexture = rtF;
+                camD.rect = new Rect(0f, 0f, 1f, 1f);
+                s_mapRT = rtF;
+                StartCoroutine(RtProbeCo(rtF, wmapV));
+                Debug.Log("TNS_WMAP variant " + wmapV + ": mapRT " + rwF + "x" + rhF);
+            }
+            // #1 discriminators round 9: v13 proved the mesh itself shades grey
+            // under D3D11 (runtime SetPixels texture never uploads right).
+            // 26 = RT + Apply(true,true) every frame x30, 27 = RT + one
+            // Apply(true,true); the RT path kills the sub-rect tile so the frame
+            // shows the mesh's own shading.
+            if (wmapV == "26" || wmapV == "27")
+            {
+                int rwG = (int)(Screen.width * 0.7f), rhG = (int)(Screen.height * 0.7f);
+                RenderTexture rtG = new RenderTexture(rwG, rhG, 16, RenderTextureFormat.ARGB32);
+                camD.targetTexture = rtG;
+                camD.rect = new Rect(0f, 0f, 1f, 1f);
+                s_mapRT = rtG;
+                if (wmapV == "26") StartCoroutine(ReapplyCo(30));
+                else { mmD.texture2.Apply(true, true); Debug.Log("TNS_WMAP variant 27: single Apply(true,true)"); }
+                Debug.Log("TNS_WMAP variant " + wmapV + ": mapRT " + rwG + "x" + rhG);
+            }
+            // #1 round 10: full vertex-array census (uvs/colors past index 1),
+            // plus a GPU readback of texture2 itself (Blit->RT->ReadPixels) to
+            // split "texture upload broken on D3D11" from "mesh data broken".
+            if (wmapV == "28")
+            {
+                for (int q = 0; q < mmD.mapMesh.Length && q < 3; q++)
+                {
+                    Mesh m2 = mmD.mapMesh[q].GetComponent<Mesh>();
+                    Vector2[] uv2 = m2.uv; Color[] cl2 = m2.colors;
+                    Debug.Log("TNS_WMAP v28 mesh" + q + " n=" + m2.vertexCount
+                        + " uv[100]=" + uv2[Mathf.Min(100, uv2.Length - 1)]
+                        + " uv[1000]=" + uv2[Mathf.Min(1000, uv2.Length - 1)]
+                        + " uv[last]=" + uv2[uv2.Length - 1]
+                        + " col[1]=" + cl2[1] + " col[100]=" + cl2[Mathf.Min(100, cl2.Length - 1)]
+                        + " col[last]=" + cl2[cl2.Length - 1]);
+                }
+                StartCoroutine(TexGpuCo(mmD.texture2));
+            }
+            for (int q = 0; q < mmD.mapMesh.Length && q < 25; q++)
+            {
+                Renderer rD = mmD.mapMesh[q].GetComponent<Renderer>();
+                MeshFilter mfD = mmD.mapMesh[q].GetComponent<MeshFilter>();
+                Debug.Log("TNS_WMAP mesh" + q + " en=" + rD.enabled + " bsize=" + rD.bounds.size + " mat=" + (rD.sharedMaterial != null ? rD.sharedMaterial.name : "?")
+                    + " verts=" + (mfD.sharedMesh != null ? mfD.sharedMesh.vertexCount : -1) + " pos=" + mmD.mapMesh[q].transform.position);
+            }
+        }
+        catch (Exception e) { Debug.LogException(e); }
+        for (int i = 0; i < 90; i++) yield return null;
+    }
+
+    // #1 round 8: read one center pixel back out of the map camera's RT to tell
+    // "mesh shades grey inside the RT" from "the blit never draws".
+    IEnumerator RtProbeCo(RenderTexture rtF, string wmapV)
+    {
+        for (int i = 0; i < 30; i++) yield return null;
+        Texture2D px = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        RenderTexture prev = RenderTexture.active;
+        RenderTexture.active = rtF;
+        px.ReadPixels(new Rect(rtF.width / 2, rtF.height / 2, 1, 1), 0, 0);
+        px.Apply();
+        RenderTexture.active = prev;
+        Debug.Log("TNS_WMAP v" + wmapV + " rtCenter=" + px.GetPixel(0, 0));
+        Destroy(px);
+    }
+
+    // #1 round 10: Blit texture2 into an RT and ReadPixels the center: colored
+    // readback = upload fine (mesh data is the culprit), grey/white = upload dead.
+    IEnumerator TexGpuCo(Texture2D texG)
+    {
+        for (int i = 0; i < 10; i++) yield return null;
+        RenderTexture rtH = new RenderTexture(64, 64, 0, RenderTextureFormat.ARGB32);
+        Graphics.Blit(texG, rtH);
+        Texture2D pxH = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        RenderTexture prev = RenderTexture.active;
+        RenderTexture.active = rtH;
+        pxH.ReadPixels(new Rect(32, 32, 1, 1), 0, 0);
+        pxH.Apply();
+        RenderTexture.active = prev;
+        Debug.Log("TNS_WMAP v28 texGpuCenter=" + pxH.GetPixel(0, 0));
+        Destroy(pxH);
+        Destroy(rtH);
+    }
+
+    // #1 round 9: re-Apply the map texture every frame; if the grey lifts, the
+    // D3D11 upload of a runtime SetPixels texture needs the extra push.
+    IEnumerator ReapplyCo(int frames)
+    {
+        MapManager mmG = AManager<MapManager>.getInstance();
+        for (int i = 0; i < frames; i++)
+        {
+            mmG.texture2.Apply(true, true);
+            yield return null;
+        }
+        Debug.Log("TNS_WMAP reapply x" + frames + " done");
     }
 
     // env TNS_LOAD=<file.tass.gz>: a saved world (the user's old save) loaded over

@@ -80,8 +80,18 @@ public class NotificationWindow : MonoBehaviour
 		GUI.skin = guiMgr.skin;
 		chatScrollPosition = GUI.BeginScrollView(new Rect(0f - windowSize.x + 26f, (float)Screen.height - windowSize.y - 8f, windowSize.x, windowSize.y), chatScrollPosition, viewRect);
 		GUI.EndScrollView();
-		GUI.skin = scrollBarRemoved;
-		GUI.BeginScrollView(position, chatScrollPosition, viewRect);
+		// Unity 6 draws a scrollbar for a skin whose scrollbar styles have no
+		// background texture (Unity 4.3 drew none), so the content scrollview below
+		// showed a second, dead bar next to the sliver's one (GitHub issue #2).
+		// Clip the content with plain groups and forward the wheel ourselves; the
+		// sliver's scrollview above stays the single, live scrollbar.
+		if (Event.current.type == EventType.ScrollWheel && position.Contains(Event.current.mousePosition))
+		{
+			chatScrollPosition.y = Mathf.Clamp(chatScrollPosition.y - Event.current.delta.y * 2.2f, 0f, Mathf.Max(0f, viewRect.height - position.height));
+			Event.current.Use();
+		}
+		GUI.BeginGroup(position);
+		GUI.BeginGroup(new Rect(0f, -chatScrollPosition.y, viewRect.width, viewRect.height));
 		int num3 = 0;
 		for (int j = 0; j < textLines.Count; j++)
 		{
@@ -126,6 +136,7 @@ public class NotificationWindow : MonoBehaviour
 			}
 			num3++;
 		}
-		GUI.EndScrollView();
+		GUI.EndGroup();
+		GUI.EndGroup();
 	}
 }

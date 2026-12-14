@@ -335,6 +335,19 @@
    "source": "BuildStructure.Campfire() fix 14.12: loaded saves never run OnCreate (only WorkBuildStructure:182)"
   },
   {
+   "name": "campfire light color",
+   "group": "lighting",
+   "value": "(0.769, 0.304, 0)",
+   "unit": "rgb",
+   "source": "Assets/Prefab/CAMPFIRE.prefab !u!108 m_Color (identical in rip and app)"
+  },
+  {
+   "name": "campfire light flicker",
+   "group": "lighting",
+   "value": "intensity 0.5 + rand(0, 0.1) per frame (Random style)",
+   "source": "flickeringLight.cs:40-42,88 (CampfireIntensityBaseValue/FlickerValue)"
+  },
+  {
    "name": "lamp post light range",
    "group": "lighting",
    "value": 4,
