@@ -1597,4 +1597,26 @@ passed, mechanics passed-incomplete (47 values, поведение против 
   tools/tip_hover2.sh (v3), tools/tip_hover3.sh.
 - Итог хода: BuildAll ×4 (debug-сборки), финальная сборка чиста (0 CS/
   Shader error); self-test 5/5 shots/final_selftest.json; rebuild-check
-  CLI (ниже); zips перерезаны; коммит.
+ CLI (ниже); zips перерезаны; коммит.
+
+## 14.12 ~20:10 ход билдера: политика ишью по одной + сверка v1.1.5
+- Вход: сообщение юзера — политика разбора ишью: даже если он передаёт
+  несколько, обрабатывать их по одному (цикл «фикс → пруфы → комментарий
+  → закрытие» целиком, без наложения пруфов из чужого бага). Плюс
+  оговорка «ишью он оба закроет, если косяки и вправду закрыты».
+- Сверка (без пересборки: round-35 прошёл 5/5-чеками за 8 мин до хода,
+  дерево не менялось):
+  - Фиксы в дереве: MapManager.cs:340-348 — unlit vertex-color шейдер
+    карты + CreateMapMesh с белым vertex color (issue #1, серый 2D-карт
+    на D3D11); NotificationWindow.cs:86-94 — BeginGroup clip + ручной
+    wheel (issue #2, вторая полоса прокрутки).
+  - Релиз v1.1.5 (published 14.12 16:45Z): TimberAndStone-{linux,win}.zip
+    + 2 дельты v1.1.4 + 4 пруф-кадра (proof1/proof2 before/after) +
+    2 манифеста. sha256 локальных зипов == digest GitHub-ассетов
+    (win 4049e7b1…, linux 3ecf5fc5…) — релиз = дерево.
+  - GitHub: issue #1 и #2 открыты, по одному пруф-комментарию
+    (ma39ks, 16:46Z, с объяснением причины и просбой закрыть); закрывает
+    репортёр Drakonik25000.
+  - Unknowns: 11/11 resolved (CLI core-unknowns-show).
+- git: дерево чистое кроме MECHANICS.md (append 14-го прохода 19:55) —
+  закоммичено вместе с этой записью.

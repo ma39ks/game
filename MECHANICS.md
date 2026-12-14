@@ -2840,3 +2840,167 @@ texture, уже в билде через design-материалы) + белые
 CreateMapMesh (у orig mesh без color-массива; unlit-шейдер умножает vcol x
 tex, white = нейтрально). Проверено: win wine-кадр цветная карта;
 linux GL-кадр цветная (no-regression); self-test обе платформы.
+
+## Deep mode 2026-12-14 19:45 — 14-й проход (open → strings → refs → pseudocode → bodies → сверка → сборка)
+
+Задача Deep-прохода: core_target_open оригинала, native_strings_find по
+семействам ИМЕНА / НАСТРОЙКИ / СООБЩЕНИЯ, follow the references до функций,
+чтение каждой через native_function_pseudocode, значения/формулы/правила в
+MECHANICS.md с адресами, применение в сборке, пересборка. Рабочий набор
+`~/.hermes/cache/scratch/ts-deep-1214c/` (четырнадцатый; предыдущий 1214b).
+
+### core_target_open
+- MCP `open_binary` → `/home/ma39ks/Загрузки/t/game/extracted/Timber and
+  Stone/Timber and Stone_Data/Managed/Assembly-CSharp.dll`: PE x86,
+  sha256 c168730c…79007aa6cd; `binary_session` open=true. Та же личность,
+  что у всех предыдущих тринадцати проходов (artifact.json байт-идентичен).
+
+### native_strings_find (имена / настройки / сообщения)
+- `rea inspect-managed-members` по 22 типам → members3/ (0 диффов vs 1214b)
+  + свежие monodis-таблицы 4/4 IDENTICAL (methods/fields/us/typedef).
+- strindex.py (индекс string→method по ldstr-операндам CIL-якорей):
+  1371 ссылок / 830 различных; семейства: name-ish 289, uid-ish 255,
+  message-ish 186, other 100.
+- Ключи ссылок (follow the references):
+  - СООБЩЕНИЯ: сток GUIManager.AddTextLine 0x060008B0 (+ оверлоады
+    0x060008AE/0x060008AF); notification=false → чат-лог (дедуп против
+    ПОСЛЕДНЕЙ строки, RemoveAt(0) при >=50, alpha/link-параллели),
+    true → NotificationWindow (дедуп против ВСЕХ); поле unitName
+    0x0400041A (ставится в Start сущности, читают death/spotted-сообщения);
+    WorldManager.Update 0x06000F43 грузит «Spawned » 0x70014351 после
+    call SpawnInvasion 0x06000F51; автоскролл чата
+    chatScrollPosition.y=(lines+notifs−10)·lineHeight.
+  - НАСТРОЙКИ: preferences get_Item/set_Item 0x06000746/0x06000747,
+    setBubble 0x060006F0 (ALivingEntity), Options.Start 0x060009D7,
+    timeOfDay 0x04000927; ключи — Options.GetXxxKey 0x060009DE–0x060009F5.
+  - ИМЕНА: UnitManager.RandomName 0x06000E47 (пулы 0x0400097B–E,
+    сериализованы в Assets/Scenes/0.7.unity), AddAnimal 0x06000E55
+    (строковый switch инвазий), IInvasion.getName 0x06000945 (имена во
+    вложенных классах *InvasionGenerator).
+
+### native_function_pseudocode
+- 4 свежих MCP-проба procedure_pseudo_code: 0x06000F43 (WorldManager.Update),
+  0x060008B0 (AddTextLine), 0x06000746 (Preferences.get_Item),
+  0x06000E55 (UnitManager.AddAnimal) — каждая дождана; все →
+  provider_unavailable (ghidra not_configured / hopper missing /
+  ida not_configured / kuna rejected; loop-guard-пауза ~59 с после третьей).
+  Детерминировано для Mono DLL: native-декомпилятор не видит MethodDef-тела
+  — документированный маршрут: CIL-якоря из members-JSON + тела ilspycmd 8.2.
+- extract_bodies_ext.py по свежему дампу: 23 целевые функции → 25 тел
+  (AddTextLine ×3, play ×2, getSaveLine), 0 NOT FOUND (bodies_ext.txt).
+  PITFALL (BATTERY_EXIT=1): в TARGETS числился («Preferences.cs»,
+  get/set_Item) — ТАКОГО ФАЙЛА В ДАМПЕ НЕТ: Preferences — вложенный класс
+  внутри APlayableEntity.cs (строка 17), а ilspycmd рисует индексатор как
+  `public bool this[string pref]`, имени get_Item/set_Item в дампе нет вообще
+  → FileNotFoundError после 24 тел, трейсбэк в хвосте bodies_ext.txt.
+  Фикс: TARGETS → («APlayableEntity.cs», «getSaveLine»), реран exit 0,
+  25 тел. Тело индексатора прочитано прямо из дампа (APlayableEntity.cs
+  21–43): get_Item 0x06000746 → pref.ToLower() + HashSet.Contains;
+  set_Item 0x06000747 → ToLower + Add/Remove; getSaveLine хранит порядок
+  вставки (_preferencesSaveOrdered).
+
+### Значения, формулы и правила (прочитаны из тел; адреса — свежие tokens)
+- TimeManager.Start 0x06000DE6: day=1, timeOfDay="Morning",
+  timeScale=0.0064f, startTime=8f; nextAttackHour=Range(8,13),
+  nextMigrantHour=Range(6,13); секции vanilla.timestamp/vanilla.timedata.
+- TimeManager.Update 0x06000DE7: time += timeScale·dt·2.5 (вне стартового
+  меню); time > hour+1 → OnTheHour 0x06000DEC; цвета солнца/луны и
+  ambient/fog = lightTexture.GetPixel((int)(time/24·256), строки 2/2/1/0);
+  skydome offset (time/24, 0); солнце localEulerAngles (35, 90+time·15, 0);
+  закат/рассвет hour==4: num=5−time, hour==19: num=time−19 → _SunColor
+  crossfade (1−num ↔ num) + shadowStrength 1−num; ночь (hour<4|>19):
+  billboard-цвет 0/1, hour==3 → shadowStrength 4−time.
+- TimeManager.play(float) 0x06000DEA (play() 0x06000DE9 → lastSpeed):
+  кламп speed≥1; при смене → timeScale, «Game Speed: Normal (≤1.5) /
+  Double (>1.5).», WorldManager.paused=false; pause 0x06000DE8.
+- TimeManager.OnTheHour 0x06000DEC: hour=floor(time); ≥24 → time=0, day++;
+  timeOfDay — двухчасовые окна (0–1 Midnight, 2–3 Late Night, 4–5 Dawn,
+  6–7 Early Morning, 8–9 Morning, 10–11 Late Morning, 12–13 Midday,
+  14–15 Afternoon, 16–17 Late Afternoon, 18–19 Dusk, 20–21 Evening,
+  22–23 Night); GUIManager.UpdateTime(day, timeOfDay); merchant: hour ∈
+  {8,12,16} AND Random.value<0.25f → SpawnMerchant(zero); nextMigrantHour≤0
+  → мигранты.
+- Options.Start 0x060009D7: drawDistanceMin=20f, drawDistanceMax=60f,
+  keys[19]=KeyCode.Escape (клавиша паузы — в saves/config.sav).
+- WorldManager.CreateNewGame 0x06000F44: enableSaving=true,
+  silverChance=2, goldChance=1, canControl=true, shownZLevel=48;
+  saves/<file>.tass.gz; pickBox=(chunkSize·worldSize−1)·voxelSize;
+  bedRock=(…−1, 0, …−1)·voxelSize·0.1, y=−0.1·worldSize.y−0.1;
+  topHeight=0.1·worldSize.y−0.1. LoadGame 0x06000F46: то же + спавн
+  MoveToPosition(203,−218,158). GUIManager.StartMenuGUI 0x0600088C:
+  Small/Medium/Large → Vector3i(8|12|16, 48, 8|12|16), revealMapCube
+  localScale 38.4/64/89.6; ChunkManager: chunkSize 0x04000322=32,
+  voxelSize 0x04000324=0.2f, worldSize=(num,48,num).
+- HumanEntity.getWalkSpeed 0x06000776: Merchant → 0.37f; иначе carry=12
+  (trait.strongback→15, trait.weakback→10), speed=0.65f/(pow(weight/carry,
+  4f)+1f); в воде (BlockWater под coordinate) ×0.5; armorBoots.speedMod;
+  дорога ×1.5; trait.athletic +0.3f / trait.sluggish +0.1f / иначе +0.2f.
+- ALivingEntity.Awake 0x060006C6: hitpoints=maxHP; sightRangeDay=6f,
+  night=×2/3; hitpointsRegen=1f; fatigue=1f; sleepWhenInjured=0.8f.
+- ALivingEntity.UpdateUnit 0x060006CA: hitpoints += hitpointsRegen·dt·
+  (maxHP/16000f + 1f/160f), кламп [0,maxHP]; hunger += dt/7500f, кламп [0,1];
+  hunger>1 → OnDeath 0x060006CE (EventEntityDeath pre/post; Deny → группа
+  stays) + TaskDead + «<unitName> has died due to starvation…»
+  (notification=true), hp=0, hunger=1. TakeDamage 0x060006CD: blood-частицы
+  + Vector3(0, 0.21, 0), hp≤0 → 0. «No Behavior Set» — в Update 0x060006C9.
+- UnitManager.CheckForGameOver 0x06000E59: живых APlayableEntity ≤0 →
+  GUIManager.gameOver=true. ControlPlayer.OnUnitDeath 0x060005C6: смерть
+  своей фракции + Options.toggleOptions[2] → TimeManager.pause().
+- GUIManager.AddTextLine(string,Transform,bool) 0x060008B0: чат-лог —
+  дедуп против последней строки, RemoveAt(0) при count≥50 (textLines/
+  textAlpha/textLinkObjects синхронно), alpha=1; нотификации — дедуп
+  против всех notificationLines.
+- UnitManager.RandomName 0x06000E47: female → randomNamesFemale; male:
+  Range(0,10)==1 → randomPledgeNames (1/10 шанс), иначе randomNames;
+  Range(0,3)==1 → + « » + randomSurNames (1/3 шанс); цикл до
+  CheckDuplicateName 0x06000E54.
+- ResourceManager.RegisterResources 0x06000B01: каталог рецептов —
+  219 unique uid (223 вхождения, 4 дубля ×2: vanilla.ore.silver,
+  tool.tongs.stone, tool.handsaw.solid, tool.handsaw.solid.1);
+  craftingTime 94/94.
+
+### Сверка со сборкой (build-vs-orig)
+- Байт-идентичность vs ts-deep-1214b: таблицы 4/4, artifact.json, members
+  22/22, дамп 441 .cs — всё IDENTICAL (четырнадцатая репликация).
+- verify_bodies 41/41; verify_typedef_us 34/34; build_grep 48/48 FOUND;
+  build_diff 103/103 FOUND (семейства unitName / timeOfDay / professions /
+  traits / prefs / messages / name pools); final_crosscheck uid build=219 /
+  rea=219, diff 0/0 (+ известный VALUE-MISMATCH 0x7000A719 = backslash-
+  артефакт экранирования); verify_tokens — только три известных класса
+  (class-not-on-line list-form + UNRESOLVED 0x0A0000DC = MemberRef
+  op_Equality + 0x02 TypeDef, закрыты typedef-спотом 34/34).
+- PITFALL повторил documented: run_all.sh копирует tokenmap.json из
+  ts-deep-1213f — набор выжат 24h-прауном → verify_tokens умер
+  FileNotFoundError; lekarь = cp tokenmap.json из 1214b (копировать из
+  ПОСЛЕДНЕГО живого набора, не из фиксированного 1213f).
+- Дрейф build-vs-orig: НОЛЬ → «change the build to use them» выполнено тем
+  же, чем на проходах 11–13: сборка — байт-идентичный порт тех же C#,
+  все 48+103 значения живут в app/Assets/Scripts/Assembly-CSharp и сцене
+  0.7.unity; пересборка ниже заново запакает их в dll.
+
+### Сборка
+- CraftBuild.BuildAll (Unity 6000.6.12f1, batchmode, -nographics,
+  -projectPath app, logFile app/Logs/build_mine.log, старт 19:53):
+  «CraftBuild: all builds ok» (build_mine.log:22665) + 2× PlayerBuildInfo
+  success:true (19:53:22 / 19:53:27, pid 3972350), версия 1.1.5.
+- Deploy rule (hash zip↔disk): инкрементальная сборка с нулевым дрейфом —
+  dll mtime СОХРАНЕНЫ (19:43, контент равен, не перезаписаны — сборка
+  соседнего агента 19:43 уже несла те же байты); linux dll 576084cb… и
+  win dll 51a4bdb0… — zip↔disk MATCH обе платформы; version.txt «1.1.5»
+  == «1.1.5» обе (зипы сосед перерезал 19:45). Перерезка не потребовалась.
+  Launchers тоже MATCH: linux Game.x86_64 8a4b6d0f…, win Game.exe 276528ce….
+
+### Deploy + само-тест
+- (Deploy rule отработана на нулевом дрейфе — см. выше.)
+- Само-тест (`cd app/Build && DISPLAY=:0 ./Game.x86_64 --self-test
+  /tmp/selftest_deep_1214c.json`): **6/6 PASS** — move (Small 8x48x8,
+  8 поселенцев, камера 6,77 м), fps (maxFps 60 → targetFrameRate 60,
+  restored −1), act (timeScale 1→0→1, селект жителя), mechanics
+  (timeIncrement ratio 1,001; worldSize (8,48,8); chunkSize (32,32);
+  voxelSize 0,20; timeScale 0,0064; startTime 8; walkSpeed formula 0,8500
+  == live 0,8500 carry=12; carry 12/15; traits 0,95/0,75/0,85; water ×0,525;
+  road ×1,175; boots ×1,05; boar 0,20 / chicken 0,40 / sheep 0,35 / wolf 0,60 /
+  necro 0,50 / skeleton 0,30-0,35 / goblin 0,50 / spider 0,50 / merchant 0,37;
+  foodSpoilage 126→−2; silver/gold 2/1; 94 recipes; hpRegen +0,0052/30f),
+  sleep (поселенец **Jonathon Symons**, hp 35,01→35,38 за 3 с, TaskSleep),
+  hud (spread 0,1).
