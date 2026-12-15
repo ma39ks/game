@@ -185,21 +185,58 @@ public static class TnsUpdate
 		}
 		string parent = Path.GetDirectoryName(gd.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 		if (string.IsNullOrEmpty(parent)) return Pending.None; // game at a drive root: skip
+		return SwapCore(parent, staging, gd);
+	}
+
+	// A .ts_update_new left beside the game by a swap that died halfway (a
+	// folder lock on the reporter's Windows, issue #3: the new build waits in a
+	// second folder on the desktop while the shortcut keeps opening the old one,
+	// issue #5 follow-up) is the new build waiting to be installed: a normal
+	// launch adopts it -- same swap, saves merged -- instead of leaving the
+	// player on the old version. Only when its version.txt is newer.
+	public static bool AdoptOrphan()
+	{
+		string gd = GameDir;
+		string parent = Path.GetDirectoryName(gd.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+		if (string.IsNullOrEmpty(parent)) return false;
+		string orphan = Path.Combine(parent, ".ts_update_new");
+		if (!Directory.Exists(orphan)) return false;
+		string ver;
+		try { ver = File.ReadAllText(Path.Combine(orphan, "version.txt")).Trim(); }
+		catch { return false; }
+		if (CompareVersions(ver, LocalVersion()) <= 0) return false;
+		UnityEngine.Debug.Log("TnsUpdate: adopting leftover update v" + ver + " from " + orphan);
+		Pending r = SwapCore(parent, orphan, gd);
+		if (r == Pending.None) return false;
+		Relaunch(r);
+		return true;
+	}
+
+	// The three moves, from whatever state they are in: staging -> newName
+	// (skipped when the source IS the target, i.e. adopting the orphan), then
+	// the running folder out and the new one in. Renames keep the running
+	// process alive on its old inodes; the caller relaunches. External when a
+	// rename was blocked (a locked folder -- Wine rejects directory renames
+	// while the process holds files inside; NTFS usually allows it): a helper
+	// script finishes the moves and relaunches.
+	static Pending SwapCore(string parent, string staging, string gd)
+	{
 		// A double-click/shortcut launch leaves the player's current directory
 		// INSIDE the game folder, and a cwd handle blocks Directory.Move of the
-		// folder itself: the second move below fails, the swap falls to the
-		// external helper -- and on the reporter's Windows (issue #3) that left
-		// an orphan .ts_update_new beside the game with unmerged saves while the
-		// shortcut still opened the old build. Step out of the folder first; the
-		// helper and the relaunch set their own working directory anyway.
+		// folder itself; step out first (the helper and the relaunch set their
+		// own working directory anyway).
 		try { Directory.SetCurrentDirectory(parent); } catch { }
 		string newName = Path.Combine(parent, ".ts_update_new");
 		string oldName = Path.Combine(parent, ".ts_update_old");
-		TryDelete(newName);
+		bool self = SameDir(newName, staging);
+		// A game folder literally named .ts_update_new (played from the orphan)
+		// is the running game, not junk; and when adopting, the orphan IS the
+		// source -- never delete it as junk.
+		if (!self && !SameDir(newName, gd)) TryDelete(newName);
 		TryDelete(oldName);
 		try
 		{
-			Directory.Move(staging, newName);
+			if (!self) Directory.Move(staging, newName);
 			Directory.Move(gd, oldName);
 			Directory.Move(newName, gd);
 		}
@@ -210,14 +247,28 @@ public static class TnsUpdate
 			// the game is exactly what issue #3's desktop showed -- and let the
 			// next launch re-download.
 			if (WriteSwapScript(parent, staging, newName, oldName, gd)) return Pending.External;
-			TryDelete(staging);
-			try { Directory.Move(newName, staging); } catch { }
+			if (!self)
+			{
+				TryDelete(staging);
+				try { Directory.Move(newName, staging); } catch { }
+			}
 			return Pending.None;
 		}
 		MergeSaves(oldName, gd);
 		try { Directory.Delete(oldName, true); }
 		catch { /* the old build stays beside the game; the next update clears it */ }
 		return Pending.Swapped;
+	}
+
+	static bool SameDir(string a, string b)
+	{
+		char[] seps = { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
+		try
+		{
+			return string.Equals(Path.GetFullPath(a).TrimEnd(seps), Path.GetFullPath(b).TrimEnd(seps),
+				StringComparison.OrdinalIgnoreCase);
+		}
+		catch { return a == b; }
 	}
 
 	// Saves live in <game>/saves; the fresh build ships its own copy, so the
@@ -367,6 +418,14 @@ public static class TnsUpdate
 	{
 		Pending r = ApplyPending();
 		if (r == Pending.None) return false;
+		Relaunch(r);
+		return true;
+	}
+
+	// Swapped: start the new build through the entry point we were launched
+	// with. External: the helper script relaunches us once we exit.
+	static void Relaunch(Pending r)
+	{
 		if (r == Pending.Swapped)
 		{
 			ProcessStartInfo psi = new ProcessStartInfo(LaunchCmd)
@@ -378,9 +437,7 @@ public static class TnsUpdate
 			for (int i = 1; i < args.Length; i++) psi.ArgumentList.Add(args[i]);
 			Process.Start(psi);
 		}
-		// External: the helper script relaunches us once we exit.
 		Application.Quit();
-		return true;
 	}
 
 	static void TryDelete(string dir)
@@ -480,6 +537,9 @@ public class UpdateManager : MonoBehaviour
 
 	IEnumerator Check()
 	{
+		// A leftover update folder from a swap that died halfway (issues #3/#5)
+		// installs itself on this normal launch before anything asks GitHub.
+		if (TnsUpdate.AdoptOrphan()) yield break;
 		yield return TnsUpdate.FetchLatest(result =>
 		{
 			info = result;
