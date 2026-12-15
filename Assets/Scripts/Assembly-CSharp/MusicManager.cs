@@ -21,6 +21,12 @@ public class MusicManager : AManager<MusicManager>
 
 	private void Start()
 	{
+		// issue #4: the source sits on MANAGERS at the world origin and is 3D by
+		// default, so music panned/attenuated with camera distance and zoom warped
+		// it via doppler; music is global (2D, no doppler)
+		AudioSource audio = base.GetComponent<AudioSource>();
+		audio.spatialBlend = 0f;
+		audio.dopplerLevel = 0;
 	}
 
 	private void Update()
