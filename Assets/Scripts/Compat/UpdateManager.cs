@@ -185,6 +185,14 @@ public static class TnsUpdate
 		}
 		string parent = Path.GetDirectoryName(gd.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 		if (string.IsNullOrEmpty(parent)) return Pending.None; // game at a drive root: skip
+		// A double-click/shortcut launch leaves the player's current directory
+		// INSIDE the game folder, and a cwd handle blocks Directory.Move of the
+		// folder itself: the second move below fails, the swap falls to the
+		// external helper -- and on the reporter's Windows (issue #3) that left
+		// an orphan .ts_update_new beside the game with unmerged saves while the
+		// shortcut still opened the old build. Step out of the folder first; the
+		// helper and the relaunch set their own working directory anyway.
+		try { Directory.SetCurrentDirectory(parent); } catch { }
 		string newName = Path.Combine(parent, ".ts_update_new");
 		string oldName = Path.Combine(parent, ".ts_update_old");
 		TryDelete(newName);
@@ -197,8 +205,14 @@ public static class TnsUpdate
 		}
 		catch (IOException)
 		{
-			WriteSwapScript(parent, staging, newName, oldName, gd);
-			return Pending.External;
+			// External helper: it finishes the moves and relaunches us. If the
+			// spawn itself failed, undo the first move -- an orphan folder beside
+			// the game is exactly what issue #3's desktop showed -- and let the
+			// next launch re-download.
+			if (WriteSwapScript(parent, staging, newName, oldName, gd)) return Pending.External;
+			TryDelete(staging);
+			try { Directory.Move(newName, staging); } catch { }
+			return Pending.None;
 		}
 		MergeSaves(oldName, gd);
 		try { Directory.Delete(oldName, true); }
@@ -227,8 +241,9 @@ public static class TnsUpdate
 	// the script as a RELATIVE name and the parent as working directory: wine's
 	// cmd rejects quoted script paths, and a relative unquoted name is the one
 	// form both platforms parse (spaces in the path are safe: the directory
-	// comes from the create-process call, not the command line).
-	static void WriteSwapScript(string parent, string staging, string newName, string oldName, string gd)
+	// comes from the create-process call, not the command line). False when the
+	// spawn itself threw -- the caller rolls the first move back.
+	static bool WriteSwapScript(string parent, string staging, string newName, string oldName, string gd)
 	{
 		string[] argv = Environment.GetCommandLineArgs();
 		int pid = Process.GetCurrentProcess().Id;
@@ -304,8 +319,13 @@ public static class TnsUpdate
 				$"echo [%TIME%] done >> \"{log}\"\r\n" +
 				$"del \"%~f0\" >nul 2>nul\r\n" +
 				$"del \"{log}\" >nul 2>nul\r\n");
-			Process.Start(new ProcessStartInfo("cmd.exe", "/c call .ts_update_swap.bat")
-			{ UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = parent });
+			try
+			{
+				Process.Start(new ProcessStartInfo("cmd.exe", "/c call .ts_update_swap.bat")
+				{ UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = parent });
+			}
+			catch { return false; }
+			return true;
 		}
 		else
 		{
@@ -331,8 +351,13 @@ public static class TnsUpdate
 				$"rm -rf '{oldName}' '{gd}/update' 2>/dev/null\n" +
 				$"echo \"$(date) relaunch\" >> '{log}'\n" +
 				$"cd '{gd}' && exec '{LaunchCmd}' {args}\n");
-			Process.Start(new ProcessStartInfo("/bin/sh", ".ts_update_swap.sh")
-			{ UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = parent });
+			try
+			{
+				Process.Start(new ProcessStartInfo("/bin/sh", ".ts_update_swap.sh")
+				{ UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = parent });
+			}
+			catch { return false; }
+			return true;
 		}
 	}
 
