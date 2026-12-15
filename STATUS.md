@@ -1692,3 +1692,69 @@ passed, mechanics passed-incomplete (47 values, поведение против 
 - Известный остаток (не этот ход): розово-маджентовые крестики-cross'ы на траве
   (видны и в кадре «до») — семья weeds-rect'ов, отдельный дефект; границы
   не трогал.
+
+## 15.12 вечер — ход юзера: «почему 1.1.6 не на гитхаб» + апдейт 1.1.4->1.1.5
+
+Вход: 2 вопроса. (1) Почему v1.1.6 не попал на GitHub. (2) «Слышал, что есть
+проблемы с автообновлением: запускают 1.1.4, она предлагает 1.1.5, качают,
+при запуске всё равно 1.1.4».
+
+### (1) Ответ: ход 15.12 остановился до публикации (доказано)
+- GitHub: releases заканчиваются v1.1.5 (14.12 16:45Z), repo pushed_at =
+  14.12 16:45:39Z, main HEAD = 50c0326 (=v1.1.5-коммит), тега v1.1.6 нет.
+- Локальный app/.git: чист, HEAD 13e8132; впереди GitHub main 5 коммитов
+  (b97d443 STATUS-итог, 146899e манифесты+дельты, 2e1095c deep-15,
+  75ade9e сетевой режим, d279169 границы земли). Ход 15.12 сделал BuildAll +
+  зипы (09:24) + rebuild-check и НЕ запустил publish_release.py (в STATUS
+  нет строки «релиз v1.1.6»). 1.1.6 собрана и закоммичена, но не выложена.
+
+### (2) Апдейт: faithful e2e обеих платформ + тихий луп-режим
+- Ассеты v1.1.5 целы: delta.v1.1.4.zip = 5 файлов (version.txt,
+  boot.config, globalgamemanagers, dll, delta.json {v1.1.4->v1.1.5,
+  deleted []}); манифесты v1.1.4 vs v1.1.5 differ ровно в этих 4 файлах.
+- Код апдейтера не менялся с 6458d6f (12.12) — одинаков в 1.1.4/1.1.5/1.1.6.
+- e2e LINUX (настоящий linux.zip релиза v1.1.4, :91, TNS_UPDATE_AUTO=1):
+  check «local 1.1.4 latest v1.1.5 -> update» -> «staged v1.1.5 (delta)»
+  -> swap -> relaunch -> «local 1.1.5 latest v1.1.5 up to date»;
+  version.txt=1.1.5, dll 1240576, остатков .ts_update_*/update нет.
+- e2e WINE (настоящий win.zip v1.1.4, wine Game.exe, :91): тот же полный
+  цикл; in-process move под wine на этот раз прошёл (bat не потребовался);
+  остатков нет, игра живёт в меню.
+- Артефакт первого (неверного) repro: Build 1.1.6 + version.txt=1.1.4 +
+  дельта 1.1.4 -> relaunch segfault×5 (globalgamemanagers 1.1.5 поверх
+  данных 1.1.6 = конфликт type-tree). У реального 1.1.4 дерево
+  консистентно — подтверждено faithful-прогонами выше.
+- Тихий failure-mode в коде: staging, прерванный посреди CopyFresh (краш/
+  kill во время копирования 221 МБ), при следующем запуске потребляется
+  вслепую (ApplyPending смотрел только на existence) -> полу-дерево со
+  СТАРЫМ version.txt -> меню снова 1.1.4 -> оферт 1.1.5 -> луп. Ровно
+  symptom report'а. Плюс косметика: FetchLatest парил names[i]<->urls[i],
+  но у release-объекта есть свой "name" -> имена ассетов съезжали на 1
+  (assetName в --update-check).
+
+### Фиксы (UpdateManager.cs, +16/-1)
+1. ApplyPending: staging без маркера update/staging.ok (пишет Download()
+   после завершения staging, значение = тег) = прерванный -> TryDelete +
+   None; следующий запуск скачивает заново.
+2. FetchLatest: имена ассетов парсятся от "\"assets\"" — pairing 1:1 с urls.
+
+### Верификация
+- BuildAll: «CraftBuild: all builds ok», 0 error CS, dll 1287680 ×2 (11:15).
+- Linux self-test 6/6 (move/fps/act/mechanics/sleep/hud, :91);
+  --screenshot shots/turn_shot.png (62 КБ, меню целое).
+- Marker-тесты (Xvfb :91): staging БЕЗ маркера -> выкинут, self-test 6/6,
+  update/ пуст; staging С маркером -> swap + relaunch, self-test 6/6,
+  version.txt=1.1.6, .ts_update_* нет.
+- Wine --update-check (Build.Windows, новый dll): local 1.1.6, latest
+  v1.1.5, asset TimberAndStone-win.zip, delta false, update_available
+  false, error null.
+
+### Публикация v1.1.6
+- push origin main (SSH ma39ks) -> тег v1.1.6 на HEAD main -> release ->
+  зипы + манифесты + дельта v1.1.5 (publish_release.py).
+- 1.1.5-клиенты обновляются дельтой; 1.1.4-клиенты берут полный зип (дельты
+  v1.1.4 в релизе v1.1.6 нет — база дельты = предыдущий релиз; 115 МБ,
+  работает). Застрявший полу-staging у 1.1.4-клиента: старый клиент маркера
+  не знает, но полный 1.1.6 перекрывает всё (лечится за один оферт).
+
+(итог rebuild-check — ниже)

@@ -115,7 +115,11 @@ public static class TnsUpdate
 			// pair names with urls by order and keep the one for our platform.
 			// Prefer a delta zip whose base is exactly the installed version
 			// (only the diff downloads); else the platform's full zip; else any.
-			MatchCollection names = Regex.Matches(json, "\"name\"\\s*:\\s*\"([^\"]+)\"");
+			// The release object itself carries a "name" field too; pair asset
+			// names with asset urls from the "assets" array on, or every name
+			// runs one asset behind its url (assetName in --update-check).
+			int assetsAt = json.IndexOf("\"assets\"");
+			MatchCollection names = Regex.Matches(assetsAt >= 0 ? json.Substring(assetsAt) : json, "\"name\"\\s*:\\s*\"([^\"]+)\"");
 			MatchCollection urls = Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"");
 			bool win = Application.platform == RuntimePlatform.WindowsPlayer;
 			string hint = win ? "win" : "linux";
@@ -169,6 +173,16 @@ public static class TnsUpdate
 		string gd = GameDir;
 		string staging = Path.Combine(gd, "update", "staging");
 		if (!Directory.Exists(staging)) return Pending.None;
+		// A staging left by a run that died mid-copy is a half-tree: swapping
+		// it in keeps the old version.txt, the update offers again and the
+		// player stays on the old version (reported 1.1.4 -> 1.1.5). The
+		// marker is written once staging is complete (UpdateManager.Download);
+		// without it, drop the staging and let the next launch re-download.
+		if (!File.Exists(Path.Combine(gd, "update", "staging.ok")))
+		{
+			TryDelete(staging);
+			return Pending.None;
+		}
 		string parent = Path.GetDirectoryName(gd.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 		if (string.IsNullOrEmpty(parent)) return Pending.None; // game at a drive root: skip
 		string newName = Path.Combine(parent, ".ts_update_new");
@@ -504,6 +518,7 @@ public class UpdateManager : MonoBehaviour
 		catch (Exception e) { error = "extract: " + e.Message; state = State.Error; yield break; }
 		TnsUpdate.MakeExecutable(staging);
 		File.Delete(zip);
+		File.WriteAllText(Path.Combine(dir, "staging.ok"), info.tag);
 		UnityEngine.Debug.Log("TnsUpdate: staged " + info.tag
 			+ (info.delta ? " (delta)" : "") + " -> " + staging);
 		// The player asked for this update: install it and launch the new build
