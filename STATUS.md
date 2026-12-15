@@ -1757,4 +1757,28 @@ passed, mechanics passed-incomplete (47 values, поведение против 
   работает). Застрявший полу-staging у 1.1.4-клиента: старый клиент маркера
   не знает, но полный 1.1.6 перекрывает всё (лечится за один оферт).
 
-(итог rebuild-check — ниже)
+### Итог хода
+- rebuild-check (round-39, CLI): build / app-screenshot (1280x720) /
+  game-self-test (move/act/hud) / credits — passed; mechanics — passed
+  incomplete (71 values, 71 с источником, 0 estimated; поведение против
+  рантайма платформа не меряет — «another builder turn cannot resolve»,
+  известный лимит, stated в ответе).
+- e2e дельты v1.1.5->v1.1.6 (настоящий linux.zip релиза v1.1.5, :91,
+  TNS_UPDATE_AUTO=1): «local 1.1.5 latest v1.1.6 -> update» -> «staged
+  v1.1.6 (delta)» (7 файлов, включая sharedassets0 41 МБ — TerrainShader
+  границ) -> swap -> relaunch -> «local 1.1.6 latest v1.1.6 up to
+  date»; version.txt=1.1.6. Дельта-механика живьём на базе 1.1.5 —
+  первый прогон.
+- Итого апдейт прогнан end-to-end в обе стороны (1.1.4->1.1.5 и
+  1.1.5->1.1.6) на обеих платформах (нативный Linux-плеер + wine).
+- Release 482878777 (v1.1.6, 15.12 08:20Z): 6 ассетов; digest'и
+  sha256 зипов == локальным (linux 457c6fae…, win 3aee0a0a…); тег
+  v1.1.6 = b041e8d (коммит с фиксом апдейтера); publish-остатки
+  (дельты + манифесты) закоммичены a1eddc8.
+- Открытые unknowns платформы после хода: дипломатия двумя живыми
+  игроками (unk_e22297d6) и UPnP-проброска 7777 на живом роутере
+  (unk_dffbfb2f) — оба сетевой режим 15.12, вне builder-тура (нужны
+  юзер и второй стол); stated в ответе.
+- Лимиты wine-пути: real-Windows-плеер апдейтером не прогонялся (только
+  wine; in-process move под wine прошёл без bat); диалог апдейтера в
+  живом окне глазами не смотрелся (e2e через TNS_UPDATE_AUTO).
