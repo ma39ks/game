@@ -3200,3 +3200,172 @@ ResourceManager (v4: склад гостя), GUIManager/MainMenus (меню, д�
   destroy+recreate); юниты живут через дельту без дёрганья.
 - shortcut: торговля — один обмен на предложение (несколько пар
   ресурс-количество), без эскроу-проверки кроме наличия у обеих сторон.
+
+## Deep mode 2026-12-15 06:20 — 16-й проход (open → strings → refs → pseudocode → bodies → сверка → сборка)
+
+Задача Deep-прохода: core_target_open оригинала, native_strings_find по
+семействам ИМЕНА / НАСТРОЙКИ / СООБЩЕНИЯ, follow the references до функций,
+чтение каждой через native_function_pseudocode, значения/формулы/правила в
+MECHANICS.md с адресами, применение в сборке, пересборка. Рабочий набор
+`~/.hermes/cache/scratch/ts-deep-1215/` (шестнадцатый; предыдущий 1214d).
+
+### core_target_open
+- MCP `open_binary` → `/home/ma39ks/Загрузки/t/game/extracted/Timber and
+  Stone/Timber and Stone_Data/Managed/Assembly-CSharp.dll`: PE x86,
+  sha256 c168730c…79007aa6cd; `binary_session` open=true. Та же личность,
+  что у всех предыдущих пятнадцати проходов (artifact.json байт-идентичен).
+- REA-сервер обновился до rea-agents **7.1.0** (был 6.8.0 на pass 12-12;
+  started 2026-12-14T21:19Z). Поверхность провайдеров не изменилась:
+  rea-dotnet-static (inspect_managed_artifact/members) available; нативные
+  декомпиляторы ghidra (not_configured) / hopper (executable_missing) /
+  ida (not_configured) / kuna (architecture_unsupported: x86 PE) — отклонены.
+
+### native_strings_find (имена / настройки / сообщения)
+- `rea inspect-managed-members` по 22 типам → members3/ (0 диффов vs 1214d)
+  + свежие monodis-таблицы 4/4 IDENTICAL (methods/fields/us/typedef).
+- strindex.py (индекс string→method по ldstr-операндам CIL-якорей):
+  1371 ссылок / 830 различных; семейства: name-ish 289, uid-ish 255,
+  message-ish 186, other 100 — идентично проходам 1213f–1214d.
+- Ключи ссылок (follow the references):
+  - СООБЩЕНИЯ: сток GUIManager.AddTextLine 0x060008B0 (+ оверлоады
+    0x060008AE/0x060008AF); notification=false → чат-лог (дедуп против
+    ПОСЛЕДНЕЙ строки, RemoveAt(0) при count≥50), true → NotificationWindow
+    (дедуп против ВСЕХ); поле unitName 0x0400041A (ставится в Start
+    сущности, читают death/spotted-сообщения); WorldManager.Update
+    0x06000F43 грузит «Spawned » 0x70014351 после call SpawnInvasion
+    0x06000F51.
+  - НАСТРОЙКИ: preferences get_Item/set_Item 0x06000746/0x06000747,
+    setBubble 0x060006F0 (ALivingEntity), Options.Start 0x060009D7,
+    timeOfDay 0x04000927; ключи — Options.GetXxxKey 0x060009DE–0x060009F5.
+  - ИМЕНА: UnitManager.RandomName 0x06000E47 (пулы 0x0400097B–E,
+    сериализованы в Assets/Scenes/0.7.unity), AddAnimal 0x06000E55
+    (строковый switch инвазий), IInvasion.getName 0x06000945 (имена во
+    вложенных классах *InvasionGenerator).
+
+### native_function_pseudocode
+- 4 свежих MCP-проба procedure_pseudo_code: 0x06000F43 (WorldManager.Update),
+  0x060008B0 (AddTextLine), 0x06000746 (Preferences.get_Item),
+  0x06000E55 (UnitManager.AddAnimal) — каждая дождана; все →
+  provider_unavailable (те же 4 отклонения, что выше; loop-guard-пауза
+  ~59 с после третьей). Документированный Mono-маршрут без изменений:
+  CIL-якоря из members-JSON + тела ilspycmd 8.2.
+- extract_bodies_ext.py по свежему дампу: 23 целевые функции → 25 тел
+  (AddTextLine ×3, play ×2, getSaveLine), 0 NOT FOUND (bodies_ext.txt).
+  Тело индексатора Preferences (APlayableEntity.cs, вложенный класс):
+  get_Item 0x06000746 → pref.ToLower() + HashSet.Contains; set_Item
+  0x06000747 → ToLower + Add/Remove; getSaveLine хранит порядок вставки.
+
+### Значения, формулы и правила (прочитаны из тел; адреса — свежие tokens)
+- TimeManager.Start 0x06000DE6: day=1, timeOfDay="Morning",
+  timeScale=0.0064f, startTime=8f; nextAttackHour=Range(8,13),
+  nextMigrantHour=Range(6,13); секции vanilla.timestamp/vanilla.timedata.
+- TimeManager.Update 0x06000DE7: time += timeScale·dt·2.5 (вне стартового
+  меню); time > hour+1 → OnTheHour 0x06000DEC; цвета солнца/луны и
+  ambient/fog = lightTexture.GetPixel((int)(time/24·256), строки 2/2/1/0);
+  skydome offset (time/24, 0); солнце localEulerAngles (35, 90+time·15, 0);
+  закат/рассвет hour==4: num=5−time, hour==19: num=time−19 → _SunColor
+  crossfade (1−num ↔ num) + shadowStrength 1−num; ночь (hour<4|>19):
+  billboard-цвет 0/1, hour==3 → shadowStrength 4−time.
+- TimeManager.play(float) 0x06000DEA (play() 0x06000DE9 → lastSpeed):
+  кламп speed≥1; при смене → timeScale, «Game Speed: Normal (≤1.5) /
+  Double (>1.5).», WorldManager.paused=false; pause 0x06000DE8.
+- TimeManager.OnTheHour 0x06000DEC: hour=floor(time); ≥24 → time=0, day++;
+  timeOfDay — двухчасовые окна (0–1 Midnight, 2–3 Late Night, 4–5 Dawn,
+  6–7 Early Morning, 8–9 Morning, 10–11 Late Morning, 12–13 Midday,
+  14–15 Afternoon, 16–17 Late Afternoon, 18–19 Dusk, 20–21 Evening,
+  22–23 Night); GUIManager.UpdateTime(day, timeOfDay); merchant: hour ∈
+  {8,12,16} AND Random.value<0.25f → SpawnMerchant(zero); nextMigrantHour≤0
+  → мигранты.
+- Options.Start 0x060009D7: drawDistanceMin=20f, drawDistanceMax=60f,
+  keys[19]=KeyCode.Escape (клавиша паузы — в saves/config.sav).
+- WorldManager.CreateNewGame 0x06000F44: enableSaving=true,
+  silverChance=2, goldChance=1, canControl=true, shownZLevel=48;
+  saves/<file>.tass.gz; pickBox=(chunkSize·worldSize−1)·voxelSize;
+  bedRock=(…−1, 0, …−1)·voxelSize·0.1, y=−0.1·worldSize.y−0.1;
+  topHeight=0.1·worldSize.y−0.1. LoadGame 0x06000F46: то же + спавн
+  MoveToPosition(203,−218,158). GUIManager.StartMenuGUI 0x0600088C:
+  Small/Medium/Large → Vector3i(8|12|16, 48, 8|12|16), revealMapCube
+  localScale 38.4/64/89.6; ChunkManager: chunkSize 0x04000322=32,
+  voxelSize 0x04000324=0.2f, worldSize=(num,48,num).
+- HumanEntity.getWalkSpeed 0x06000776: Merchant → 0.37f; иначе carry=12
+  (trait.strongback→15, trait.weakback→10), speed=0.65f/(pow(weight/carry,
+  4f)+1f); в воде (BlockWater под coordinate) ×0.5; armorBoots.speedMod;
+  дорога ×1.5; trait.athletic +0.3f / trait.sluggish +0.1f / иначе +0.2f.
+- ALivingEntity.Awake 0x060006C6: hitpoints=maxHP; sightRangeDay=6f,
+  night=×2/3; hitpointsRegen=1f; fatigue=1f; sleepWhenInjured=0.8f.
+- ALivingEntity.UpdateUnit 0x060006CA: hitpoints += hitpointsRegen·dt·
+  (maxHP/16000f + 1f/160f), кламп [0,maxHP]; hunger += dt/7500f, кламп [0,1];
+  hunger>1 → OnDeath 0x060006CE (EventEntityDeath pre/post; Deny → группа
+  stays) + TaskDead + «<unitName> has died due to starvation…»
+  (notification=true), hp=0, hunger=1. TakeDamage 0x060006CD: blood-частицы
+  + Vector3(0, 0.21, 0), hp≤0 → 0. «No Behavior Set» — в Update 0x060006C9.
+- UnitManager.CheckForGameOver 0x06000E59: живых APlayableEntity ≤0 →
+  GUIManager.gameOver=true. ControlPlayer.OnUnitDeath 0x060005C6: смерть
+  своей фракции + Options.toggleOptions[2] → TimeManager.pause().
+- GUIManager.AddTextLine(string,Transform,bool) 0x060008B0: чат-лог —
+  дедуп против последней строки, RemoveAt(0) при count≥50 (textLines/
+  textAlpha/textLinkObjects синхронно), alpha=1; нотификации — дедуп
+  против всех notificationLines.
+- UnitManager.RandomName 0x06000E47: female → randomNamesFemale; male:
+  Range(0,10)==1 → randomPledgeNames (1/10 шанс), иначе randomNames;
+  Range(0,3)==1 → + « » + randomSurNames (1/3 шанс); цикл до
+  CheckDuplicateName 0x06000E54.
+- ResourceManager.RegisterResources 0x06000B01: каталог рецептов —
+  219 unique uid (223 вхождения, 4 дубля ×2: vanilla.ore.silver,
+  tool.tongs.stone, tool.handsaw.solid, tool.handsaw.solid.1);
+  craftingTime 94/94.
+
+### Сверка со сборкой (build-vs-orig)
+- Байт-идентичность vs ts-deep-1214d: таблицы 4/4, artifact.json, members
+  22/22, дамп 441 .cs — всё IDENTICAL (шестнадцатая репликация; значения
+  в сборке не дрейфуют ни с 12-го прохода).
+- verify_bodies 41/41; verify_typedef_us 34/34; build_grep 48/48 FOUND;
+  build_diff 103/103 FOUND (семейства unitName / timeOfDay / professions /
+  traits / prefs / messages / name pools); final_crosscheck uid build=219 /
+  rea=219, diff 0/0 (+ известный VALUE-MISMATCH 0x7000A719 = backslash-
+  артефакт экранирования, с 14-го прохода); verify_tokens — только три
+  известных класса (class-not-on-line list-form + UNRESOLVED 0x0A0000DC =
+  MemberRef op_Equality + 0x02 TypeDef, закрыты typedef-спотом 34/34).
+- PITFALL tokenmap не сработал: run_all.sh скопировал tokenmap.json из
+  1214d — набор ещё жив (не выжат 24h-прауном).
+
+### Сборка и deploy
+- BuildAll (06:15–06:23 MSK): «CraftBuild: all builds ok» (build_mine.log:14668),
+  UNITY_EXIT=0 (log:14702), 2× PlayerBuildInfo success 06:23:22/06:23:27.
+  dll mtimes СВЕЖИЕ (06:17:49 linux / 06:17:56 win) — в отличие от
+  инкрементальных проходов 1214c/d: в сборку попали diplomacy-исходники
+  sibling-сессии (новее zip 19:45), т.е. байты dll реально изменились.
+- Deploy-правило сработало: zip↔disk hash DIFF по dll на обеих платформах
+  (linux 576084cb…→f9cdc625…, win 51a4bdb0…→7bb62381…) → ре-зип обоих
+  plat-zip как в zipdir (zip -rq + те же ZIP_EXCLUDES); после: dll +
+  version.txt + launchers MATCH на обеих платформах. version.txt = 1.1.5
+  (без релизного бампа — локальный deploy, не publish_release).
+- Self-test 6/6 PASS (SELFTEST_EXIT=0, /tmp/ts-selftest-1215.json): move
+  (Small 8×48×8, 8 settlers, rig 6,76 м) / fps / act (pause-resume) /
+  mechanics (timeIncrement ratio 0,997; walkSpeed 0,85 formula=live; все
+  скорости животных; foodSpoilage 2; hpRegen 0,0029) / sleep (settler
+  Lawrence hp 35,01→35,38) / hud (frame spread 0,1).
+
+## 15.12 — границы текстур травы/поля/земли: 4-слойное наложение краёв
+Жалоба юзера (picture-11.png, кадр оригинала): у нас границы типов земли
+жёсткие ступенчатые линии тайлов, в оригинале мягкий рваный край.
+- Механизм оригинала (код, обе копии идентичны): `ATransitionSolidBlock.renderBlock`
+  (строка 39) зовёт `TextureManager.GetTexture(block, tBase, tTop, tLeft, tTopLeft,
+  out STVector[4])` — базовый тайл + до трёх краевых/угловых transition-тайлов
+  соседей; `TextureManager.GetTexture` (строки 399-509) сортирует слои по priority
+  и кладёт их в вершину: `color.rg` = слой 0, `color.ba` = слой 1,
+  `tangent.xy`/`tangent.zw` = слои 2-3; неиспользованный слой = (0,0).
+  `BlockRenderCords.GenerateMesh` копирует каналы в меш дословно.
+- Тайлы-края: `TextureGroupTransitionBasic` читает буквы из имени файла
+  (grassB..I — 8 направлений/углы + зеркала; farm-mud farmA..H у
+  `TextureGroupTest`), у B..I есть `_s.png` маски альфы (44 файла в
+  tiles/vanilla/grass) — мягкие рваные альфа-края поверх базового тайла.
+- Дефект сборки: `TerrainShader.shader` сэмплил ОДИН тап (color.rg) — слои 1-3
+  выбрасывались, граница = шов двух полных тайлов. Боковые фейсы при этом несли
+  тайл в uv0, а AO-серый в color.rg (тоже читался как uv).
+- Фикс: TerrainShader переписан на канал-распознавание (tangent.w + alpha цвета;
+  NORMAL в surface-Input на Unity 6 player = ноль, по нему не различать):
+  верх — цвет.rg + слои ba/tangent при tangent.w>-0.5, бок (AO-серый с alpha 1) —
+  uv0; BlendLayer с guard'ами: пустой слой (0,0), uv вне [0,1], magenta-тексел
+  (transition-тайлы хранят фон как магента = дырка), opaque-white пустышка
+  (ao/aoA) → weight 0. Лerp по альфе тапа.

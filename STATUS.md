@@ -1654,3 +1654,41 @@ passed, mechanics passed-incomplete (47 values, поведение против 
   degradation подтверждён; маппинг на живом роутере не проверен (unknown открыт).
 - Unknowns: +2 открытых (дипломатия двумя живыми игроками; UPnP на роутере).
 - git: всё сетевое дерево + 2 бага закоммичено этой записью.
+
+## 15.12 — ход юзера: границы текстур травы/поля/земли (picture-11) + 4-слойный blend в TerrainShader
+Жалоба: у нас границы типов земли жёсткие ступенчатые швы тайлов, в оригинале
+мягкий рваный край (photo picture-11.png: кадр оригинала с фермой).
+- Корень (код, обе копии идентичны): верхние фейсы `ATransitionSolidBlock.renderBlock`
+  несут ЧЕТЫРЕ слоя uv (база + краевые/угловые transition-тайлы grassB..I /
+  farm-буквы с альфа-масками `_s`): `color.rg/ba` + `tangent.xy/zw`, неиспользованный
+  слой = (0,0); `BlockRenderCords.GenerateMesh` копирует каналы дословно. Наш
+  `TerrainShader` сэмплил один тап (color.rg) → слои 1-3 выбрасывались → шов.
+  Переходные тайлы хранят фон как МАГЕНТУ (grassB0_d: 219/256 px magenta) —
+  магента = дырка, не цвет.
+- Ход фиксов шейдера (6 сборок, бисект):
+  1) blend + `NORMAL`-дисриминатор верх/бок → ВЕСЬ ГРУНТ МАГЕНТА: NORMAL-семантика
+     в surface-Input на Unity 6 player читается НУЛЁМ → все фейсы в else-ветку
+     (uv0 = fakeAO). Урок: в surface-шейдере не различать фейсы по NORMAL.
+  2) дисриминатор tangent.w + color.a (бок = AO-серый с alpha 1, верх = слои):
+     работает, но часть слоёв уводит в яд: скан рантайма (TNS_SCAN=1, CraftDriver)
+     показал слои с uv (0,-1) вне атласа и с magenta/белым (ao/aoA, weeds-фон)
+     текстелами при alpha 1 → face целиком перекрашивался (маджента / серая
+     «простыня» поверх земляного пятна).
+  3) финал: BlendLayer с guard'ами — dot(uv)>eps (пустой слой), range [0,1],
+     magenta-тексел (дырка), opaque-white текстел (пустышка) → weight 0.
+     Результат: кромка земляного пятна мягкая рваная (fringe blend), как в
+     оригинале; серых/маджента-простыней нет (shots/bound_before.png vs
+     bound_final.png, зум edge_zoom.png).
+- Бока фейсов теперь тоже читаются из uv0 (раньше color.rg = AO-серый как uv).
+- CraftDriver: tri-dump несут tang=; top-face dump первых чанков; scan
+  top-face layer scan (slot-таблица слоёв + atlas-цвет) под TNS_SCAN=1 — без
+  него DumpDiag не влезал в 90-секундное окно платформы (rebuild-check #1
+  упал на game-self-test таймаутом из-за скана; #2 после гейта — passed).
+- Прогоны: BuildAll «all builds ok» (VERSION 1.1.6); linux self-test 6/6 за
+  25.7 с (:91); Wine/Windows self-test 6/6; zip linux 110.6 MB / win 111.2 MB
+  перерезаны; rebuild-check CLI: build / app-screenshot / game-self-test /
+  credits passed, mechanics passed-incomplete (71 values, поведение против
+  рантайма не измеряется — известный лимит платформы).
+- Известный остаток (не этот ход): розово-маджентовые крестики-cross'ы на траве
+  (видны и в кадре «до») — семья weeds-rect'ов, отдельный дефект; границы
+  не трогал.

@@ -3249,9 +3249,9 @@ public class CraftDriver : MonoBehaviour
         if (cm != null && cm.chunkArray != null)
         {
             int dumped = 0;
-            for (int x = 0; x < cm.chunkArray.GetLength(0) && dumped < 2; x++)
-            for (int y = 0; y < cm.chunkArray.GetLength(1) && dumped < 2; y++)
-            for (int z = 0; z < cm.chunkArray.GetLength(2) && dumped < 2; z++)
+            for (int x = 0; x < cm.chunkArray.GetLength(0) && dumped < 3; x++)
+            for (int y = 0; y < cm.chunkArray.GetLength(1) && dumped < 3; y++)
+            for (int z = 0; z < cm.chunkArray.GetLength(2) && dumped < 3; z++)
             {
                 ChunkData cd = cm.chunkArray[x, y, z];
                 if (cd == null || cd.chunkObj == null) continue;
@@ -3261,11 +3261,105 @@ public class CraftDriver : MonoBehaviour
                 if (mesh.name == "fullStoneMesh") continue;
                 Vector3[] vs = mesh.vertices;
                 Color[] cs = mesh.colors;
+                Vector4[] ts = mesh.tangents;
+                Vector3[] ns = mesh.normals;
                 sb.AppendLine("== chunk " + x + "," + y + "," + z + " mesh=" + mesh.name + " verts=" + mesh.vertexCount + " hasUV=" + (mesh.uv != null && mesh.uv.Length > 0));
-                for (int v = 0; v < 4 && v < vs.Length; v++)
-                    sb.AppendLine(string.Format("  v{0} pos={1} color={2} uv0={3}", v, vs[v], cs != null ? cs[v] : Color.black,
-                        mesh.uv != null && mesh.uv.Length > v ? mesh.uv[v] : Vector2.zero));
+                // top-face vertices (the 4-layer transition faces): first 6 with |ny|>0.5
+                int shown = 0;
+                for (int v = 0; v < vs.Length && shown < 6; v++)
+                {
+                    if (ns == null || Mathf.Abs(ns[v].y) <= 0.5f) continue;
+                    sb.AppendLine(string.Format("  top v{0} pos={1} color={2} uv0={3} tang={4}", v, vs[v], cs != null ? cs[v] : Color.black,
+                        mesh.uv != null && mesh.uv.Length > v ? mesh.uv[v] : Vector2.zero,
+                        ts != null && ts.Length > v ? ts[v] : Vector4.zero));
+                    shown++;
+                }
+                if (shown == 0)
+                    for (int v = 0; v < 4 && v < vs.Length; v++)
+                        sb.AppendLine(string.Format("  v{0} pos={1} color={2} uv0={3} tang={4}", v, vs[v], cs != null ? cs[v] : Color.black,
+                            mesh.uv != null && mesh.uv.Length > v ? mesh.uv[v] : Vector2.zero,
+                            ts != null && ts.Length > v ? ts[v] : Vector4.zero));
                 dumped++;
+            }
+        }
+        // QA: runtime truth about the 4-layer top faces across ALL chunks:
+        // how many top vertices carry nonzero layer uvs and what sits in the
+        // atlas there (magenta sentinel would poison the whole face).
+        // TNS_SCAN=1: the scan walks millions of vertices and pushes DumpDiag
+        // past the platform's 90 s self-test window - opt-in diag only
+        if (cm != null && cm.chunkArray != null && tm != null && tm.mainTexture != null
+            && System.Environment.GetEnvironmentVariable("TNS_SCAN") == "1")
+        {
+            Texture2D atlas2 = tm.mainTexture;
+            int tops = 0, withBa = 0, withT1 = 0, withT2 = 0, magentaSamp = 0, dumpPatch = 0;
+            string sampleUv = "";
+            var layerUv = new System.Collections.Generic.Dictionary<string, int>();
+            for (int x = 0; x < cm.chunkArray.GetLength(0); x++)
+            for (int y = 0; y < cm.chunkArray.GetLength(1); y++)
+            for (int z = 0; z < cm.chunkArray.GetLength(2); z++)
+            {
+                ChunkData cd = cm.chunkArray[x, y, z];
+                if (cd == null || cd.chunkObj == null) continue;
+                MeshFilter mf = cd.chunkObj.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                Mesh mesh = mf.sharedMesh;
+                Vector3[] vs = mesh.vertices;
+                Color[] cs = mesh.colors;
+                Vector4[] ts = mesh.tangents;
+                Vector3[] ns = mesh.normals;
+                if (cs == null || ns == null || ns.Length != vs.Length) continue;
+                for (int v = 0; v < vs.Length; v++)
+                {
+                    if (Mathf.Abs(ns[v].y) <= 0.5f) continue;
+                    tops++;
+                    bool ba = System.Math.Abs(cs[v].b) > 1e-7f || System.Math.Abs(cs[v].a) > 1e-7f;
+                    bool t1 = ts != null && (System.Math.Abs(ts[v].x) > 1e-7f || System.Math.Abs(ts[v].y) > 1e-7f);
+                    bool t2 = ts != null && (System.Math.Abs(ts[v].z) > 1e-7f || System.Math.Abs(ts[v].w) > 1e-7f);
+                    if (ba) withBa++;
+                    if (t1) withT1++;
+                    if (t2) withT2++;
+                    if (ts != null && t2 && sampleUv == "")
+                        sampleUv = "(" + ts[v].z + "," + ts[v].w + ")";
+                    // sample atlas at each nonzero layer uv of this vertex
+                    // (every 8th vertex: GetPixel is a CPU copy, millions of
+                    // tops would blow the self-test watchdog)
+                    if (ts != null && (v & 7) == 0)
+                    {
+                        foreach (Vector2 uv in new Vector2[] { new Vector2(cs[v].b, cs[v].a), ts != null ? new Vector2(ts[v].x, ts[v].y) : Vector2.zero, ts != null ? new Vector2(ts[v].z, ts[v].w) : Vector2.zero })
+                        {
+                            if (System.Math.Abs(uv.x) <= 1e-7f && System.Math.Abs(uv.y) <= 1e-7f) continue;
+                            int ax = (int)(uv.x * (float)atlas2.width), ay = (int)(uv.y * (float)atlas2.height);
+                            if (ax < 0 || ay < 0 || ax >= atlas2.width || ay >= atlas2.height) continue;
+                            Color p = atlas2.GetPixel(ax, ay);
+                            if (p.r > 0.7f && p.b > 0.7f && p.g < 0.3f) magentaSamp++;
+                            // find the grey-patch faces: brown base + grey layer
+                            Color pb = atlas2.GetPixel(Mathf.Clamp((int)(cs[v].r * atlas2.width), 0, atlas2.width - 1), Mathf.Clamp((int)(cs[v].g * atlas2.height), 0, atlas2.height - 1));
+                            if (pb.r > 0.45f && pb.r < 0.65f && pb.g > 0.3f && pb.g < 0.48f && pb.b < 0.3f
+                                && p.r > 0.38f && p.r < 0.58f && p.g > 0.3f && p.g < 0.48f && p.b > 0.26f && p.b < 0.45f
+                                && dumpPatch < 10)
+                            {
+                                dumpPatch++;
+                                sb.AppendLine(string.Format("  patchv pos={0} color={1} uv0={2} tang={3}", vs[v], cs[v],
+                                    mesh.uv != null && mesh.uv.Length > v ? mesh.uv[v] : Vector2.zero,
+                                    ts != null && ts.Length > v ? ts[v] : Vector4.zero));
+                            }
+                            string key = (ax / 16) + ":" + (ay / 16);
+                            layerUv.TryGetValue(key, out int cc);
+                            layerUv[key] = cc + 1;
+                        }
+                    }
+                }
+            }
+            sb.AppendLine("== top-face layer scan: tops=" + tops + " withBa=" + withBa + " withT1=" + withT1 + " withT2=" + withT2 + " magentaSamp=" + magentaSamp + " sampleT2uv=" + sampleUv);
+            int shownSlots = 0;
+            foreach (var kv in System.Linq.Enumerable.OrderByDescending(layerUv, (System.Collections.Generic.KeyValuePair<string, int> e) => e.Value))
+            {
+                if (shownSlots++ > 40) break;
+                int n = kv.Key.IndexOf(':');
+                int sx = int.Parse(kv.Key.Substring(0, n)), sy = int.Parse(kv.Key.Substring(n + 1));
+                int cx = Mathf.Min(sx * 16 + 8, atlas2.width - 1), cy = Mathf.Min(sy * 16 + 8, atlas2.height - 1);
+                Color pc = atlas2.GetPixel(cx, cy);
+                sb.AppendLine("  layerSlot " + kv.Key + " n=" + kv.Value + " rgb=" + pc.r * 255 + "," + pc.g * 255 + "," + pc.b * 255 + "," + pc.a * 255);
             }
         }
         // QA: which atlas tiles do the chunk cutout faces (decorations) sample, and
