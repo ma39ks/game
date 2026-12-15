@@ -3486,3 +3486,114 @@ MECHANICS.md с адресами, применение в сборке, пере
   переписывался (инкремент = байты sibling 09:24 v1.1.6) — т.е. висел тот
   же самый билд, что и второй прогон. kill + повтор → 6/6 за ~30 с;
   флак не воспроизведён (один из двух).
+## Deep mode 2026-12-15 12:41 — 18-й проход (open → strings → refs → pseudocode → bodies → сверка → сборка)
+
+Задача Deep-прохода: core_target_open оригинала, native_strings_find по
+семействам ИМЕНА / НАСТРОЙКИ / СООБЩЕНИЯ, follow the references до функций,
+чтение каждой через native_function_pseudocode, значения/формулы/правила в
+MECHANICS.md с адресами, применение в сборке, пересборка. Рабочий набор
+`~/.hermes/cache/scratch/ts-deep-1215c/` (восемнадцатый; предыдущий 1215b).
+
+### core_target_open
+- MCP `binary_session` → open=true, `/home/ma39ks/Загрузки/t/game/extracted/
+  Timber and Stone/Timber and Stone_Data/Managed/Assembly-CSharp.dll`:
+  PE x86, sha256 c168730c…79007aa6cd. Та же личность, что у всех
+  предыдущих семнадцати проходов (artifact.json байт-идентичен).
+- rea-agents **7.1.0** (started 2026-12-14T21:19Z, sdk 2.4.0). Поверхность:
+  rea-dotnet-static (inspect_managed_artifact/members) available; нативные
+  декомпиляторы ghidra (not_configured) / hopper (executable_missing) /
+  ida (not_configured) / kuna (architecture_unsupported: x86 PE) — отклонены.
+
+### native_strings_find (имена / настройки / сообщения)
+- `rea inspect-managed-members` по 22 типам → members3/ (0 диффов vs 1215b)
+  + свежие monodis-таблицы 4/4 IDENTICAL (methods/fields/us/typedef).
+- strindex.py (индекс string→method по ldstr-операндам CIL-якорей):
+  1371 ссылок / 830 различных; семейства: name-ish 289, uid-ish 255,
+  message-ish 186, other 100 — идентично проходам 1213f–1215b.
+- Ключи ссылок (follow the references):
+  - СООБЩЕНИЯ: сток GUIManager.AddTextLine 0x060008B0 (+ оверлоады
+    0x060008AE/0x060008AF); notification=false → чат-лог (дедуп против
+    ПОСЛЕДНЕЙ строки, RemoveAt(0) при count≥50), true → NotificationWindow
+    (дедуп против ВСЕХ); поле unitName 0x0400041A (ставится в Start
+    сущности, читают death/spotted-сообщения); WorldManager.Update
+    0x06000F43 грузит «Spawned » 0x70014351 после call SpawnInvasion
+    0x06000F51.
+  - НАСТРОЙКИ: preferences get_Item/set_Item 0x06000746/0x06000747,
+    setBubble 0x060006F0 (ALivingEntity), Options.Start 0x060009D7,
+    timeOfDay 0x04000927; ключи — Options.GetXxxKey 0x060009DE–0x060009F5.
+  - ИМЕНА: UnitManager.RandomName 0x06000E47 (пулы 0x0400097B–E,
+    сериализованы в Assets/Scenes/0.7.unity), AddAnimal 0x06000E55
+    (строковый switch инвазий), IInvasion.getName 0x06000945 (имена во
+    вложенных классах *InvasionGenerator).
+
+### native_function_pseudocode
+- 4 свежих MCP-проба procedure_pseudo_code: 0x06000F43 (WorldManager.Update),
+  0x060008B0 (AddTextLine), 0x06000746 (Preferences.get_Item),
+  0x06000E55 (UnitManager.AddAnimal) — каждая дождана; все →
+  provider_unavailable (те же 4 отклонения, что выше; loop-guard-пауза
+  ~59 с после третьей — документированный burst-бюджет 4 пробы).
+  Документированный Mono-маршрут без изменений: CIL-якоря из members-JSON
+  + тела ilspycmd 8.2.
+- extract_bodies_ext.py по свежему дампу: 23 целевые функции → 25 тел
+  (AddTextLine ×3, play ×2, getSaveLine), 0 NOT FOUND (bodies_ext.txt,
+  1245 строк). Тело индексатора Preferences (APlayableEntity.cs, вложенный
+  класс): get_Item 0x06000746 → pref.ToLower() + HashSet.Contains;
+  set_Item 0x06000747 → ToLower + Add/Remove; getSaveLine хранит порядок
+  вставки.
+
+### Значения, формулы и правила (прочитаны из тел; адреса — свежие tokens)
+Полная таблица значений — в секции «Deep mode 2026-12-15 06:20» (16-й
+проход); 18-й проход подтвердил их нулевым дрейфом (байт-идентичные
+таблицы/дампы/members + 41/41 verify_bodies + 103/103 build_diff).
+Контрольные якоря:
+- TimeManager.Start 0x06000DE6: day=1, timeOfDay="Morning",
+  timeScale=0.0064f, startTime=8f; nextAttackHour=Range(8,13),
+  nextMigrantHour=Range(6,13).
+- TimeManager.Update 0x06000DE7: time += timeScale·dt·2.5; солнце
+  localEulerAngles (35, 90+time·15, 0); цвета = lightTexture.GetPixel
+  ((int)(time/24·256), строки 2/2/1/0); OnTheHour 0x06000DEC: двухчасовые
+  окна времени суток, merchant hour ∈ {8,12,16} ∧ Random<0.25 → SpawnMerchant.
+- HumanEntity.getWalkSpeed 0x06000776: carry=12 (strongback 15 / weakback
+  10), speed=0.65f/(pow(weight/carry,4f)+1f); вода ×0.5; дорога ×1.5;
+  athletic +0.3 / sluggish +0.1 / иначе +0.2.
+- ALivingEntity.Awake 0x060006C6: sightRangeDay=6f (ночь ×2/3),
+  hitpointsRegen=1f, fatigue=1f, sleepWhenInjured=0.8f; UpdateUnit
+  0x060006CA: hp += regen·dt·(maxHP/16000+1/160), hunger += dt/7500.
+- UnitManager.RandomName 0x06000E47: male Range(0,10)==1 → pledge-пул
+  (1/10), Range(0,3)==1 → +фамилия (1/3); цикл до CheckDuplicateName
+  0x06000E54.
+- ResourceManager.RegisterResources 0x06000B01: 219 unique uid (223
+  вхождения, 4 дубля ×2), craftingTime 94/94.
+
+### Сверка со сборкой (build-vs-orig)
+- Байт-идентичность vs ts-deep-1215b: таблицы 4/4, artifact.json, members
+  22/22 (0 диффов), дамп 441 .cs — всё IDENTICAL (восемнадцатая
+  репликация; значения в сборке не дрейфуют ни с 12-го прохода).
+- verify_bodies 41/41; verify_typedef_us 34/34; build_grep 48/48 FOUND;
+  build_diff 103/103 FOUND (семейства unitName / timeOfDay / professions /
+  traits / prefs / messages / name pools); final_crosscheck uid build=219 /
+  rea=219, diff 0/0 (+ известный VALUE-MISMATCH 0x7000A719 = backslash-
+  артефакт экранирования, с 14-го прохода); verify_tokens — только три
+  известных класса (class-not-on-line list-form + UNRESOLVED 0x0A0000DC =
+  MemberRef op_Equality + 0x02 TypeDef, закрыты typedef-спотом 34/34).
+- S/OLD в скопированных run_all.sh и verify_all.sh проставлены sed'ом ОБОИМ
+  скриптам до старта (pитfall 1215b не повторился); sed проверен grep'ом.
+
+### Сборка и deploy
+- BuildAll (12:36–12:41 MSK, параллельно с батареей): «CraftBuild: all
+  builds ok» (build_mine.log:23256), 2× PlayerBuildInfo success
+  (log:12653/23255, 12:41:13 linux / 12:41:16 win), UNITY_EXIT=0.
+- Deploy-правило: dll mtimes СОХРАНЕНЫ (11:33:37 linux / 11:33:48 win —
+  инкрементальная сборка с равным контентом после sibling-билда 11:33
+  v1.1.7); version.txt перезаписан 12:41 (1.1.7); zip↔disk hash MATCH на
+  обеих платформах (dll 47ca5676… linux / 0d025693… win; зипы sibling-cut
+  11:35:30/36) → ре-зип НЕ нужен.
+- Self-test 6/6 PASS (SELFTEST_EXIT=0, /tmp/ts-selftest-1215c.json): move
+  (Small 8×48×8, 8 settlers, rig 7,13 м) / fps (60→60 restored) / act
+  (pause-resume timeScale 1→0→1, settler selected) / mechanics
+  (timeIncrement ratio 1,000; worldSize/chunkSize/voxelSize/cameraEdge/
+  drawDistance/pauseKey P; walkSpeed formula=live 0,85; все скорости
+  животных; foodSpoilage; hpRegen; recipes 94/93 uid; silver=2 gold=1;
+  carry 12; traits athletic/sluggish/base; waterMult/roadMult/bootsMod) /
+  sleep (settler Scarlet Moore hp 35,01→35,38 over 3 s, TaskSleep) / hud
+  (spread 0,1). Флака не было (первый запуск — сразу 6/6).
