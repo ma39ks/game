@@ -447,6 +447,12 @@
    "group": "rendering",
    "value": "vanilla/grass grassB0..I7 (44 _s alpha masks) + farm-mud farmA0..H3",
    "source": "TextureGroupTransitionBasic/TextureGroupTest load letters from filenames; tiles/vanilla/grass"
+  },
+  {
+   "name": "music spatial blend",
+   "group": "video",
+   "value": "2D (spatialBlend=0, dopplerLevel=0)",
+   "source": "MusicManager.Start — issue #4 fix; orig Start empty, AudioSource on MANAGERS at (0,0,0) was 3D by default (panorama+doppler from camera)"
   }
  ]
 }
