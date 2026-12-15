@@ -982,7 +982,7 @@ public class UnitManager : AManager<UnitManager>
 		UnityEngine.Object.Destroy(unit.gameObject);
 	}
 
-	public Transform AddHumanUnit(string unitType, Vector3 pos, bool brandNew, bool migrant, bool female)
+	public Transform AddHumanUnit(string unitType, Vector3 pos, bool brandNew, bool migrant, bool female, IFaction forceFaction = null)
 	{
 		HumanEntity humanEntity = AManager<AssetManager>.getInstance().InstantiateUnit<HumanEntity>();
 		humanEntity.coordinate = Coordinate.FromWorld(pos);
@@ -994,7 +994,7 @@ public class UnitManager : AManager<UnitManager>
 		}
 		else
 		{
-			humanEntity.faction = AManager<WorldManager>.getInstance().controllerObj.GetComponent<ControlPlayer>();
+			humanEntity.faction = forceFaction ?? AManager<WorldManager>.getInstance().controllerObj.GetComponent<ControlPlayer>();
 		}
 		if (female)
 		{

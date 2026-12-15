@@ -200,6 +200,17 @@ public class WorldManager : AManager<WorldManager>
 
 	private IFaction[] _factions;
 
+	private bool _factionsNetOn;
+
+	private int _factionsSlot = -1;
+
+	private PlayerFaction[] _netFactions;
+
+	public PlayerFaction NetPlayerFaction(int slot)
+	{
+		return (_netFactions != null) ? _netFactions[slot] : null;
+	}
+
 	private Dictionary<KeyCode, IInvasionGenerator> invasions;
 
 	public SaveFileData[] availableSaveFileDatas { get; private set; }
@@ -220,17 +231,36 @@ public class WorldManager : AManager<WorldManager>
 	{
 		get
 		{
-			if (_factions == null)
+			NetManager net = NetManager.Active;
+			bool netOn = (net != null && net.NetActive);
+			// shortcut: rebuild only when the net state changed, upgrade to events if it ever goes stale mid-game
+			if (_factions == null || _factionsNetOn != netOn || _factionsSlot != (net != null ? net.LocalSlot : 0))
 			{
-				_factions = new IFaction[7]
+				_factionsNetOn = netOn;
+				_factionsSlot = (net != null) ? net.LocalSlot : 0;
+				ControlPlayer controlPlayer = controllerObj.GetComponent<ControlPlayer>();
+				IFaction slotA;
+				IFaction slotB;
+				if (netOn && net.LocalSlot == 1)
+				{
+					slotA = NetPlayerFaction(0);
+					slotB = controlPlayer;
+				}
+				else
+				{
+					slotA = controlPlayer;
+					slotB = (netOn) ? NetPlayerFaction(1) : null;
+				}
+				_factions = new IFaction[8]
 				{
 					null,
 					GaiaFaction,
-					controllerObj.GetComponent<ControlPlayer>(),
+					slotA,
 					controllerObj.GetComponent<MigrantFactionController>(),
 					UndeadFaction,
 					GoblinFaction,
-					NeutralHostileFaction
+					NeutralHostileFaction,
+					slotB
 				};
 			}
 			return _factions;
@@ -247,6 +277,14 @@ public class WorldManager : AManager<WorldManager>
 		new GameObject("Achievement Manager", typeof(AchievementManager));
 		new GameObject("Plugin Manager", typeof(PluginManager));
 		new GameObject("Designation Manager", typeof(DesignationManager));
+		new GameObject("Net Manager", typeof(NetManager));
+		_netFactions = new PlayerFaction[2];
+		for (int netSlot = 0; netSlot < 2; netSlot++)
+		{
+			GameObject netFactionObj = new GameObject("Net Faction " + netSlot);
+			_netFactions[netSlot] = netFactionObj.AddComponent<PlayerFaction>();
+			_netFactions[netSlot].slot = netSlot;
+		}
 		vanillaEventHandler = new VanillaEventHandler();
 		EventManager.getInstance().Register(vanillaEventHandler);
 		InvasionGenerators = new List<IInvasionGenerator>
@@ -635,7 +673,7 @@ public class WorldManager : AManager<WorldManager>
 		CreateStartMats();
 	}
 
-	public void CreateNewWorldUnits(Vector3 startPosition)
+	public void CreateNewWorldUnits(Vector3 startPosition, IFaction forFaction = null)
 	{
 		Vector3 vector = new Vector3(startPosition.x, 0f, startPosition.z);
 		Vector3 zero = Vector3.zero;
@@ -676,55 +714,58 @@ public class WorldManager : AManager<WorldManager>
 			switch (num)
 			{
 			case 1:
-				AManager<UnitManager>.getInstance().AddHumanUnit("builder", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("builder", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 2:
-				AManager<UnitManager>.getInstance().AddHumanUnit("miner", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("miner", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 3:
-				AManager<UnitManager>.getInstance().AddHumanUnit("wood chopper", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("wood chopper", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 4:
-				AManager<UnitManager>.getInstance().AddHumanUnit("farmer", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("farmer", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 5:
-				AManager<UnitManager>.getInstance().AddHumanUnit("forager", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("forager", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 6:
-				AManager<UnitManager>.getInstance().AddHumanUnit("archer", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("archer", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 7:
-				AManager<UnitManager>.getInstance().AddHumanUnit("blacksmith", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("blacksmith", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 8:
-				AManager<UnitManager>.getInstance().AddHumanUnit("infantry", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("infantry", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 9:
-				AManager<UnitManager>.getInstance().AddHumanUnit("carpenter", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("carpenter", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 10:
-				AManager<UnitManager>.getInstance().AddHumanUnit("stone mason", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("stone mason", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 11:
-				AManager<UnitManager>.getInstance().AddHumanUnit("tailor", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("tailor", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 12:
-				AManager<UnitManager>.getInstance().AddHumanUnit("herder", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("herder", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			case 13:
-				AManager<UnitManager>.getInstance().AddHumanUnit("trader", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1);
+				AManager<UnitManager>.getInstance().AddHumanUnit("trader", vector + zero, brandNew: true, migrant: false, UnityEngine.Random.Range(0, 3) == 1, forFaction);
 				break;
 			}
 		}
-		controllerObj.GetComponent<ControlPlayer>().MoveToPosition(vector);
+		if (forFaction == null)
+		{
+			controllerObj.GetComponent<ControlPlayer>().MoveToPosition(vector);
+		}
 		Vector3 eulerAngles = controllerObj.eulerAngles;
 		eulerAngles.y = UnityEngine.Random.Range(130, 210);
 		controllerObj.eulerAngles = eulerAngles;
 	}
 
-	public void CreateStartMats()
+	public void CreateStartMats(IStorage forStorage = null)
 	{
-		IStorage storage = controllerObj.GetComponent<ControlPlayer>().storage;
+		IStorage storage = (forStorage != null) ? forStorage : controllerObj.GetComponent<ControlPlayer>().storage;
 		ResourceManager resourceManager = AManager<ResourceManager>.getInstance();
 		storage.addResource(Resource.FromID(2), UnityEngine.Random.Range(3, 8));
 		storage.addResource(Resource.FromID(3), UnityEngine.Random.Range(0, 11));

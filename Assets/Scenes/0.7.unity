@@ -5606,6 +5606,21 @@ MonoBehaviour:
   structureListUnits: 0
   deconstructure: 0
   tempName: 
+  netMode: 
+  netIp: 127.0.0.1
+  netPlayerName: Player
+  netWagonPlacing: 0
+  diplomacyOpen: 0
+  diploTradeOpen: 0
+  diploPicking: 0
+  diploQty: 10
+  diploPickRes: -1
+  diploGiveRes: 
+  diploGiveQty: 
+  diploWantRes: 
+  diploWantQty: 
+  diploScroll1: {x: 0, y: 0}
+  diploScroll2: {x: 0, y: 0}
   showEquipment: 0
   equipSlot: 
   halfSecond: 0
@@ -8267,6 +8282,7 @@ MonoBehaviour:
   resourcesOpen: 0
   storageOpen: 0
   queueOpen: 0
+  diplomacyOpen: 0
 --- !u!114 &276
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -345,6 +345,21 @@ public class TerrainObjectManager : AManager<TerrainObjectManager>
 
 	public Transform shrubObject;
 
+	public void ClearTerrainObjects()
+	{
+		foreach (TreeFlora tree in FindObjectsOfType<TreeFlora>())
+		{
+			UnityEngine.Object.Destroy(tree.gameObject);
+		}
+		foreach (Shrub shrub in FindObjectsOfType<Shrub>())
+		{
+			UnityEngine.Object.Destroy(shrub.gameObject);
+		}
+		chopQue.trees.Clear();
+		wildWheatPool.wildWheat.Clear();
+		deBushQue.shrubs.Clear();
+	}
+
 	private TreeWorkPool chopQue = new TreeWorkPool();
 
 	private WildwheatWorkPool wildWheatPool = new WildwheatWorkPool();

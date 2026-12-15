@@ -354,6 +354,14 @@ internal class DesignationManager : AManager<DesignationManager>
 		}
 	}
 
+	public void ClearDesignationBlocks()
+	{
+		foreach (DesignationGroup designationGroup in designationGroups)
+		{
+			designationGroup.blocks.Clear();
+		}
+	}
+
 	public void ShowDesignations()
 	{
 		showingDesignations = true;

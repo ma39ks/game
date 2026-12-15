@@ -189,6 +189,38 @@ public class GUIManager : AManager<GUIManager>
 
 	public string tempName;
 
+	// ---------- network game UI state ----------
+
+	public string netMode;
+
+	public string netIp = "127.0.0.1";
+
+	public string netPlayerName = "Player";
+
+	public bool netWagonPlacing;
+
+	public bool diplomacyOpen;
+
+	public bool diploTradeOpen;
+
+	public bool diploPicking;
+
+	public string diploQty = "10";
+
+	public int diploPickRes = -1;
+
+	public List<int> diploGiveRes = new List<int>();
+
+	public List<int> diploGiveQty = new List<int>();
+
+	public List<int> diploWantRes = new List<int>();
+
+	public List<int> diploWantQty = new List<int>();
+
+	public Vector2 diploScroll1;
+
+	public Vector2 diploScroll2;
+
 	public bool showEquipment;
 
 	public string equipSlot;
@@ -586,6 +618,11 @@ public class GUIManager : AManager<GUIManager>
 		AManager<GUIManager>.getInstance().inGame = true;
 		controllerObj.GetComponent<ControlPlayer>().SwitchCamera();
 		controllerObj.GetComponent<ControlPlayer>().SwitchCamera();
+		if (netMode == "HostLoad")
+		{
+			NetManager.Active.HostStart();
+			netMode = string.Empty;
+		}
 	}
 
 	public void StartMenuGUI()
@@ -618,6 +655,10 @@ public class GUIManager : AManager<GUIManager>
 				startMenu = "Credits";
 				creditsScrollPosition = Vector2.zero;
 			}
+			if (DrawButton(new Rect(Screen.width / 2 - 140, 562f, 280f, 36f), string.Empty))
+			{
+				startMenu = "Net";
+			}
 			if (DrawButton(new Rect(Screen.width / 2 - 140, 600f, 280f, 36f), string.Empty))
 			{
 				Application.Quit();
@@ -627,6 +668,7 @@ public class GUIManager : AManager<GUIManager>
 			DrawTextCenteredBlack(new Rect(0f, 438f, Screen.width, 24f), "Options");
 			DrawTextCenteredBlack(new Rect(0f, 482f, Screen.width, 24f), "Controls");
 			DrawTextCenteredBlack(new Rect(0f, 526f, Screen.width, 24f), "Credits");
+			DrawTextCenteredBlack(new Rect(0f, 570f, Screen.width, 24f), "Network Game");
 			DrawTextCenteredBlack(new Rect(0f, 608f, Screen.width, 24f), "Exit");
 		}
 		else if (startMenu == "New1")
@@ -1135,6 +1177,11 @@ public class GUIManager : AManager<GUIManager>
 				AManager<MapManager>.getInstance().Free();
 				AManager<WorldManager>.getInstance().GetComponent<Noise>().Free();
 				AManager<AchievementManager>.getInstance().RegisterAchievements(wantTutorial);
+				if (netMode == "HostNew")
+				{
+					NetManager.Active.HostStart();
+					netMode = string.Empty;
+				}
 				UnityEngine.Object.Destroy(revealMapCube);
 			}
 			if (DrawButton(new Rect(location8.xMin + 176f, location8.yMax - 62f, 152f, 28f), "Go Back"))
@@ -1180,6 +1227,80 @@ public class GUIManager : AManager<GUIManager>
 			if (DrawButton(new Rect(Screen.width - 16 - 156, Screen.height - 28 - 16, 156f, 28f), "Back To Main"))
 			{
 				startMenu = "Main";
+			}
+		}
+		else if (startMenu == "Net")
+		{
+			GUI.DrawTexture(new Rect(Screen.width / 2 - 512, 24f, 1024f, 256f), logo);
+			DrawTextLeftWhite(new Rect(8f, Screen.height - 32, 600f, 28f), version);
+			DrawTextCenteredWhite(new Rect(0f, 290f, Screen.width, 28f), "Network Game (2 players):");
+			if (DrawButton(new Rect(Screen.width / 2 - 160, 342f, 320f, 36f), string.Empty))
+			{
+				netMode = "HostNew";
+				startMenu = "New1";
+				tempName = "New Settlement";
+			}
+			if (DrawButton(new Rect(Screen.width / 2 - 160, 386f, 320f, 36f), string.Empty))
+			{
+				netMode = "HostLoad";
+				saveDataFiles = WorldManager.GetSaveDataFiles();
+				startMenu = "Load";
+			}
+			if (DrawButton(new Rect(Screen.width / 2 - 160, 430f, 320f, 36f), string.Empty))
+			{
+				startMenu = "NetJoin";
+			}
+			if (DrawButton(new Rect(Screen.width / 2 - 160, 600f, 320f, 36f), "Back"))
+			{
+				netMode = string.Empty;
+				startMenu = "Main";
+			}
+			DrawTextCenteredBlack(new Rect(0f, 350f, Screen.width, 24f), "Host New Game");
+			DrawTextCenteredBlack(new Rect(0f, 394f, Screen.width, 24f), "Host Loaded Game");
+			DrawTextCenteredBlack(new Rect(0f, 438f, Screen.width, 24f), "Direct Connect");
+			if (NetManager.Active != null && NetManager.Active.NetActive)
+			{
+				DrawTextCenteredWhite(new Rect(0f, 500f, Screen.width, 24f), NetManager.Active.NetStatus);
+			}
+		}
+		else if (startMenu == "NetJoin")
+		{
+			GUI.DrawTexture(new Rect(Screen.width / 2 - 512, 24f, 1024f, 256f), logo);
+			DrawTextLeftWhite(new Rect(8f, Screen.height - 32, 600f, 28f), version);
+			Rect location9 = new Rect(Screen.width / 2 - 220, 320f, 440f, 190f);
+			DrawWindow(location9, "Direct Connect:", hideBG: false);
+			DrawTextLeftBlack(new Rect(location9.xMin + 16f, location9.yMin + 40f, 120f, 24f), "Address:");
+			GUI.Box(new Rect(location9.xMin + 140f, location9.yMin + 42f, location9.width - 156f, 24f), string.Empty, boxStyle);
+			netIp = DrawTextFieldCenteredWhite("netIp", new Rect(location9.xMin + 140f, location9.yMin + 42f, location9.width - 156f, 24f), netIp, 22);
+			DrawTextLeftBlack(new Rect(location9.xMin + 16f, location9.yMin + 72f, 120f, 24f), "Your name:");
+			GUI.Box(new Rect(location9.xMin + 140f, location9.yMin + 74f, location9.width - 156f, 24f), string.Empty, boxStyle);
+			netPlayerName = DrawTextFieldCenteredWhite("netPlayerName", new Rect(location9.xMin + 140f, location9.yMin + 74f, location9.width - 156f, 24f), netPlayerName, 22);
+			if (location9.Contains(Event.current.mousePosition))
+			{
+				mouseInGUI = true;
+			}
+			if (DrawButton(new Rect(location9.xMin + 16f, location9.yMax - 40f, 130f, 28f), "Connect"))
+			{
+				NetManager.Active.ClientConnect(netIp, netPlayerName);
+				if (NetManager.Active.Mode == 2)
+				{
+					inStartMenu = false;
+					inGame = true;
+					controllerObj.GetComponent<ControlPlayer>().SwitchCamera();
+					controllerObj.GetComponent<ControlPlayer>().SwitchCamera();
+				}
+				else
+				{
+					startMenu = "Net";
+				}
+			}
+			if (DrawButton(new Rect(location9.xMax - 146f, location9.yMax - 40f, 130f, 28f), "Back"))
+			{
+				startMenu = "Net";
+			}
+			if (NetManager.Active != null && NetManager.Active.NetStatus != string.Empty && NetManager.Active.Mode != 2)
+			{
+				DrawTextCenteredWhite(new Rect(0f, 530f, Screen.width, 24f), NetManager.Active.NetStatus);
 			}
 		}
 		else if (startMenu == "Options")
@@ -1259,6 +1380,10 @@ public class GUIManager : AManager<GUIManager>
 		{
 			ShowAdventurerInventory();
 		}
+		if (netWagonPlacing)
+		{
+			DrawNetWagonOverlay();
+		}
 		if (escapeMenu > -1)
 		{
 			EscapeMenu();
@@ -1287,19 +1412,22 @@ public class GUIManager : AManager<GUIManager>
 			num2 -= 40;
 		}
 		DrawTextLeftWhite(new Rect(10f, num2 + 5, 300f, 24f), "Day " + day + ",   " + timeOfDay);
-		if (GUI.Button(new Rect(num - 5, num2 + 4, 26f, 26f), string.Empty, blankButtonStyle))
+		// network game: only the host controls the game speed
+		NetManager netSpeed = NetManager.Active;
+		bool speedHost = (netSpeed == null || !netSpeed.IsClient);
+		if (speedHost && GUI.Button(new Rect(num - 5, num2 + 4, 26f, 26f), string.Empty, blankButtonStyle))
 		{
 			AManager<TimeManager>.getInstance().pause();
 		}
-		if (GUI.Button(new Rect(num + 27, num2 + 4, 26f, 26f), string.Empty, blankButtonStyle))
+		if (speedHost && GUI.Button(new Rect(num + 27, num2 + 4, 26f, 26f), string.Empty, blankButtonStyle))
 		{
 			AManager<TimeManager>.getInstance().play(1f);
 		}
-		if (GUI.Button(new Rect(num + 58, num2 + 4, 26f, 26f), string.Empty, blankButtonStyle))
+		if (speedHost && GUI.Button(new Rect(num + 58, num2 + 4, 26f, 26f), string.Empty, blankButtonStyle))
 		{
 			AManager<TimeManager>.getInstance().play(2f);
 		}
-		if (GUI.Button(new Rect(num + 84, num2 + 4, 26f, 26f), string.Empty, blankButtonStyle))
+		if (speedHost && GUI.Button(new Rect(num + 84, num2 + 4, 26f, 26f), string.Empty, blankButtonStyle))
 		{
 			AManager<TimeManager>.getInstance().pause();
 			StartCoroutine(AManager<TimeManager>.getInstance().AdvanceOneFrame());
@@ -2595,7 +2723,7 @@ public class GUIManager : AManager<GUIManager>
 		Rect location = default(Rect);
 		if (escapeMenu == 0)
 		{
-			location = new Rect(Screen.width / 2 - 120, 120f, 210f, 344f);
+			location = new Rect(Screen.width / 2 - 120, 120f, 210f, 400f);
 			DrawWindow(location, "Menu", hideBG: false);
 			if (DrawButton(new Rect(location.xMin + 20f, location.yMin + 48f, 170f, 28f), "Resume Game"))
 			{
@@ -2622,7 +2750,35 @@ public class GUIManager : AManager<GUIManager>
 				escapeMenu = 2;
 			}
 			DrawButton(new Rect(location.xMin + 20f, location.yMin + 182f, 170f, 28f), "Statistics");
-			if (DrawButton(new Rect(location.xMin + 20f, location.yMin + 282f, 170f, 28f), "Exit Game"))
+			NetManager netMenu = NetManager.Active;
+			if (netMenu != null && netMenu.NetActive)
+			{
+				if (DrawButton(new Rect(location.xMin + 20f, location.yMin + 222f, 170f, 28f), "Save Network Game"))
+				{
+					if (netMenu.IsHost)
+					{
+						AManager<WorldManager>.getInstance().SaveGame();
+					}
+					else
+					{
+						netMenu.CommandSave();
+					}
+				}
+				if (DrawButton(new Rect(location.xMin + 20f, location.yMin + 262f, 170f, 28f), "Disconnect"))
+				{
+					netMenu.HostDisconnect();
+					DiplomacyManager.Reset();
+					DiplomacyManager.Names[0] = "Host";
+					DiplomacyManager.Names[1] = "Player";
+					GetComponent<MainMenus>().diplomacyOpen = false;
+					escapeMenu = -1;
+					inGame = false;
+					inStartMenu = true;
+					startMenu = "Main";
+					controllerObj.GetComponent<ControlPlayer>().DeSelect();
+				}
+			}
+			if (DrawButton(new Rect(location.xMin + 20f, location.yMin + 338f, 170f, 28f), "Exit Game"))
 			{
 				escapeMenu = 6;
 			}
@@ -2665,6 +2821,277 @@ public class GUIManager : AManager<GUIManager>
 		{
 			mouseInGUI = true;
 		}
+	}
+
+	// client: starting wagon placement overlay after the first snapshot
+	public void DrawNetWagonOverlay()
+	{
+		NetManager net = NetManager.Active;
+		if (net == null || !net.IsClient || net.GuestPlaced || !inGame)
+		{
+			netWagonPlacing = false;
+			if (mapSelectorObj != null)
+			{
+				UnityEngine.Object.Destroy(mapSelectorObj.gameObject);
+			}
+			return;
+		}
+		if (mapSelectorObj == null)
+		{
+			mapSelectorObj = (Transform)UnityEngine.Object.Instantiate(mapSelector, Vector3.zero, Quaternion.identity);
+			mapSelectorObj.GetComponent<StartSelector>().selecting = true;
+		}
+		Rect location = new Rect(Screen.width / 2 - 270, 32f, 540f, 150f);
+		DrawWindow(location, "Place Your Wagon", hideBG: false);
+		DrawTextCenteredBlack(new Rect(location.xMin + 8f, location.yMin + 30f, location.width - 16f, 90f), "Left click to place your starting wagon. It has to be at least 20 blocks away from the other settlement's wagon. Press ESC for the menu.");
+		if (location.Contains(Event.current.mousePosition))
+		{
+			mouseInGUI = true;
+		}
+		StartSelector startSelector = mapSelectorObj.GetComponent<StartSelector>();
+		if (Input.GetMouseButtonDown(0) && !mouseInGUI && startSelector.goodPosition)
+		{
+			Input.ResetInputAxes();
+			BuildStructure wagon = startSelector.wagon.GetComponent<BuildStructure>();
+			wagon.choosing = false;
+			wagon.RenderTextured();
+			wagon.isBuilt = true;
+			wagon.AddBlocks(98);
+			wagon.faction = controllerObj.GetComponent<ControlPlayer>();
+			net.CommandWagon(startSelector.wagon.position, startSelector.pickedChunk, startSelector.pickedBlock);
+		}
+	}
+
+	public void DiploAction(NetCommand cmd)
+	{
+		NetManager net = NetManager.Active;
+		if (net.IsHost)
+		{
+			DiplomacyManager.ApplyCommand(cmd, net.LocalSlot);
+			net.SendEvent(net.DiploEventJson());
+		}
+		else
+		{
+			net.CommandDiplo(cmd.a, cmd.to, cmd.give, cmd.want);
+		}
+	}
+
+	private int CountAliveUnits(IFaction faction)
+	{
+		int num = 0;
+		if (faction != null)
+		{
+			foreach (ALivingEntity unit in faction.units)
+			{
+				if (unit.isAlive())
+				{
+					num++;
+				}
+			}
+		}
+		return num;
+	}
+
+	private int CoinCount(IFaction faction)
+	{
+		if (faction == null || faction.storage == null)
+		{
+			return 0;
+		}
+		return faction.storage.getResource(Resource.FromID(55));
+	}
+
+	public void DrawDiplomacyMenu(int x, int oSize)
+	{
+		NetManager net = NetManager.Active;
+		if (net == null || !net.NetActive)
+		{
+			return;
+		}
+		int localSlot = net.LocalSlot;
+		int otherSlot = 1 - localSlot;
+		Rect location = new Rect((float)x - 40f, 44f, 640f, 430f);
+		DrawWindow(location, "Diplomacy", hideBG: false);
+		if (location.Contains(Event.current.mousePosition))
+		{
+			mouseInGUI = true;
+		}
+		IFaction localFaction = net.SlotFaction(localSlot);
+		IFaction otherFaction = net.SlotFaction(otherSlot);
+		DiplomacyManager.Rel relation = DiplomacyManager.GetRel(localSlot, otherSlot);
+		DrawTextLeftBlack(new Rect(location.xMin + 16f, location.yMin + 40f, 240f, 24f), DiplomacyManager.Names[localSlot] + " (you)");
+		DrawTextRightBlack(new Rect(location.xMin + 16f, location.yMin + 40f, location.width - 32f, 24f), "Population: " + CountAliveUnits(localFaction) + "    Coins: " + CoinCount(localFaction));
+		DrawTextLeftBlack(new Rect(location.xMin + 16f, location.yMin + 68f, 240f, 24f), DiplomacyManager.Names[otherSlot]);
+		DrawTextRightBlack(new Rect(location.xMin + 16f, location.yMin + 68f, location.width - 32f, 24f), "Population: " + CountAliveUnits(otherFaction) + "    Coins: " + CoinCount(otherFaction));
+		DrawTextLeftBlack(new Rect(location.xMin + 16f, location.yMin + 96f, location.width - 32f, 24f), "Relations: " + relation);
+		if (diploTradeOpen)
+		{
+			DrawTradeBuilder(net, localSlot, otherSlot, location);
+		}
+		else
+		{
+			float buttonY = location.yMin + 126f;
+			if (relation != DiplomacyManager.Rel.Enemy)
+			{
+				if (DrawButton(new Rect(location.xMin + 16f, buttonY, 190f, 28f), (relation == DiplomacyManager.Rel.Ally) ? "Relations: Ally" : "Propose Alliance"))
+				{
+					if (relation != DiplomacyManager.Rel.Ally)
+					{
+						DiploAction(new NetCommand { t = "diplo", a = "ally", to = otherSlot });
+					}
+				}
+			}
+			else if (DrawButton(new Rect(location.xMin + 16f, buttonY, 190f, 28f), "Propose Ceasefire"))
+			{
+				DiploAction(new NetCommand { t = "diplo", a = "ceasefire", to = otherSlot });
+			}
+			if (DrawButton(new Rect(location.xMin + 218f, buttonY, 190f, 28f), "Propose Trade"))
+			{
+				diploTradeOpen = true;
+				diploGiveRes.Clear();
+				diploGiveQty.Clear();
+				diploWantRes.Clear();
+				diploWantQty.Clear();
+			}
+			if (relation != DiplomacyManager.Rel.Enemy && DrawButton(new Rect(location.xMin + 420f, buttonY, 190f, 28f), "Declare War"))
+			{
+				DiploAction(new NetCommand { t = "diplo", a = "war", to = otherSlot });
+			}
+			float proposalY = location.yMin + 168f;
+			foreach (DiplomacyManager.Proposal proposal in DiplomacyManager.proposals)
+			{
+				if (proposal.to != localSlot)
+				{
+					continue;
+				}
+				string text = DiplomacyManager.Names[proposal.from] + " proposes";
+				if (proposal.kind == "ally")
+				{
+					text = text + " an alliance.";
+				}
+				else if (proposal.kind == "ceasefire")
+				{
+					text = text + " a ceasefire.";
+				}
+				else
+				{
+					text = text + " a trade.";
+				}
+				DrawTextLeftBlack(new Rect(location.xMin + 16f, proposalY, 420f, 24f), text);
+				if (DrawButton(new Rect(location.xMin + 452f, proposalY, 80f, 24f), "Accept"))
+				{
+					DiploAction(new NetCommand { t = "diplo", a = "accept", to = proposal.from });
+				}
+				if (DrawButton(new Rect(location.xMin + 540f, proposalY, 80f, 24f), "Decline"))
+				{
+					DiploAction(new NetCommand { t = "diplo", a = "decline", to = proposal.from });
+				}
+				proposalY += 32f;
+			}
+		}
+	}
+
+	private void DrawTradeBuilder(NetManager net, int localSlot, int otherSlot, Rect location)
+	{
+		IFaction localFaction = net.SlotFaction(localSlot);
+		IFaction otherFaction = net.SlotFaction(otherSlot);
+		DrawTextLeftBlack(new Rect(location.xMin + 16f, location.yMin + 128f, 280f, 24f), "Your offer (click to add):");
+		diploScroll1 = GUI.BeginScrollView(new Rect(location.xMin + 16f, location.yMin + 154f, 280f, 180f), diploScroll1, new Rect(0f, 0f, 264f, TradeResourceCount(localFaction) * 26f + 1f));
+		int row = 0;
+		foreach (Resource resource in AManager<ResourceManager>.getInstance().resources)
+		{
+			if (resource == null || localFaction == null || localFaction.storage.getResource(resource) <= 0)
+			{
+				continue;
+			}
+			if (GUI.Button(new Rect(0f, row * 26f, 256f, 24f), resource.name))
+			{
+				int qty;
+				int.TryParse(diploQty, out qty);
+				if (qty <= 0)
+				{
+					qty = 1;
+				}
+				qty = Mathf.Min(qty, localFaction.storage.getResource(resource));
+				diploGiveRes.Add(resource.index);
+				diploGiveQty.Add(qty);
+			}
+			row++;
+		}
+		GUI.EndScrollView();
+		DrawTextLeftBlack(new Rect(location.xMin + 320f, location.yMin + 128f, 280f, 24f), "Their offer (click to add):");
+		diploScroll2 = GUI.BeginScrollView(new Rect(location.xMin + 320f, location.yMin + 154f, 280f, 180f), diploScroll2, new Rect(0f, 0f, 264f, TradeResourceCount(otherFaction) * 26f + 1f));
+		row = 0;
+		foreach (Resource resource2 in AManager<ResourceManager>.getInstance().resources)
+		{
+			if (resource2 == null || otherFaction == null || otherFaction.storage.getResource(resource2) <= 0)
+			{
+				continue;
+			}
+			if (GUI.Button(new Rect(0f, row * 26f, 256f, 24f), resource2.name))
+			{
+				int qty2;
+				int.TryParse(diploQty, out qty2);
+				if (qty2 <= 0)
+				{
+					qty2 = 1;
+				}
+				qty2 = Mathf.Min(qty2, otherFaction.storage.getResource(resource2));
+				diploWantRes.Add(resource2.index);
+				diploWantQty.Add(qty2);
+			}
+			row++;
+		}
+		GUI.EndScrollView();
+		DrawTextLeftBlack(new Rect(location.xMin + 16f, location.yMin + 344f, 80f, 24f), "Amount:");
+		diploQty = DrawTextFieldCenteredWhite("diploQty", new Rect(location.xMin + 96f, location.yMin + 344f, 80f, 24f), diploQty, 22);
+		string offer = string.Empty;
+		for (int i = 0; i < diploGiveRes.Count; i++)
+		{
+			offer = offer + ResourceManager.getInstance().resources[diploGiveRes[i]].name + " x" + diploGiveQty[i] + "  ";
+		}
+		string request = string.Empty;
+		for (int j = 0; j < diploWantRes.Count; j++)
+		{
+			request = request + ResourceManager.getInstance().resources[diploWantRes[j]].name + " x" + diploWantQty[j] + "  ";
+		}
+		DrawTextLeftBlack(new Rect(location.xMin + 16f, location.yMin + 376f, 608f, 24f), "You give: " + offer);
+		DrawTextLeftBlack(new Rect(location.xMin + 16f, location.yMin + 398f, 608f, 24f), "You want: " + request);
+		if (DrawButton(new Rect(location.xMin + 420f, location.yMin + 344f, 100f, 28f), "Propose"))
+		{
+			int[][] give = new int[diploGiveRes.Count][];
+			int[][] want = new int[diploWantRes.Count][];
+			for (int k = 0; k < diploGiveRes.Count; k++)
+			{
+				give[k] = new int[2] { diploGiveRes[k], diploGiveQty[k] };
+			}
+			for (int l = 0; l < diploWantRes.Count; l++)
+			{
+				want[l] = new int[2] { diploWantRes[l], diploWantQty[l] };
+			}
+			DiploAction(new NetCommand { t = "diplo", a = "trade", to = otherSlot, give = give, want = want });
+			diploTradeOpen = false;
+		}
+		if (DrawButton(new Rect(location.xMin + 532f, location.yMin + 344f, 92f, 28f), "Cancel"))
+		{
+			diploTradeOpen = false;
+		}
+	}
+
+	private int TradeResourceCount(IFaction faction)
+	{
+		int num = 0;
+		if (faction != null && faction.storage != null)
+		{
+			foreach (Resource resource in AManager<ResourceManager>.getInstance().resources)
+			{
+				if (resource != null && faction.storage.getResource(resource) > 0)
+				{
+					num++;
+				}
+			}
+		}
+		return num;
 	}
 
 	public int GetTextLength(string text)

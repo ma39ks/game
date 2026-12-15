@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Timber_and_Stone;
 using UnityEngine;
 
 public class StartSelector : MonoBehaviour
@@ -22,6 +23,10 @@ public class StartSelector : MonoBehaviour
 	public Transform wagonObject;
 
 	public Transform wagon;
+
+	public Vector3i pickedChunk;
+
+	public Vector3i pickedBlock;
 
 	private void Start()
 	{
@@ -74,6 +79,8 @@ public class StartSelector : MonoBehaviour
 		worldPosition += new Vector3(0f, (0f - voxelSize) / 2f, 0f);
 		wagon.position = worldPosition;
 		wagon.GetComponent<BuildStructure>().SetStartPositions(array[0], vector2);
+		pickedChunk = (Vector3i)array[0];
+		pickedBlock = (Vector3i)vector2;
 		goodPosition = wagon.GetComponent<BuildStructure>().canBuild;
 	}
 

@@ -44,6 +44,11 @@ public abstract class ALivingEntity : MonoBehaviour, IGUIWindow, IDamageable
 
 	public string unitName;
 
+	// network sync identity: stable per spawned unit, carried in save version 7
+	public int netId = ++sNetIdCounter;
+
+	private static int sNetIdCounter;
+
 	public float hitpoints;
 
 	public float maxHP = 1f;
@@ -505,6 +510,11 @@ public abstract class ALivingEntity : MonoBehaviour, IGUIWindow, IDamageable
 			{
 			case Alignment.Ally:
 				num += Mathf.Max(nearbyUnit.CalculateCourage() / 2f, 0f);
+				// network: allied player settlements share their vision
+				if (NetManager.Active != null && NetManager.Active.NetActive && (NetManager.IsPlayerFaction(faction) || NetManager.IsPlayerFaction(nearbyUnit.faction)))
+				{
+					nearbyUnit.spottedTimer = Mathf.Max(nearbyUnit.spottedTimer, spottedTimerValue);
+				}
 				break;
 			case Alignment.Neutral:
 				if (faction == playerFaction && this is APlayableEntity)
@@ -1067,7 +1077,8 @@ public abstract class ALivingEntity : MonoBehaviour, IGUIWindow, IDamageable
 	{
 		MemoryStream memoryStream = new MemoryStream();
 		memoryStream.WriteBytes(SaveHelper.GetBytes(GetType().ToString()));
-		memoryStream.WriteBytes(SaveHelper.GetBytes((ushort)6));
+		memoryStream.WriteBytes(SaveHelper.GetBytes((ushort)7));
+		memoryStream.WriteBytes(SaveHelper.GetBytes(netId));
 		memoryStream.WriteBytes(SaveHelper.GetBytes((ushort)((faction != null) ? faction.id : 0)));
 		memoryStream.WriteBytes(SaveHelper.GetBytes(unitName));
 		memoryStream.WriteBytes(SaveHelper.GetBytes(hitpoints));
@@ -1107,6 +1118,10 @@ public abstract class ALivingEntity : MonoBehaviour, IGUIWindow, IDamageable
 			LoadVersion3(stream);
 			break;
 		case 6:
+			LoadVersion6(stream);
+			break;
+		case 7:
+			netId = SaveHelper.GetInt32(stream);
 			LoadVersion6(stream);
 			break;
 		}

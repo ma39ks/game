@@ -2119,6 +2119,18 @@ public class DesignManager : AManager<DesignManager>, IEventListener
 
 	public void AddDesignation(Transform design, eDesignType type)
 	{
+		NetManager net = NetManager.Active;
+		if (net != null && net.IsClient)
+		{
+			// client: replay the designation on the host through the same DesignManager path
+			ADesignation des2 = design.GetComponent<ADesignation>();
+			GenericDesignation gen2 = design.GetComponent<GenericDesignation>();
+			FarmDesignation farm2 = design.GetComponent<FarmDesignation>();
+			net.CommandDesignate(type, design.position, design.localScale,
+				(gen2 != null) ? gen2.tile : 0,
+				(farm2 != null) ? farm2.crop : 0,
+				(des2 != null) ? des2.coordinates : new List<Coordinate>());
+		}
 		design.GetComponent<Renderer>().enabled = false;
 		switch (type)
 		{

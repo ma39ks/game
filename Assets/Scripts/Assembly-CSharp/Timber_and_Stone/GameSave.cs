@@ -162,5 +162,97 @@ public class GameSave
 		}
 		return true;
 	}
+
+	// ---------- network sync: the same container format, in memory ----------
+
+	public static byte[] ToBytes()
+	{
+		Dictionary<string, KeyValuePair<ushort, byte[]>> sectionData = new Dictionary<string, KeyValuePair<ushort, byte[]>>();
+		foreach (KeyValuePair<string, ISaveSection> section in sections)
+		{
+			MemoryStream memoryStream = new MemoryStream();
+			section.Value.Save(memoryStream, out var version);
+			sectionData[section.Key] = new KeyValuePair<ushort, byte[]>(version, memoryStream.ToArray());
+		}
+		MemoryStream memoryStream3 = new MemoryStream();
+		MemoryStream memoryStream2 = new MemoryStream();
+		foreach (KeyValuePair<string, KeyValuePair<ushort, byte[]>> sectionDatum in sectionData)
+		{
+			memoryStream2.WriteBytes(sectionDatum.Value.Value);
+			memoryStream3.WriteByte((byte)sectionDatum.Key.Length);
+			memoryStream3.WriteBytes(SaveHelper.GetBytes(sectionDatum.Value.Key));
+			memoryStream3.WriteBytes(SaveHelper.GetBytes((uint)sectionDatum.Value.Value.Length));
+			memoryStream3.WriteBytes(Encoding.UTF8.GetBytes(sectionDatum.Key));
+		}
+		MemoryStream memoryStream4 = new MemoryStream();
+		memoryStream4.Write(bytesHeader, 0, bytesHeader.Length);
+		byte[] bytes = SaveHelper.GetBytes((uint)memoryStream3.Length);
+		memoryStream4.Write(bytes, 0, bytes.Length);
+		memoryStream3.Seek(0L, SeekOrigin.Begin);
+		SaveHelper.CopyStream(memoryStream3, memoryStream4);
+		memoryStream2.Seek(0L, SeekOrigin.Begin);
+		SaveHelper.CopyStream(memoryStream2, memoryStream4);
+		return memoryStream4.ToArray();
+	}
+
+	public static bool FromBytes(byte[] container)
+	{
+		KeyValuePair<string, ISaveSection>[] array = sections.ToArray();
+		Array.Sort(array, (KeyValuePair<string, ISaveSection> obja, KeyValuePair<string, ISaveSection> objb) => obja.Value.priority.CompareTo(objb.Value.priority));
+		Dictionary<string, KeyValuePair<ushort, byte[]>> sectionData = new Dictionary<string, KeyValuePair<ushort, byte[]>>();
+		MemoryStream stream = new MemoryStream(container);
+		byte[] array2 = ReadHeader(stream);
+		if (array2 == null)
+		{
+			return false;
+		}
+		if (array2.Length != bytesHeader.Length - 1)
+		{
+			return false;
+		}
+		for (int i = 0; i < array2.Length; i++)
+		{
+			if (array2[i] != bytesHeader[i])
+			{
+				return false;
+			}
+		}
+		array2 = new byte[4];
+		stream.Read(array2, 0, 4);
+		if (BitConverter.IsLittleEndian)
+		{
+			Array.Reverse(array2);
+		}
+		uint num = BitConverter.ToUInt32(array2, 0);
+		array2 = new byte[num];
+		stream.Read(array2, 0, (int)num);
+		for (int j = 0; j < array2.Length; j += 7 + array2[j])
+		{
+			int num2 = array2[j];
+			ushort uInt = SaveHelper.GetUInt16(array2, j + 1);
+			int uInt2 = (int)SaveHelper.GetUInt32(array2, j + 3);
+			string @string = Encoding.UTF8.GetString(array2, j + 7, array2[j]);
+			byte[] array3 = new byte[uInt2];
+			if (uInt2 > 0)
+			{
+				stream.Read(array3, 0, uInt2);
+			}
+			sectionData.Add(@string, new KeyValuePair<ushort, byte[]>(uInt, array3));
+		}
+		KeyValuePair<string, ISaveSection>[] array4 = array;
+		for (int k = 0; k < array4.Length; k++)
+		{
+			KeyValuePair<string, ISaveSection> keyValuePair = array4[k];
+			if (sectionData.TryGetValue(keyValuePair.Key, out var value))
+			{
+				keyValuePair.Value.Load(new MemoryStream(value.Value, writable: false), value.Key);
+			}
+			else
+			{
+				keyValuePair.Value.Load(null, 0);
+			}
+		}
+		return true;
+	}
 }
 }

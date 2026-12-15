@@ -1620,3 +1620,37 @@ passed, mechanics passed-incomplete (47 values, поведение против 
   - Unknowns: 11/11 resolved (CLI core-unknowns-show).
 - git: дерево чистое кроме MECHANICS.md (append 14-го прохода 19:55) —
   закоммичено вместе с этой записью.
+
+## 15.12.2026 — сетевой режим: закрытие хода, 2-box тест, 2 бага на клиенте
+
+Продолжение хода, оборванного крахом агента (exit 2 в 02:47 UTC). Сборка
+05:49 чистая (0 error CS), но 18 файлов сетевого режима не были закоммичены,
+а self-test/screenshot не переснимались на новом бинарии.
+
+- Проверка: self-test 6/6 (move/fps/act/mechanics/sleep/hud) на бинарии 05:49;
+  скриншот главного меню — кнопка Network Game на месте (shots/net_turn.png).
+- 2-box тест живым процессам: хост --net-host на этой машине, клиент
+  --net-join на 141 (остаток прошлого хода) и заново локально (два инстанса):
+  HELLO/WELCOME, снапшоты, вагон гостя (правило 20 блоков), 8+8 поселенцев,
+  rel=Neutral, корректный disconnect хоста (BYE -> pause-lock -> reconnect).
+- Баг 1 (клиент, 86 864 NRE/200 c): ApplyUnitDelta спавнил юнитов и звал
+  SetProfession(Type), который выбирает профессию из уже зарегистрированного
+  словаря; у свежего спавна словарь пуст -> профессия null -> TaskHuman
+  каждый кадр NRE на getProfession().getProfessionTask() (IL_026e в dll).
+  Фикс: как в AddHumanUnit — addProfession(Activator.CreateInstance(type))
+  перед SetProfession. NRE -> 7 612.
+- Баг 2 (клиент, остаток 7 612 NRE): юнит, уничтоженный ClearWorld'ом при
+  applyfull, оставался в таск-цикле с transform=null -> NRE в TaskMoveToHall
+  (chunkArray[...] по мёртвому юниту). Фикс: guard в TaskMoveToHall.task()
+  (unit/transform null, chunk.y<1, отсутствующая колонка чанка под юнитом —
+  skip тика вместо исключения). NRE -> 0 (лог клиента 434 841 -> 1 141 строка).
+- Diagnostic-логи трёх точек (spawn prof / delta null prof / load null prof)
+  убраны после фиксации; guard в TaskMoveToHall остаётся с shortcut-комментарием.
+- Финальная сборка BuildAll (linux+win): 0 error CS. Self-test 6/6,
+  скриншот shots/net_final.png. rebuild-check: build/screenshot/self-test/
+  credits passed; mechanics passed (69 values, 69 с источником, 0 estimated)
+  но incomplete — поведение не измерено в рантайме (известное ограничение).
+- UPnP: на хосте 'no gateway found, port 7777 stays manual' — graceful
+  degradation подтверждён; маппинг на живом роутере не проверен (unknown открыт).
+- Unknowns: +2 открытых (дипломатия двумя живыми игроками; UPnP на роутере).
+- git: всё сетевое дерево + 2 бага закоммичено этой записью.

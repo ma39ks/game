@@ -34,12 +34,24 @@ public static class CraftRuntime
         string selfTest = null;
         string fullTest = null;
         string updateCheck = null;
+        string netHostSecs = null;
+        string netJoinIp = null;
+        string netJoinName = null;
+        string netJoinSecs = null;
         for (int i = 0; i < args.Length - 1; i++)
         {
             if (args[i] == "--screenshot") shot = args[i + 1];
             else if (args[i] == "--self-test") selfTest = args[i + 1];
             else if (args[i] == "--full-test") fullTest = args[i + 1];
             else if (args[i] == "--update-check") updateCheck = args[i + 1];
+            else if (args[i] == "--net-host") netHostSecs = args[i + 1];
+            else if (args[i] == "--net-join")
+            {
+                netJoinIp = args[i + 1];
+                netJoinName = args[i + 2];
+                netJoinSecs = args[i + 3];
+                i += 3;
+            }
         }
 
         // A staged update from a previous run (UpdateManager): swap the folders and
@@ -71,7 +83,7 @@ public static class CraftRuntime
             return;
         }
 
-        if (shot == null && selfTest == null && fullTest == null && updateCheck == null)
+        if (shot == null && selfTest == null && fullTest == null && updateCheck == null && netHostSecs == null && netJoinIp == null)
         {
             // Normal launch: check GitHub Releases for an update in the background.
             GameObject upd = new GameObject("TnsUpdate");
@@ -105,6 +117,8 @@ public static class CraftRuntime
         driver.OpenOnWorkspace4();
         if (shot != null) driver.Shoot(shot);
         if (selfTest != null) driver.SelfTest(selfTest);
+        if (netHostSecs != null) driver.StartCoroutine(driver.NetHost(float.Parse(netHostSecs)));
+        if (netJoinIp != null) driver.StartCoroutine(driver.NetJoin(netJoinIp, netJoinName, float.Parse(netJoinSecs)));
         if (fullTest != null) driver.FullTest(fullTest);
         if (updateCheck != null) driver.UpdateCheck(updateCheck);
     }
@@ -166,6 +180,97 @@ public class CraftDriver : MonoBehaviour
     {
         public int version = 1;
         public Step[] steps;
+    }
+
+    // --- network two-box test drivers (used by the LAN/141 connection test) ---
+    public IEnumerator NetHost(float secs)
+    {
+    	WorldManager world = null;
+    	float boot = 0f;
+    	while (boot < 60f && (world == null || AManager<GUIManager>.getInstance() == null))
+    	{
+    		yield return null;
+    		boot += Time.unscaledDeltaTime;
+    		world = AManager<WorldManager>.getInstance();
+    	}
+    	GUIManager gui = AManager<GUIManager>.getInstance();
+    	world.settlementName = "nethost";
+    	world.mapSize = "Small";
+    	world.CreateNewGame("nethost", new Timber_and_Stone.Vector3i(8, 48, 8));
+    	world.NewWorldStuff(new Vector3(25.6f, 0f, 25.6f));
+    	gui.inStartMenu = false;
+    	gui.inGame = true;
+    	NetManager.Active.HostStart();
+    	Debug.Log("NET-HOST started, listening on " + NetManager.Port);
+    	float t = 0f;
+    	float logT = 0f;
+    	while (t < secs)
+    	{
+    		yield return null;
+    		t += Time.unscaledDeltaTime;
+    		if (t - logT >= 5f)
+    		{
+    			logT = t;
+    			NetManager net = NetManager.Active;
+    			int hostUnits = 0;
+    			int guestUnits = 0;
+    			if (world.factions[2] != null)
+    			{
+    				foreach (ALivingEntity u in world.factions[2].units) if (u.isAlive()) hostUnits++;
+    			}
+    			if (world.factions[7] != null)
+    			{
+    				foreach (ALivingEntity u in world.factions[7].units) if (u.isAlive()) guestUnits++;
+    			}
+    			Debug.Log("NET-HOST t=" + t.ToString("0") + " client=" + net.ClientConnected + " guestPlaced=" + net.GuestPlaced + " hostUnits=" + hostUnits + " guestUnits=" + guestUnits + " rel=" + DiplomacyManager.GetRel(0, 1) + " status=" + net.NetStatus);
+    		}
+    	}
+    	NetManager end = NetManager.Active;
+    	Debug.Log("NET-HOST done: client=" + end.ClientConnected + " guestPlaced=" + end.GuestPlaced);
+    	Application.Quit();
+    }
+
+    public IEnumerator NetJoin(string ip, string name, float secs)
+    {
+    	float boot = 0f;
+    	while (boot < 60f && AManager<WorldManager>.getInstance() == null)
+    	{
+    		yield return null;
+    		boot += Time.unscaledDeltaTime;
+    	}
+    	NetManager.Active.ClientConnect(ip, name);
+    	Debug.Log("NET-JOIN connecting to " + ip + ":" + NetManager.Port);
+    	float t = 0f;
+    	bool wagonSent = false;
+    	float logT = 0f;
+    	while (t < secs)
+    	{
+    		yield return null;
+    		t += Time.unscaledDeltaTime;
+    		NetManager net = NetManager.Active;
+    		WorldManager wm = AManager<WorldManager>.getInstance();
+    		if (!wagonSent && net != null && net.Mode == 2 && !net.GuestPlaced && wm != null && wm.factions[2] != null)
+    		{
+    			Vector3 target = new Vector3(5.6f, 0f, 25.6f);
+    			Timber_and_Stone.Coordinate coord = Timber_and_Stone.Coordinate.FromWorld(target);
+    			net.CommandWagon(target, coord.chunk, coord.block);
+    			wagonSent = true;
+    			Debug.Log("NET-JOIN wagon command sent at " + target);
+    		}
+    		if (t - logT >= 5f)
+    		{
+    			logT = t;
+    			int guestUnits = 0;
+    			if (wm != null && wm.factions[7] != null)
+    			{
+    				foreach (ALivingEntity u in wm.factions[7].units) if (u.isAlive()) guestUnits++;
+    			}
+    			int localSlot = (net != null) ? net.LocalSlot : 0;
+    			Debug.Log("NET-JOIN t=" + t.ToString("0") + " mode=" + (net != null ? net.Mode : -1) + " guestPlaced=" + (net != null && net.GuestPlaced) + " guestUnits=" + guestUnits + " rel=" + DiplomacyManager.GetRel(localSlot, 1 - localSlot) + " status=" + (net != null ? net.NetStatus : "?"));
+    		}
+    	}
+    	Debug.Log("NET-JOIN done guestPlaced=" + (NetManager.Active != null && NetManager.Active.GuestPlaced));
+    	Application.Quit();
     }
 
     public void Shoot(string path)

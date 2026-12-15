@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace Timber_and_Stone.Tasks
 {
@@ -8,6 +9,8 @@ namespace Timber_and_Stone.Tasks
 public class TaskMoveToHall : ATask
 {
 	private APlayableEntity unit;
+
+	private static HashSet<string> LoggedMissingChunk = new HashSet<string>();
 
 	public bool useOnlyRoads;
 
@@ -19,7 +22,27 @@ public class TaskMoveToHall : ATask
 
 	public override IEnumerable<ATask> task()
 	{
-		if (AManager<ChunkManager>.getInstance().chunkArray[unit.coordinate.chunk.x, unit.coordinate.chunk.y - 1, unit.coordinate.chunk.z].blocks[unit.coordinate.block.x, unit.coordinate.block.y, unit.coordinate.block.z].isHall)
+		// shortcut: net snapshot rebuild can leave a dead unit or a missing chunk
+		// column under a unit; skip the tick instead of throwing every frame
+		if (unit == null || unit.transform == null)
+		{
+			yield break;
+		}
+		Vector3i chunk = unit.coordinate.chunk;
+		if (chunk.y < 1)
+		{
+			yield break;
+		}
+		ChunkData below = AManager<ChunkManager>.getInstance().chunkArray[chunk.x, chunk.y - 1, chunk.z];
+		if (below == null)
+		{
+			if (LoggedMissingChunk.Add(unit.unitName))
+			{
+				Debug.Log("TaskMoveToHall: no chunk below " + unit.unitName + " at " + chunk.x + "," + chunk.y + "," + chunk.z);
+			}
+			yield break;
+		}
+		if (below.blocks[unit.coordinate.block.x, unit.coordinate.block.y, unit.coordinate.block.z].isHall)
 		{
 			base.completedSuccessfully = true;
 		}

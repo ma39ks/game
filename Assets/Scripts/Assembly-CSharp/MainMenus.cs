@@ -31,6 +31,10 @@ public class MainMenus : MonoBehaviour
 
 	public bool queueOpen;
 
+	public bool diplomacyOpen;
+
+	private int dipPos;
+
 	private bool FPSMode;
 
 	public void Start()
@@ -71,12 +75,28 @@ public class MainMenus : MonoBehaviour
 			return;
 		}
 		rSize = 308;
-		oSize = 234;
-		spacing = (Screen.width - rSize - oSize * 3) / 5;
-		dPos = (int)((float)spacing * 2.5f);
-		qPos = dPos + oSize + spacing / 5;
-		rPos = dPos + oSize * 2 + (int)((float)spacing / 2.5f);
-		sPos = dPos + oSize * 2 + rSize + (int)((double)spacing / 1.65);
+		NetManager net = NetManager.Active;
+		bool netOn = (net != null && net.NetActive);
+		if (netOn)
+		{
+			oSize = (Screen.width <= 1520) ? 200 : 234;
+			spacing = (Screen.width - rSize - oSize * 4) / 6;
+			dPos = spacing;
+			qPos = dPos + oSize + spacing;
+			rPos = qPos + oSize + spacing;
+			sPos = rPos + rSize + spacing;
+			dipPos = sPos + oSize + spacing;
+		}
+		else
+		{
+			oSize = 234;
+			spacing = (Screen.width - rSize - oSize * 3) / 5;
+			dPos = (int)((float)spacing * 2.5f);
+			qPos = dPos + oSize + spacing / 5;
+			rPos = dPos + oSize * 2 + (int)((float)spacing / 2.5f);
+			sPos = dPos + oSize * 2 + rSize + (int)((double)spacing / 1.65);
+			dipPos = 0;
+		}
 		GUI.skin = guiMgr.skin;
 		if (guiMgr.inGame && !guiMgr.gameOver)
 		{
@@ -105,10 +125,13 @@ public class MainMenus : MonoBehaviour
 		queueOpen = false;
 		GetComponent<DesignMenu>().designMenu = eDesignMenu.NONE;
 		designOpen = false;
+		diplomacyOpen = false;
 	}
 
 	public void DrawMenus()
 	{
+		NetManager net = NetManager.Active;
+		bool netOn = (net != null && net.NetActive);
 		GetComponent<AchievementWindow>().RenderTutorial();
 		GUI.DrawTextureWithTexCoords(new Rect(0f, 0f, Screen.width, 40f), guiMgr.windowBG, new Rect(0f, 0f, Screen.width / guiMgr.windowBG.width, 40 / guiMgr.windowBG.height));
 		GUI.Box(new Rect(0f, 0f, Screen.width, 40f), string.Empty, guiMgr.windowBoxStyle);
@@ -189,6 +212,21 @@ public class MainMenus : MonoBehaviour
 		else
 		{
 			GetComponent<ResourcesMenu>().DrawResourcesMenu(rPos, rSize);
+		}
+		if (netOn)
+		{
+			if (!diplomacyOpen)
+			{
+				if (GUI.Button(new Rect(dipPos, 6f, oSize, 28f), string.Empty, guiMgr.menuButtonStyle))
+				{
+					diplomacyOpen = !diplomacyOpen;
+				}
+				guiMgr.DrawTextCenteredWhite(new Rect(dipPos, 9f, oSize, 28f), "Diplomacy");
+			}
+			else
+			{
+				guiMgr.DrawDiplomacyMenu(dipPos, oSize);
+			}
 		}
 	}
 }

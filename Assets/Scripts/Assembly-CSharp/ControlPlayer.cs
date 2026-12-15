@@ -197,7 +197,14 @@ public class ControlPlayer : AFaction, IEventListener
 
 	public override ReadOnlyCollection<BuildStructure> structures => _structures.AsReadOnly();
 
-	public override ushort id => 2;
+	public override ushort id
+	{
+		get
+		{
+			NetManager net = NetManager.Active;
+			return (ushort)((net != null && net.NetActive && net.LocalSlot == 1) ? 7 : 2);
+		}
+	}
 
 	private void Start()
 	{
@@ -402,6 +409,10 @@ public class ControlPlayer : AFaction, IEventListener
 						{
 							aPlayableEntity2.interruptTask();
 							aPlayableEntity2.interruptTask(new TaskForcedMove(aPlayableEntity2, (Vector3i)array[0], (Vector3i)(array[1] + array[2])));
+							if (aPlayableEntity2 is ALivingEntity living)
+							{
+								NetManager.Active.CommandMove(living.netId, (Vector3i)array[0], (Vector3i)(array[1] + array[2]));
+							}
 						}
 						return;
 					}
@@ -416,6 +427,10 @@ public class ControlPlayer : AFaction, IEventListener
 						{
 							aPlayableEntity2.interruptTask();
 							aPlayableEntity2.interruptTask(new TaskForcedMove(aPlayableEntity2, (Vector3i)array2[0], (Vector3i)(array2[1] + array2[2])));
+							if (aPlayableEntity2 is ALivingEntity living2)
+							{
+								NetManager.Active.CommandMove(living2.netId, (Vector3i)array2[0], (Vector3i)(array2[1] + array2[2]));
+							}
 						}
 					}
 					return;
@@ -1783,6 +1798,24 @@ public class ControlPlayer : AFaction, IEventListener
 		if (faction is MigrantFactionController)
 		{
 			return Alignment.Neutral;
+		}
+		NetManager net = NetManager.Active;
+		if (net != null && net.NetActive)
+		{
+			int other = net.SlotOf(faction);
+			if (other >= 0 && other != net.LocalSlot)
+			{
+				DiplomacyManager.Rel relation = DiplomacyManager.GetRel(net.LocalSlot, other);
+				if (relation == DiplomacyManager.Rel.Ally)
+				{
+					return Alignment.Ally;
+				}
+				if (relation == DiplomacyManager.Rel.Enemy)
+				{
+					return Alignment.Enemy;
+				}
+				return Alignment.Neutral;
+			}
 		}
 		return base.getAlignmentToward(faction);
 	}

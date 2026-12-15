@@ -415,16 +415,31 @@ public class CraftingManager : AManager<CraftingManager>
 
 		public void Save(Stream stream, out ushort version)
 		{
-			version = 3;
+			version = 4;
 			MemoryStream memoryStream = new MemoryStream();
 			MemoryStream memoryStream2 = new MemoryStream();
-			foreach (BuildStructure structure in AManager<WorldManager>.getInstance().controllerObj.GetComponent<ControlPlayer>().structures)
+			// v4: each structure record is prefixed with its faction id, so both
+			// player settlements' structures round-trip through the network snapshot
+			IFaction[] playerFactions = new IFaction[2]
 			{
-				MemoryStream memoryStream3 = new MemoryStream();
-				structure.Save(memoryStream3);
-				memoryStream2.WriteBytes(SaveHelper.GetBytes((ushort)memoryStream3.Length));
-				memoryStream3.Seek(0L, SeekOrigin.Begin);
-				SaveHelper.CopyStream(memoryStream3, memoryStream2);
+				AManager<WorldManager>.getInstance().factions[2],
+				AManager<WorldManager>.getInstance().factions[7]
+			};
+			foreach (IFaction playerFaction in playerFactions)
+			{
+				if (playerFaction == null)
+				{
+					continue;
+				}
+				foreach (BuildStructure structure in playerFaction.structures)
+				{
+					MemoryStream memoryStream3 = new MemoryStream();
+					structure.Save(memoryStream3);
+					memoryStream2.WriteBytes(SaveHelper.GetBytes((ushort)playerFaction.id));
+					memoryStream2.WriteBytes(SaveHelper.GetBytes((ushort)memoryStream3.Length));
+					memoryStream3.Seek(0L, SeekOrigin.Begin);
+					SaveHelper.CopyStream(memoryStream3, memoryStream2);
+				}
 			}
 			memoryStream.WriteBytes(SaveHelper.GetBytes((int)memoryStream2.Length));
 			memoryStream2.Seek(0L, SeekOrigin.Begin);
@@ -480,6 +495,9 @@ public class CraftingManager : AManager<CraftingManager>
 					break;
 				case 3:
 					LoadVersion3(stream);
+					break;
+				case 4:
+					LoadVersion4(stream);
 					break;
 				}
 			}
@@ -748,7 +766,44 @@ public class CraftingManager : AManager<CraftingManager>
 				memoryStream.Read(array, 0, uInt2);
 				memoryStream2.WriteBytes(array);
 				memoryStream2.Seek(0L, SeekOrigin.Begin);
-				int int2 = SaveHelper.GetInt32(memoryStream2);
+				ParseStructureRecord(memoryStream2, AManager<WorldManager>.getInstance().controllerObj.GetComponent<ControlPlayer>());
+			}
+			ushort uInt3 = SaveHelper.GetUInt16(stream);
+			memoryStream = new MemoryStream();
+			array = new byte[uInt3];
+			stream.Read(array, 0, uInt3);
+			memoryStream.WriteBytes(array);
+			memoryStream.Seek(0L, SeekOrigin.Begin);
+			while (memoryStream.Position < memoryStream.Length)
+			{
+				int int3 = SaveHelper.GetInt32(memoryStream);
+				int int4 = SaveHelper.GetInt32(memoryStream);
+				if (int3 > 0 && int3 < AManager<ResourceManager>.getInstance().resources.Length && AManager<ResourceManager>.getInstance().resources[int3] != null)
+				{
+					if (int4 >= 0 && int4 < ((CraftableResource)AManager<ResourceManager>.getInstance().resources[int3]).craftingRecipies.Length && ((CraftableResource)AManager<ResourceManager>.getInstance().resources[int3]).craftingRecipies[int4] != null)
+					{
+						parent.AddCraft(((CraftableResource)AManager<ResourceManager>.getInstance().resources[int3]).craftingRecipies[int4]);
+						continue;
+					}
+					AManager<GUIManager>.getInstance().AddTextLine("Recipe does not exist: " + AManager<ResourceManager>.getInstance().resources[int3].name + ":" + int4);
+				}
+				else
+				{
+					AManager<GUIManager>.getInstance().AddTextLine("Resource does not exist: " + int3);
+				}
+			}
+			ushort uInt4 = SaveHelper.GetUInt16(stream);
+			if (uInt4 > 0)
+			{
+				Transform transform2 = (Transform)Object.Instantiate(position: new Vector3(SaveHelper.GetSingle(stream), SaveHelper.GetSingle(stream), SaveHelper.GetSingle(stream)), original: parent.goblinFireObj, rotation: Quaternion.identity);
+				AManager<WorldManager>.getInstance().goblinFireObj = transform2;
+				transform2.GetComponent<BuildStructure>().fire = SaveHelper.GetSingle(stream);
+			}
+		}
+
+		private void ParseStructureRecord(MemoryStream memoryStream2, IFaction faction)
+		{
+			int int2 = SaveHelper.GetInt32(memoryStream2);
 				memoryStream2.Seek(0L, SeekOrigin.Begin);
 				Transform transform = Object.Instantiate(AManager<ResourceManager>.getInstance().buildObjects[int2], new Vector3(0f, 1f, 0f), Quaternion.identity) as Transform;
 				BuildStructure component = transform.GetComponent<BuildStructure>();
@@ -815,44 +870,66 @@ public class CraftingManager : AManager<CraftingManager>
 							component.GetComponent<Ballista>().LoadBolt(loadingGame: true);
 						}
 						break;
-					}
-					component.ParseStandPos();
 				}
-				component.faction = AManager<WorldManager>.getInstance().controllerObj.GetComponent<ControlPlayer>();
+				component.ParseStandPos();
 			}
-			ushort uInt3 = SaveHelper.GetUInt16(stream);
-			memoryStream = new MemoryStream();
-			array = new byte[uInt3];
-			stream.Read(array, 0, uInt3);
-			memoryStream.WriteBytes(array);
-			memoryStream.Seek(0L, SeekOrigin.Begin);
-			while (memoryStream.Position < memoryStream.Length)
+			component.faction = faction;
+		}
+
+	public void LoadVersion4(Stream stream)
+	{
+		ushort uInt = SaveHelper.GetUInt16(stream);
+		int @int = SaveHelper.GetInt32(stream);
+		MemoryStream memoryStream = new MemoryStream();
+		byte[] array = new byte[@int];
+		stream.Read(array, 0, @int);
+		memoryStream.WriteBytes(array);
+		memoryStream.Seek(0L, SeekOrigin.Begin);
+		while (memoryStream.Position < memoryStream.Length)
+		{
+			ushort facId = SaveHelper.GetUInt16(memoryStream);
+			ushort uInt2 = SaveHelper.GetUInt16(memoryStream);
+			MemoryStream memoryStream2 = new MemoryStream();
+			array = new byte[uInt2];
+			memoryStream.Read(array, 0, uInt2);
+			memoryStream2.WriteBytes(array);
+			memoryStream2.Seek(0L, SeekOrigin.Begin);
+			IFaction faction2 = (facId < 8) ? AManager<WorldManager>.getInstance().factions[facId] : null;
+			ParseStructureRecord(memoryStream2, faction2);
+		}
+		ushort uInt3 = SaveHelper.GetUInt16(stream);
+		memoryStream = new MemoryStream();
+		array = new byte[uInt3];
+		stream.Read(array, 0, uInt3);
+		memoryStream.WriteBytes(array);
+		memoryStream.Seek(0L, SeekOrigin.Begin);
+		while (memoryStream.Position < memoryStream.Length)
+		{
+			int int3 = SaveHelper.GetInt32(memoryStream);
+			int int4 = SaveHelper.GetInt32(memoryStream);
+			if (int3 > 0 && int3 < AManager<ResourceManager>.getInstance().resources.Length && AManager<ResourceManager>.getInstance().resources[int3] != null)
 			{
-				int int3 = SaveHelper.GetInt32(memoryStream);
-				int int4 = SaveHelper.GetInt32(memoryStream);
-				if (int3 > 0 && int3 < AManager<ResourceManager>.getInstance().resources.Length && AManager<ResourceManager>.getInstance().resources[int3] != null)
+				if (int4 >= 0 && int4 < ((CraftableResource)AManager<ResourceManager>.getInstance().resources[int3]).craftingRecipies.Length && ((CraftableResource)AManager<ResourceManager>.getInstance().resources[int3]).craftingRecipies[int4] != null)
 				{
-					if (int4 >= 0 && int4 < ((CraftableResource)AManager<ResourceManager>.getInstance().resources[int3]).craftingRecipies.Length && ((CraftableResource)AManager<ResourceManager>.getInstance().resources[int3]).craftingRecipies[int4] != null)
-					{
-						parent.AddCraft(((CraftableResource)AManager<ResourceManager>.getInstance().resources[int3]).craftingRecipies[int4]);
-						continue;
-					}
-					AManager<GUIManager>.getInstance().AddTextLine("Recipe does not exist: " + AManager<ResourceManager>.getInstance().resources[int3].name + ":" + int4);
+					parent.AddCraft(((CraftableResource)AManager<ResourceManager>.getInstance().resources[int3]).craftingRecipies[int4]);
+					continue;
 				}
-				else
-				{
-					AManager<GUIManager>.getInstance().AddTextLine("Resource does not exist: " + int3);
-				}
+				AManager<GUIManager>.getInstance().AddTextLine("Recipe does not exist: " + AManager<ResourceManager>.getInstance().resources[int3].name + ":" + int4);
 			}
-			ushort uInt4 = SaveHelper.GetUInt16(stream);
-			if (uInt4 > 0)
+			else
 			{
-				Transform transform2 = (Transform)Object.Instantiate(position: new Vector3(SaveHelper.GetSingle(stream), SaveHelper.GetSingle(stream), SaveHelper.GetSingle(stream)), original: parent.goblinFireObj, rotation: Quaternion.identity);
-				AManager<WorldManager>.getInstance().goblinFireObj = transform2;
-				transform2.GetComponent<BuildStructure>().fire = SaveHelper.GetSingle(stream);
+				AManager<GUIManager>.getInstance().AddTextLine("Resource does not exist: " + int3);
 			}
 		}
+		ushort uInt4 = SaveHelper.GetUInt16(stream);
+		if (uInt4 > 0)
+		{
+			Transform transform2 = (Transform)Object.Instantiate(position: new Vector3(SaveHelper.GetSingle(stream), SaveHelper.GetSingle(stream), SaveHelper.GetSingle(stream)), original: parent.goblinFireObj, rotation: Quaternion.identity);
+			AManager<WorldManager>.getInstance().goblinFireObj = transform2;
+			transform2.GetComponent<BuildStructure>().fire = SaveHelper.GetSingle(stream);
+		}
 	}
+}
 
 	private CraftData craftData;
 

@@ -3587,6 +3587,9 @@ public class ResourceManager : AManager<ResourceManager>, ISaveSection
 		case 3:
 			LoadVersion3(stream);
 			break;
+		case 4:
+			LoadVersion4(stream);
+			break;
 		}
 	}
 
@@ -3851,20 +3854,89 @@ public class ResourceManager : AManager<ResourceManager>, ISaveSection
 				}
 			}
 		}
+		ParseStockBlock(stream, AManager<WorldManager>.getInstance().controllerObj.GetComponent<ControlPlayer>().storage);
+	}
+
+	public void LoadVersion4(Stream stream)
+	{
+		ushort uInt = SaveHelper.GetUInt16(stream);
+		MemoryStream memoryStream = new MemoryStream();
+		byte[] array = new byte[uInt];
+		stream.Read(array, 0, uInt);
+		memoryStream.WriteBytes(array);
+		memoryStream.Seek(0L, SeekOrigin.Begin);
+		GUIManager gUIManager = AManager<GUIManager>.getInstance();
+		gUIManager.watchedResources.Clear();
+		while (memoryStream.Position < memoryStream.Length)
+		{
+			gUIManager.watchedResources.Add(SaveHelper.GetInt32(memoryStream));
+		}
+		maintainInStorage.Clear();
+		int @int = SaveHelper.GetInt32(stream);
+		memoryStream = new MemoryStream();
+		array = new byte[@int];
+		stream.Read(array, 0, @int);
+		memoryStream.WriteBytes(array);
+		memoryStream.Seek(0L, SeekOrigin.Begin);
+		while (memoryStream.Position < memoryStream.Length)
+		{
+			string @string = SaveHelper.GetString(memoryStream);
+			string[] array2 = @string.Split('/');
+			short int2 = SaveHelper.GetInt16(memoryStream);
+			if (int2 <= 0)
+			{
+				continue;
+			}
+			Resource resource = null;
+			Resource[] array3 = resources;
+			foreach (Resource resource2 in array3)
+			{
+				if (resource2 != null && resource2.uid == array2[0])
+				{
+					resource = resource2;
+					break;
+				}
+			}
+			if (resource == null || !(resource is CraftableResource) || !((resource as CraftableResource)?.craftingRecipies is CraftingRecipe[] craftingRecipies))
+			{
+				continue;
+			}
+			foreach (CraftingRecipe craftingRecipe in craftingRecipies)
+			{
+				if (craftingRecipe.uid == array2[1])
+				{
+					maintainInStorage.Add(craftingRecipe, int2);
+					break;
+				}
+			}
+		}
+		IFaction[] playerFactions = new IFaction[2]
+		{
+			AManager<WorldManager>.getInstance().factions[2],
+			AManager<WorldManager>.getInstance().factions[7]
+		};
+		for (int slot = 0; slot < 2; slot++)
+		{
+			IStorage storage2 = (playerFactions[slot] != null) ? playerFactions[slot].storage : null;
+			if (storage2 == null && slot == 0)
+			{
+				storage2 = AManager<WorldManager>.getInstance().controllerObj.GetComponent<ControlPlayer>().storage;
+			}
+			ParseStockBlock(stream, storage2);
+		}
+	}
+
+	private void ParseStockBlock(Stream stream, IStorage storage)
+	{
 		uint uInt2 = SaveHelper.GetUInt32(stream);
-		Dictionary<string, string> dictionary = new Dictionary<string, string>();
-		if (stream == null)
+		if (storage == null || uInt2 == 0)
 		{
 			return;
 		}
-		StringBuilder stringBuilder = new StringBuilder();
-		byte[] array4 = new byte[256];
-		int count;
-		while ((count = stream.Read(array4, 0, array4.Length)) > 0)
-		{
-			stringBuilder.Append(Encoding.UTF8.GetString(array4, 0, count));
-		}
-		string text = stringBuilder.ToString();
+		Dictionary<string, string> dictionary = new Dictionary<string, string>();
+		byte[] array4 = new byte[uInt2];
+		int count = stream.Read(array4, 0, (int)uInt2);
+		string text = Encoding.UTF8.GetString(array4, 0, count);
 		string[] array5 = text.Split('\n');
 		string[] array6 = array5;
 		foreach (string text2 in array6)
@@ -3888,7 +3960,6 @@ public class ResourceManager : AManager<ResourceManager>, ISaveSection
 				dictionary.Add(array7[0], array7[1]);
 			}
 		}
-		IStorage storage = AManager<WorldManager>.getInstance().controllerObj.GetComponent<ControlPlayer>().storage;
 		Resource[] array8 = resources;
 		foreach (Resource resource3 in array8)
 		{
@@ -3935,7 +4006,7 @@ public class ResourceManager : AManager<ResourceManager>, ISaveSection
 
 	public void Save(Stream stream, out ushort version)
 	{
-		version = 3;
+		version = 4;
 		MemoryStream memoryStream = new MemoryStream();
 		GUIManager gUIManager = AManager<GUIManager>.getInstance();
 		foreach (int watchedResource in gUIManager.watchedResources)
@@ -3973,6 +4044,27 @@ public class ResourceManager : AManager<ResourceManager>, ISaveSection
 					text = text + "," + num;
 				}
 				memoryStream.WriteBytes(Encoding.UTF8.GetBytes(text + "\n"));
+			}
+		}
+		stream.WriteBytes(SaveHelper.GetBytes((uint)memoryStream.Length));
+		memoryStream.Seek(0L, SeekOrigin.Begin);
+		SaveHelper.CopyStream(memoryStream, stream);
+		// v4: guest settlement stock (network game), same line format, no buy/sell flags
+		memoryStream = new MemoryStream();
+		IStorage guestStorage = AManager<WorldManager>.getInstance().factions[7]?.storage;
+		if (guestStorage != null)
+		{
+			for (int k = 0; k < resources.Length; k++)
+			{
+				Resource resource2 = resources[k];
+				if (resource2 == null)
+				{
+					continue;
+				}
+				if (guestStorage.getResource(resource2) > 0)
+				{
+					memoryStream.WriteBytes(Encoding.UTF8.GetBytes(resource2.name + "=" + guestStorage.getResource(resource2) + "\n"));
+				}
 			}
 		}
 		stream.WriteBytes(SaveHelper.GetBytes((uint)memoryStream.Length));

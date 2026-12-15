@@ -3126,3 +3126,77 @@ MECHANICS.md с адресами, применение в сборке, пере
   goblin 0,50 / spider 0,50 / merchant 0,37; foodSpoilage; silver/gold 2/1;
   94 recipes; drawDistance 20..60), sleep (поселенец **Adam**, hp 35,00→35,37
   за 3 с, TaskSleep), hud (spread 0,1). Commit 7301cb6.
+
+
+## Сетевая игра (2 игрока, одно поселение на игрока)
+
+Добавлено 15.12.2026. Реализация: `NetManager.cs` (транспорт + снапшоты),
+`PlayerFaction.cs` (фракция удалённого игрока), `DiplomacyManager.cs`
+(отношения/предложения/торговля), `Upnp.cs` (проброс порта), правки
+GameSave (ToBytes/FromBytes), ALivingEntity (netId, save v7), WorldManager
+(factions[8], NetPlayerFaction), CraftingManager (CraftData v4),
+ResourceManager (v4: склад гостя), GUIManager/MainMenus (меню, дипломатия,
+вагон, Esc), DesignManager (реплей дизайнатов), ControlPlayer (id/alignment/
+приказ движения), StartSelector (pickedChunk/pickedBlock).
+
+### Транспорт и протокол
+- TCP, порт **7777** (NetManager.Port). При старте хоста — best-effort UPnP
+  AddPortMapping (SSDP + SOAP), чтобы LAN/интернет работали без ручного
+  проброса; при отсутствии UPnP порт остаётся ручным. [NetManager.HostStart, Upnp.cs]
+- Кадры: [uint32 BE len][byte type][payload]. Типы: HELLO, WELCOME,
+  SNAP_FULL (gzip-контейнер сейва), SNAP_UNITS (дельта юнитов), CMD, EVT, BYE.
+- Хост авторитетен: гоняет мир, шлёт снапшоты; клиент шлёт команды (move,
+  wagon, desig, diplo, save).
+- Дельта юнитов — каждую **1 с**: netId, фракция, позиция, rotY, hp, maxHP,
+  fatigue, hunger, type, name, profession. Новый netId — спавн, пропавший —
+  destroy. [NetManager.BuildUnitDelta/ApplyUnitDelta]
+- Полный снапшот — формат самого игра-сейва (GameSave.ToBytes, все секции +
+  vanilla.diplomacy), gzip. Каждые **15 с** либо при изменении terrain/
+  structures (хуки EventWalkBlock / EventStructureFactionChange), минимум
+  раз в 5 с. Клиент применяет через ClearWorld + GameSave.FromBytes.
+
+### Фракции и слоты
+- Слот 0 = хост-игрок (id **2**), слот 1 = гость (id **7**).
+- WorldManager.factions — IFaction[8]; ControlPlayer — локальный слот,
+  PlayerFaction — удалённый. В офлайне factions[7] = null (как раньше).
+- ControlPlayer.id: 2 или 7 в зависимости от LocalSlot. [ControlPlayer.id]
+- netId: счётчик на ALivingEntity, сохраняется в save v7 (нетId после
+  version), используется для сверки юнитов в дельте.
+
+### Правила партии (требования владельца)
+- Стартовый вагон каждого игрока расставляется игроком; хост валидирует:
+  расстояние до вагона другого игрока >= **20 блоков** (Coordinate.FromBlock
+  distance), иначе отказ + уведомление. [NetManager.PlaceGuestWagon, MinWagonBlocks]
+- У каждого игрока со старта **8 поселенцев** + стартовые материалы
+  (CreateStartMats для хранилища гостя). [WorldManager.CreateNewWorldUnits(pos, faction)]
+- Скорость игры (пауза/1x/2x/шаг) — только у хоста; у клиента кнопки
+  заблокированы. [GUIManager.GameSpeedGUI gate]
+- Пауза-лок: если у гостя есть живые поселенцы (поселение активно) и он
+  отключился — TimeManager.pause до переподключения; при reconnect — play.
+  [NetManager.CheckPauseLock]
+- Esc-меню: «Save Network Game» (хост: SaveGame, клиент: CMD save) и
+  «Disconnect» (BYE + выход в главное меню).
+
+### Дипломатия
+- Вкладка **Diplomacy** в верхнем меню (только в сетевой игре; 5 вкладка).
+- Показывает: игроков (имя, население = живые юниты, монеты = Resource 55),
+  отношения, входящие предложения (Accept/Decline).
+- Отношения: **Neutral** (по умолчанию — не воюют, но не взаимодействуют и не
+  делят обзор), **Ally** (общий обзор + двери), **Enemy** (атакуют друг друга).
+- Действия: propose alliance / propose ceasefire / declare war (мгновенно) /
+  propose trade (конструктор обмена ресурсами). Перемирие → Neutral.
+  [DiplomacyManager]
+- Реализация боёвки/обзора: getAlignmentToward (ControlPlayer + PlayerFaction)
+  читает DiplomacyManager.GetRel(slotA, slotB); Ally-кейс EnemyCheck шарит
+  spottedTimer между фракциями игроков. Двери: базовая логика BuildStructure/
+  Door уже пропускает при alignment != Enemy — Ally проходит автоматически.
+- Синхронизация: хост хранит отношения/предложения (секция vanilla.diplomacy
+  в сейве + meta снапшота); события DIPLO несут dump relations/proposals.
+
+### Ограничения (shortcut)
+- shortcut: 2 игрока, второй подключается после старта хоста (join в лобби
+  посреди партии не поддержан), upgrade при 3+ игроках.
+- shortcut: полный снапшот пересоздаёт terrain/структуры/дизайнейты (чанки
+  destroy+recreate); юниты живут через дельту без дёрганья.
+- shortcut: торговля — один обмен на предложение (несколько пар
+  ресурс-количество), без эскроу-проверки кроме наличия у обеих сторон.

@@ -28,6 +28,14 @@ public class ResourceStorage : IStorageController, IStorage
 		return resources[r.index];
 	}
 
+	// network snapshot apply: wipe the storage before sections reload into it
+	public void Clear()
+	{
+		Array.Clear(resources, 0, resources.Length);
+		Array.Clear(storageCap, 0, storageCap.Length);
+		Array.Clear(storageUsed, 0, storageUsed.Length);
+	}
+
 	public void addResource(Resource r, int qty)
 	{
 		if (qty < 0)
